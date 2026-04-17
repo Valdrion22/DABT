@@ -1,0 +1,288 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Clock, Users, CheckCircle, XCircle, AlertCircle, Ban } from "lucide-react";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { getSessionDetail, type AttendanceDetail, type StudentStatus } from "@/lib/api/history";
+
+function SessionDetailsContent() {
+  const searchParams = useSearchParams();
+  const sessionId = searchParams.get("sessionId");
+  const [session, setSession] = useState<AttendanceDetail | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (sessionId) {
+      loadSessionDetail();
+    }
+  }, [sessionId]);
+
+  const loadSessionDetail = async () => {
+    if (!sessionId) return;
+    
+    setIsLoading(true);
+    try {
+      const data = await getSessionDetail(sessionId);
+      setSession(data);
+    } catch (error) {
+      console.error('Error loading session detail:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Mock data fallback
+  const mockSession: AttendanceDetail = {
+    id: sessionId,
+    date: "October 24, 2023",
+    period: 4,
+    subject: "Advanced Mathematics",
+    class: "Section B",
+    method: "QR Sweep",
+    duration: 75,
+    students: [
+      {
+        id: "1",
+        name: "Alexander Thorne",
+        studentId: "2R5207-A1",
+        status: "present" as const,
+        arrivalTime: "10:14 AM",
+        classification: "On-time"
+      },
+      {
+        id: "2",
+        name: "Maya Rodriguez",
+        studentId: "1R2-10-MR",
+        status: "late" as const,
+        arrivalTime: "10:32 AM",
+        classification: "Unexcused"
+      },
+      {
+        id: "3",
+        name: "Sienna Williams",
+        studentId: "87741-SW",
+        status: "no-card" as const,
+        witnesses: ["Janice (TA)", "Mark B."]
+      },
+      {
+        id: "4",
+        name: "Jordan Peterson",
+        studentId: "86521-JP",
+        status: "absent" as const,
+        notificationSent: true,
+        notificationStatus: "Delivered at 10:35 AM"
+      }
+    ] as StudentStatus[],
+    edits: [
+      {
+        timestamp: "10:45 AM",
+        editor: "Prof. Julian Vane",
+        change: "Marked Maya Rodriguez as late (was absent)"
+      }
+    ],
+    behaviorEvents: [
+      {
+        student: "Alexander Thorne",
+        type: "Leadership Merit",
+        points: 5
+      }
+    ],
+    exitEvents: [
+      {
+        student: "Sienna Williams",
+        destination: "School Infirmary",
+        duration: 23,
+        returned: true
+      }
+    ]
+  };
+
+  const statusCounts = {
+    present: session.students.filter((s) => s.status === "present").length,
+    absent: session.students.filter((s) => s.status === "absent").length,
+    late: session.students.filter((s) => s.status === "late").length,
+    noCard: session.students.filter((s) => s.status === "no-card").length
+  };
+
+  const getStatusIcon = (status: StudentStatus["status"]) => {
+    switch (status) {
+      case "present":
+        return <CheckCircle className="w-5 h-5 text-green-600" />;
+      case "absent":
+        return <XCircle className="w-5 h-5 text-red-600" />;
+      case "late":
+        return <Clock className="w-5 h-5 text-orange-600" />;
+      case "no-card":
+        return <Ban className="w-5 h-5 text-zinc-600" />;
+    }
+  };
+
+  return (
+    <DashboardLayout>
+      <div className="w-full min-h-full">
+        <div className="mx-auto max-w-[1600px] space-y-8">
+          {/* Header */}
+          <div className="bg-white rounded-xl border border-zinc-200 p-6">
+            <Link
+              href="/history"
+              className="inline-flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-900 mb-4"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to History Feed
+            </Link>
+
+            <div className="flex items-center gap-3 mb-2">
+              <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">
+                PERIOD {session.period}
+              </span>
+              <span className="text-sm text-zinc-500">{session.date}</span>
+            </div>
+
+            <h1 className="text-3xl font-bold text-zinc-900">{session.subject}</h1>
+            <p className="text-zinc-600 mt-1">{session.class}</p>
+          </div>
+          {/* Summary Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="bg-green-50 border-2 border-green-200 rounded-xl p-4">
+            <div className="text-3xl font-bold text-green-600">{statusCounts.present}</div>
+            <div className="text-sm text-green-700 mt-1">Present</div>
+            <div className="text-xs text-green-600 mt-0.5">
+              {Math.round((statusCounts.present / session.students.length) * 100)}%
+            </div>
+          </div>
+
+          <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
+            <div className="text-3xl font-bold text-red-600">{statusCounts.absent}</div>
+            <div className="text-sm text-red-700 mt-1">Absent</div>
+            <div className="text-xs text-red-600 mt-0.5">
+              {Math.round((statusCounts.absent / session.students.length) * 100)}%
+            </div>
+          </div>
+
+          <div className="bg-orange-50 border-2 border-orange-200 rounded-xl p-4">
+            <div className="text-3xl font-bold text-orange-600">{statusCounts.late}</div>
+            <div className="text-sm text-orange-700 mt-1">Late</div>
+            <div className="text-xs text-orange-600 mt-0.5">
+              {Math.round((statusCounts.late / session.students.length) * 100)}%
+            </div>
+          </div>
+
+          <div className="bg-zinc-50 border-2 border-zinc-200 rounded-xl p-4">
+            <div className="text-3xl font-bold text-zinc-600">{statusCounts.noCard}</div>
+            <div className="text-sm text-zinc-700 mt-1">No-Card</div>
+            <div className="text-xs text-zinc-600 mt-0.5">Manual</div>
+          </div>
+
+          <div className="bg-white border-2 border-zinc-200 rounded-xl p-4">
+            <div className="text-3xl font-bold text-zinc-900">{session.duration}</div>
+            <div className="text-sm text-zinc-700 mt-1">Minutes</div>
+            <div className="text-xs text-zinc-600 mt-0.5">{session.method}</div>
+          </div>
+          </div>
+
+          {/* Student Roster */}
+          <div className="bg-white rounded-xl border border-zinc-200 p-6">
+          <h2 className="text-xl font-bold text-zinc-900 mb-4">Student Roster</h2>
+
+          <div className="space-y-2">
+            {session.students.map((student) => (
+              <div
+                key={student.id}
+                className="flex items-center gap-4 p-4 rounded-lg border border-zinc-200 hover:bg-zinc-50 transition-colors"
+              >
+                {/* Avatar */}
+                <div className="w-12 h-12 rounded-full bg-zinc-200 flex items-center justify-center text-zinc-600 font-medium">
+                  {student.name.split(" ").map((n) => n[0]).join("")}
+                </div>
+
+                {/* Info */}
+                <div className="flex-1">
+                  <div className="font-medium text-zinc-900">{student.name}</div>
+                  <div className="text-sm text-zinc-500">ID: {student.studentId}</div>
+                </div>
+
+                {/* Status */}
+                <div className="flex items-center gap-2">
+                  {getStatusIcon(student.status)}
+                  <span className="font-medium text-zinc-900 capitalize">{student.status}</span>
+                </div>
+
+                {/* Details */}
+                <div className="text-sm text-zinc-600">
+                  {student.arrivalTime && <div>Arrived: {student.arrivalTime}</div>}
+                  {student.classification && (
+                    <div className="text-orange-600">{student.classification}</div>
+                  )}
+                  {student.witnesses && (
+                    <div className="text-zinc-500">
+                      Witnessed by: {student.witnesses.join(", ")}
+                    </div>
+                  )}
+                  {student.notificationSent && (
+                    <div className="text-green-600">{student.notificationStatus}</div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          </div>
+
+          {/* Session Context */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Behavior Events */}
+          {session.behaviorEvents.length > 0 && (
+            <div className="bg-white rounded-xl border border-zinc-200 p-6">
+              <h3 className="text-lg font-bold text-zinc-900 mb-4">Behavior Events</h3>
+              <div className="space-y-3">
+                {session.behaviorEvents.map((event, idx) => (
+                  <div key={idx} className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                    <div className="font-medium text-zinc-900">{event.student}</div>
+                    <div className="text-sm text-zinc-600 mt-1">{event.type}</div>
+                    <div className="text-sm text-green-600 mt-1">+{event.points} Points</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Exit Events */}
+          {session.exitEvents.length > 0 && (
+            <div className="bg-white rounded-xl border border-zinc-200 p-6">
+              <h3 className="text-lg font-bold text-zinc-900 mb-4">Exit Events</h3>
+              <div className="space-y-3">
+                {session.exitEvents.map((event, idx) => (
+                  <div key={idx} className="p-3 bg-purple-50 rounded-lg border border-purple-200">
+                    <div className="font-medium text-zinc-900">{event.student}</div>
+                    <div className="text-sm text-zinc-600 mt-1">{event.destination}</div>
+                    <div className="text-sm text-zinc-600 mt-1">
+                      {event.duration} min • {event.returned ? "Returned" : "Not returned"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          </div>
+
+          {/* Edit History */}
+          {session.edits.length > 0 && (
+            <div className="bg-white rounded-xl border border-zinc-200 p-6">
+              <h3 className="text-lg font-bold text-zinc-900 mb-4">Edit History</h3>
+              <div className="space-y-2">
+                {session.edits.map((edit, idx) => (
+                  <div key={idx} className="flex items-start gap-3 text-sm">
+                    <span className="text-zinc-500">{edit.timestamp}</span>
+                    <span className="text-zinc-600">{edit.editor}</span>
+                    <span className="text-zinc-900">{edit.change}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

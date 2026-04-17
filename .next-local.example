@@ -1,0 +1,23 @@
+# Local Fast Build Directory Configuration
+# 
+# This file tells Next.js to use a local directory for faster builds
+# Copy this file to `.next-local` and customize the path for your machine
+#
+# INSTRUCTIONS:
+# 1. Copy this file: cp .next-local.example .next-local
+# 2. Edit .next-local with your preferred local path
+# 3. The path will be used automatically on this computer only
+#
+# RECOMMENDED PATHS:
+# 
+# Windows (Local SSD):
+# C:\Temp\dabt-next
+#
+# Windows (User Temp):
+# %LOCALAPPDATA%\Temp\dabt-next
+#
+# Linux/Mac:
+# /tmp/dabt-next
+#
+# EXAMPLE (uncomment and edit):
+# C:\Temp\dabt-next

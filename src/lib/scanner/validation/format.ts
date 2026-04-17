@@ -1,0 +1,129 @@
+/**
+ * Format Validation
+ * QR code format detection and validation
+ */
+
+export interface ValidationResult {
+  isValid: boolean;
+  errorType?: 'invalid' | 'expired' | 'unknown' | 'forged' | 'format';
+  message?: string;
+  confidence: number;
+}
+
+const ERROR_PATTERNS = [
+  { pattern: 'INVALID-QR-CODE', type: 'invalid', message: 'رمز QR غير صحيح' },
+  { pattern: 'EXPIRED-CARD', type: 'expired', message: 'بطاقة منتهية الصلاحية' },
+  { pattern: 'UNKNOWN-STUDENT', type: 'unknown', message: 'طالب غير معروف' },
+  { pattern: 'FORGED-HMAC', type: 'forged', message: 'بطاقة مزورة' }
+] as const;
+
+export function validate(data: string): ValidationResult {
+  if (!data || typeof data !== 'string') {
+    return {
+      isValid: false,
+      errorType: 'invalid',
+      message: 'Empty or invalid data',
+      confidence: 0
+    };
+  }
+
+  // Check for error codes
+  for (const error of ERROR_PATTERNS) {
+    if (data.includes(error.pattern)) {
+      return {
+        isValid: false,
+        errorType: error.type,
+        message: error.message,
+        confidence: 0
+      };
+    }
+  }
+
+  // Validate format
+  const formatResult = validateFormat(data);
+  if (!formatResult.isValid) {
+    return formatResult;
+  }
+
+  return {
+    isValid: true,
+    confidence: calculateConfidence(data)
+  };
+}
+
+function validateFormat(data: string): ValidationResult {
+  // JSON format
+  try {
+    const parsed = JSON.parse(data);
+    if (parsed.person_id || parsed.studentId) {
+      return { isValid: true, confidence: 0.95 };
+    }
+  } catch {
+    // Not JSON
+  }
+
+  // RASID format
+  if (data.startsWith('RASID-')) {
+    const parts = data.split('-');
+    if (parts.length >= 3) {
+      return { isValid: true, confidence: 0.9 };
+    }
+  }
+
+  // UUID format
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data)) {
+    return { isValid: true, confidence: 0.85 };
+  }
+
+  // Numeric ID
+  if (/^\d+$/.test(data) && data.length >= 4 && data.length <= 12) {
+    return { isValid: true, confidence: 0.8 };
+  }
+
+  return {
+    isValid: false,
+    errorType: 'format',
+    message: 'Unknown QR format',
+    confidence: 0
+  };
+}
+
+function calculateConfidence(data: string): number {
+  let confidence = 0.5;
+
+  if (data.length >= 10 && data.length <= 100) confidence += 0.2;
+  if (data.startsWith('RASID-') || data.startsWith('{')) confidence += 0.2;
+  if (data.includes('-') || data.includes('_')) confidence += 0.1;
+
+  return Math.min(confidence, 1.0);
+}
+
+export function extractStudentId(data: string): string | null {
+  if (!data) return null;
+
+  // JSON format
+  try {
+    const parsed = JSON.parse(data);
+    if (parsed.person_id) return String(parsed.person_id);
+    if (parsed.studentId) return String(parsed.studentId);
+    if (parsed.id) return String(parsed.id);
+  } catch {
+    // Not JSON
+  }
+
+  // RASID format
+  if (data.startsWith('RASID-STU-')) {
+    return data.replace('RASID-STU-', '');
+  }
+
+  // UUID or numeric
+  if (/^[0-9a-f-]+$/i.test(data) || /^\d+$/.test(data)) {
+    return data;
+  }
+
+  return null;
+}
+
+export function isDuplicate(id: string, seen: Set<string>): boolean {
+  return seen.has(id);
+}

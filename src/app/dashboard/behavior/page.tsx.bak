@@ -1,0 +1,491 @@
+﻿"use client";
+
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { 
+  TrendingUp, 
+  Shield, 
+  Bell, 
+  CheckCircle2,
+  MessageSquare,
+  Volume2,
+  Smartphone,
+  Clock,
+  Users,
+  FileText
+} from "lucide-react";
+
+interface BehaviorRecord {
+  id: string;
+  studentName: string;
+  initials: string;
+  violation: string;
+  time: string;
+  severity: 1 | 2 | 3;
+  status: "resolved" | "pending" | "escalated";
+}
+
+interface ViolationStat {
+  type: string;
+  count: number;
+  trend: "up" | "down" | "stable";
+  percentage: number;
+  color: string;
+  icon: any;
+}
+
+export default function BehaviorPage() {
+  const [activeIncidents] = useState(8);
+  const [resolutionRate] = useState(92);
+  
+  const violationStats: ViolationStat[] = [
+    { type: "Talking", count: 12, trend: "down", percentage: 30, color: "bg-blue-500", icon: MessageSquare },
+    { type: "Noise", count: 8, trend: "stable", percentage: 20, color: "bg-cyan-500", icon: Volume2 },
+    { type: "Phone Use", count: 6, trend: "up", percentage: 15, color: "bg-purple-500", icon: Smartphone },
+    { type: "Late", count: 5, trend: "down", percentage: 12, color: "bg-orange-500", icon: Clock },
+  ];
+
+  const recentIncidents: BehaviorRecord[] = [
+    {
+      id: "1",
+      studentName: "Ahmed Al-Rashid",
+      initials: "AR",
+      violation: "Talking During Lesson",
+      time: "11:20 AM",
+      severity: 1,
+      status: "resolved",
+    },
+    {
+      id: "2",
+      studentName: "Fatima Al-Said",
+      initials: "FS",
+      violation: "Phone Use in Class",
+      time: "10:45 AM",
+      severity: 2,
+      status: "pending",
+    },
+    {
+      id: "3",
+      studentName: "Omar Al-Balushi",
+      initials: "OB",
+      violation: "Fighting",
+      time: "09:30 AM",
+      severity: 3,
+      status: "escalated",
+    },
+  ];
+
+  const getSeverityColor = (severity: 1 | 2 | 3) => {
+    switch (severity) {
+      case 1:
+        return "bg-green-50 text-green-600 border-green-200";
+      case 2:
+        return "bg-orange-50 text-orange-600 border-orange-200";
+      case 3:
+        return "bg-red-50 text-red-600 border-red-200";
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "resolved":
+        return "bg-green-50 text-green-600";
+      case "pending":
+        return "bg-orange-50 text-orange-600";
+      case "escalated":
+        return "bg-red-50 text-red-600";
+      default:
+        return "bg-zinc-50 text-zinc-600";
+    }
+  };
+
+  return (
+    <div className="w-full min-h-full p-6 md:p-8">
+      <div className="mx-auto max-w-[1600px] space-y-8">
+
+          {/* â”€â”€ HERO SECTION (Desktop Only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          <section
+            className="hidden xl:block relative overflow-hidden rounded-3xl"
+            style={{
+              background: 'linear-gradient(135deg, #7C3AED 0%, #8B5CF6 50%, #A78BFA 100%)',
+            }}
+          >
+            {/* Decorative background blobs */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 -right-20 h-80 w-80 rounded-full opacity-30"
+              style={{ background: 'radial-gradient(circle, #C4B5FD, transparent 70%)' }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-16 left-10 h-60 w-60 rounded-full opacity-20"
+              style={{ background: 'radial-gradient(circle, #DDD6FE, transparent 70%)' }}
+            />
+
+            <div className="relative grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-10 items-center p-10 xl:p-12">
+              {/* Left: greeting */}
+              <div>
+                <p
+                  className="text-sm font-semibold uppercase tracking-widest mb-4"
+                  style={{ color: 'rgba(255,255,255,0.6)', letterSpacing: '0.15em' }}
+                >
+                  Behavior Management Portal
+                </p>
+                <h1
+                  className="font-bold leading-tight text-5xl mb-4"
+                  style={{ color: '#FFFFFF', fontFamily: 'var(--font-display, "Plus Jakarta Sans", sans-serif)' }}
+                >
+                  Positive Discipline, Better Outcomes
+                </h1>
+                <p className="text-lg" style={{ color: 'rgba(255,255,255,0.75)' }}>
+                  Currently{' '}
+                  <strong className="text-white font-semibold">{activeIncidents} active incidents</strong> with{' '}
+                  <strong className="text-white font-semibold">{resolutionRate}% resolution rate</strong> this week.
+                </p>
+              </div>
+
+              {/* Right: status glass card */}
+              <div
+                className="w-full xl:w-[340px] rounded-2xl p-6 flex-shrink-0"
+                style={{
+                  background: 'rgba(255,255,255,0.11)',
+                  backdropFilter: 'blur(16px)',
+                  WebkitBackdropFilter: 'blur(16px)',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                }}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <span
+                    className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold uppercase tracking-wide"
+                    style={{ background: 'rgba(255,255,255,0.22)', color: '#FFFFFF' }}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                    System Active
+                  </span>
+                </div>
+
+                <p className="text-lg font-semibold text-white mb-1">
+                  Real-Time Tracking
+                </p>
+                <p className="text-base mb-5" style={{ color: 'rgba(255,255,255,0.6)' }}>
+                  All incidents monitored
+                </p>
+
+                <div className="mb-2 flex justify-between text-sm" style={{ color: 'rgba(255,255,255,0.7)' }}>
+                  <span>Resolution Rate</span>
+                  <span className="font-semibold text-white">{resolutionRate}%</span>
+                </div>
+                <div className="h-2 w-full rounded-full mb-5" style={{ background: 'rgba(255,255,255,0.18)' }}>
+                  <div 
+                    className="h-2 rounded-full bg-white transition-all duration-500" 
+                    style={{ width: `${resolutionRate}%` }}
+                  />
+                </div>
+
+                <button
+                  onClick={() => window.location.href = '/dashboard/behavior/analytics'}
+                  className="w-full h-11 rounded-xl text-base font-semibold transition-all duration-150 hover:opacity-90 active:scale-[0.98]"
+                  style={{ background: '#FFFFFF', color: '#7C3AED' }}
+                  type="button"
+                >
+                  View Analytics
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* â”€â”€ TOP ACTIONS ROW â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* Primary Action */}
+            <div className="flex flex-col gap-6">
+              <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">
+                Primary Action
+              </h2>
+              <button 
+                onClick={() => window.location.href = '/dashboard/behavior/wizard'}
+                className="group flex flex-col items-center justify-center p-12 bg-white/95 backdrop-blur-xl backdrop-saturate-150 rounded-3xl shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08),0_4px_24px_-4px_rgba(0,0,0,0.04),0_0_0_1px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.12),0_12px_48px_-8px_rgba(0,0,0,0.08),0_0_0_1px_rgba(0,0,0,0.03)] border border-white/60 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-1 active:scale-[0.98] h-full"
+              >
+                <div className="w-24 h-24 bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-purple-500/30 group-hover:scale-110 transition-transform duration-500">
+                  <svg
+                    className="w-12 h-12"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                </div>
+                <h3 className="font-bold text-3xl mb-2 tracking-tight text-slate-900">
+                  Record Incident
+                </h3>
+                <p className="text-slate-500 text-center max-w-[240px]">
+                  Fast wizard to log behavior incidents
+                </p>
+              </button>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="flex flex-col gap-6">
+              <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">
+                Quick Actions
+              </h2>
+              <div className="grid grid-cols-1 gap-4">
+                <button 
+                  onClick={() => window.location.href = '/history?filter=behavior'}
+                  className="flex items-center gap-4 p-5 bg-white/95 backdrop-blur-xl backdrop-saturate-150 rounded-2xl border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08),0_4px_24px_-4px_rgba(0,0,0,0.04),0_0_0_1px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.12),0_12px_48px_-8px_rgba(0,0,0,0.08)] hover:border-purple-200 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-1 text-left"
+                >
+                  <div className="w-12 h-12 bg-gradient-to-br from-blue-50 to-cyan-50 text-blue-600 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
+                    <Shield className="w-6 h-6" strokeWidth={2} />
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-900">View Student History</p>
+                    <p className="text-xs text-slate-500">
+                      Check past incidents & patterns
+                    </p>
+                  </div>
+                </button>
+
+                <button 
+                  onClick={() => window.location.href = '/dashboard/behavior/reports'}
+                  className="flex items-center gap-4 p-5 bg-white/95 backdrop-blur-xl backdrop-saturate-150 rounded-2xl border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08),0_4px_24px_-4px_rgba(0,0,0,0.04),0_0_0_1px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.12),0_12px_48px_-8px_rgba(0,0,0,0.08)] hover:border-purple-200 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-1 text-left"
+                >
+                  <div className="w-12 h-12 bg-gradient-to-br from-purple-50 to-violet-50 text-purple-600 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
+                    <FileText className="w-6 h-6" strokeWidth={2} />
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-900">Class Reports</p>
+                    <p className="text-xs text-slate-500">
+                      Generate behavior reports
+                    </p>
+                  </div>
+                </button>
+              </div>
+
+              {/* Emergency Action */}
+              <div className="mt-2">
+                <button 
+                  onClick={() => window.location.href = '/dashboard/behavior/new?step=1&severity=3'}
+                  className="w-full flex flex-col items-center gap-2 p-6 bg-gradient-to-br from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-2xl shadow-lg shadow-red-500/30 transition-all duration-300 active:scale-[0.98]"
+                >
+                  <div className="flex items-center gap-3">
+                    <svg
+                      className="w-6 h-6 animate-pulse"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                      />
+                    </svg>
+                    <span className="text-xl font-bold">
+                      Critical Incident Alert
+                    </span>
+                  </div>
+                  <p className="text-red-100 text-[11px] font-medium text-center">
+                    Immediate admin notification. Use for serious violations only.
+                  </p>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* â”€â”€ MONITORING ROW â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Real-time Monitoring */}
+            <div className="lg:col-span-1 flex flex-col gap-6">
+              <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">
+                Today's Overview
+              </h2>
+              <div className="p-8 bg-white/95 backdrop-blur-xl backdrop-saturate-150 rounded-3xl shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08),0_4px_24px_-4px_rgba(0,0,0,0.04),0_0_0_1px_rgba(0,0,0,0.02)] border border-white/60 flex flex-col h-full">
+                <div className="flex items-center justify-between mb-8">
+                  <div className="flex flex-col">
+                    <span className="text-4xl font-bold text-purple-600">
+                      {activeIncidents}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-600">
+                      Active Incidents
+                    </span>
+                  </div>
+                  <div className="relative flex items-center justify-center">
+                    <svg className="w-16 h-16 transform -rotate-90">
+                      <circle
+                        className="text-slate-100"
+                        cx="32"
+                        cy="32"
+                        fill="transparent"
+                        r="28"
+                        stroke="currentColor"
+                        strokeWidth="6"
+                      />
+                      <circle
+                        className="text-purple-600"
+                        cx="32"
+                        cy="32"
+                        fill="transparent"
+                        r="28"
+                        stroke="currentColor"
+                        strokeDasharray="176"
+                        strokeDashoffset={176 - (176 * resolutionRate) / 100}
+                        strokeWidth="6"
+                      />
+                    </svg>
+                    <span className="absolute text-[10px] font-bold text-slate-900">
+                      {resolutionRate}%
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {violationStats.map((stat, index) => {
+                    const Icon = stat.icon;
+                    return (
+                      <div key={index}>
+                        <div className="flex items-center justify-between text-xs mb-2">
+                          <div className="flex items-center gap-2">
+                            <Icon className="w-4 h-4 text-slate-400" />
+                            <span className="text-slate-500">{stat.type}</span>
+                          </div>
+                          <span className="font-bold text-slate-900">{stat.count} incidents</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                          <div
+                            className={cn(stat.color, "h-full transition-all")}
+                            style={{ width: `${stat.percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Recent Incidents Table */}
+            <div className="lg:col-span-2 flex flex-col gap-6">
+              <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">
+                Recent Incidents
+              </h2>
+              <div className="bg-white/95 backdrop-blur-xl backdrop-saturate-150 rounded-3xl shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08),0_4px_24px_-4px_rgba(0,0,0,0.04),0_0_0_1px_rgba(0,0,0,0.02)] border border-white/60 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-100">
+                        <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                          Student
+                        </th>
+                        <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                          Violation
+                        </th>
+                        <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                          Time
+                        </th>
+                        <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                          Severity
+                        </th>
+                        <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-right">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {recentIncidents.map((record) => (
+                        <tr
+                          key={record.id}
+                          className="hover:bg-slate-50 transition-colors"
+                        >
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center font-bold text-[10px] text-slate-700">
+                                {record.initials}
+                              </div>
+                              <span className="font-semibold text-sm text-slate-900">
+                                {record.studentName}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-slate-600">
+                            {record.violation}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-slate-600">
+                            {record.time}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className={cn(
+                              "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide border",
+                              getSeverityColor(record.severity)
+                            )}>
+                              L{record.severity}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <span className={cn(
+                              "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide",
+                              getStatusColor(record.status)
+                            )}>
+                              {record.status === "resolved" && <CheckCircle2 className="w-3 h-3" />}
+                              {record.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* â”€â”€ POSITIVE REINFORCEMENT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          <section className="flex flex-col gap-6">
+            <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">
+              Positive Discipline Framework
+            </h2>
+            <div className="bg-white/70 backdrop-blur-sm border border-purple-200 rounded-3xl p-8 flex flex-col md:flex-row items-center gap-8 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08),0_4px_24px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex-1 space-y-2">
+                <div className="flex items-center gap-2 mb-1">
+                  <div className="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse" />
+                  <span className="text-xs font-bold text-green-600 uppercase tracking-widest">
+                    System Status: Active
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900">Building Better Behavior Together</h3>
+                <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
+                  Our behavior management system focuses on positive reinforcement and
+                  restorative practices. Every incident is an opportunity for growth and
+                  learning, not just punishment.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-4 w-full md:w-auto">
+                <button 
+                  onClick={() => window.location.href = '/dashboard/behavior/reports'}
+                  className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-4 bg-purple-600 text-white font-bold rounded-2xl hover:bg-purple-700 transition-all shadow-lg active:scale-95"
+                >
+                  <Users className="w-5 h-5" />
+                  Class Report
+                </button>
+                <button 
+                  onClick={() => window.location.href = '/dashboard/behavior/notifications'}
+                  className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-4 bg-white border border-slate-200 font-bold rounded-2xl hover:bg-slate-50 transition-all shadow-sm active:scale-95 text-slate-900"
+                >
+                  <Bell className="w-5 h-5" />
+                  Parent Updates
+                </button>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+

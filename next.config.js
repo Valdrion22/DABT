@@ -1,0 +1,160 @@
+/** @type {import('next').NextConfig} */
+const path = require('path');
+
+const nextConfig = {
+  /**
+   * Use standard .next directory in project
+   * Note: For network drives, consider moving entire project to local drive
+   */
+  distDir: '.next',
+
+  /**
+   * Allow dev origins for network access
+   */
+  allowedDevOrigins: ['192.168.1.104', '192.168.1.74', '192.168.1.115', '192.168.1.114', '192.168.1.150', '192.168.1.125', '192.168.1.134', '192.168.1.113'],
+
+  /**
+   * 🚀 NVIDIA-LEVEL PERFORMANCE OPTIMIZATIONS
+   */
+  reactStrictMode: false, // Disable in dev for faster renders
+  generateEtags: false, // Skip ETag generation in dev
+  compress: false, // Skip compression in dev (faster)
+  poweredByHeader: false,
+  
+  /**
+   * Optimized headers for network access and camera
+   */
+  async headers() {
+    try {
+      return [
+        {
+          source: '/:path*',
+          headers: [
+            {
+              key: 'Access-Control-Allow-Origin',
+              value: '*'
+            },
+            {
+              key: 'Access-Control-Allow-Methods',
+              value: 'GET, POST, PUT, DELETE, OPTIONS'
+            },
+            {
+              key: 'Access-Control-Allow-Headers',
+              value: 'X-Requested-With, Content-Type, Authorization'
+            },
+          ],
+        },
+        {
+          source: '/dashboard/scanner/:path*',
+          headers: [
+            {
+              key: 'Permissions-Policy',
+              value: 'camera=(self), microphone=()'
+            },
+          ],
+        },
+      ];
+    } catch (error) {
+      console.error('[Next.js Config] Error in headers():', error);
+      return [];
+    }
+  },
+  
+  /**
+   * 🔥 EXTREME PERFORMANCE OPTIMIZATIONS
+   */
+  experimental: {
+    optimizePackageImports: [
+      'lucide-react',
+      'framer-motion',
+      '@zxing/library',
+      'zustand',
+      'react',
+      'react-dom',
+      '@supabase/supabase-js',
+      '@tanstack/react-query',
+    ],
+    optimizeCss: false, // Always disabled in dev
+    webpackBuildWorker: true, // Parallel webpack builds
+    cpus: 8, // Use all CPU cores
+    workerThreads: true,
+    esmExternals: true,
+  },
+  
+  /**
+   * 💨 ULTRA-FAST DEV MODE SETTINGS
+   */
+  onDemandEntries: {
+    maxInactiveAge: 120 * 1000, // 2 minutes - keep pages hot
+    pagesBufferLength: 10, // Cache more pages in memory
+  },
+  
+  // PERFORMANCE FIX 3: Disable dev indicator to reduce visual noise
+  devIndicators: {
+    buildActivity: false, // Hide "Compiling..." badge
+    buildActivityPosition: 'bottom-right',
+  },
+  
+  // Webpack optimizations
+  webpack: (config, { dev, isServer }) => {
+    if (dev) {
+      // Disable source maps in dev for faster builds
+      config.devtool = false;
+      
+      // Aggressive caching
+      config.cache = {
+        type: 'filesystem',
+        compression: false, // Faster cache writes
+        maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
+        buildDependencies: {
+          config: [__filename],
+        },
+      };
+      
+      // Optimize module resolution
+      config.resolve.symlinks = false;
+      config.resolve.cacheWithContext = false;
+      
+      // Faster rebuilds
+      config.snapshot = {
+        managedPaths: [/^(.+?[\\/]node_modules[\\/])/],
+        immutablePaths: [],
+        buildDependencies: {
+          hash: true,
+          timestamp: false,
+        },
+        module: {
+          timestamp: true,
+          hash: false,
+        },
+        resolve: {
+          timestamp: true,
+          hash: false,
+        },
+      };
+    }
+    
+    return config;
+  },
+  
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production' ? {
+      exclude: ['error', 'warn'],
+    } : false,
+  },
+  
+  typescript: {
+    ignoreBuildErrors: false,
+  },
+  
+  images: {
+    formats: ['image/webp'],
+    deviceSizes: [640, 750, 828, 1080, 1200],
+    imageSizes: [16, 32, 48, 64, 96],
+    minimumCacheTTL: 60,
+    dangerouslyAllowSVG: true,
+    contentDispositionType: 'inline',
+  },
+};
+
+module.exports = nextConfig;

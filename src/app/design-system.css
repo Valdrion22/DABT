@@ -1,0 +1,744 @@
+/**
+ * Apple & Samsung Inspired Design System
+ * Premium design language for Dabt platform
+ * 
+ * @version 1.0.0
+ * @inspired-by Apple Human Interface Guidelines, Samsung One UI
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=IBM+Plex+Arabic:wght@300;400;500;600;700&display=swap');
+
+:root {
+  /* ============================================
+     APPLE SYSTEM COLORS
+     ============================================ */
+  
+  /* System colors (iOS/macOS) */
+  --system-blue: #007AFF;
+  --system-purple: #AF52DE;
+  --system-indigo: #5856D6;
+  --system-green: #34C759;
+  --system-yellow: #FFCC00;
+  --system-orange: #FF9500;
+  --system-red: #FF3B30;
+  --system-pink: #FF2D55;
+  --system-teal: #5AC8FA;
+  
+  /* Samsung accent */
+  --samsung-blue: #1C6EF2;
+  --samsung-purple: #7B61FF;
+  
+  /* ============================================
+     LIGHT MODE (Default)
+     ============================================ */
+  
+  /* Backgrounds */
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F2F2F7;
+  --bg-tertiary: #FFFFFF;
+  --bg-grouped: #F2F2F7;
+  --bg-elevated: #FFFFFF;
+  
+  /* Labels (text) */
+  --label-primary: rgba(0, 0, 0, 0.85);
+  --label-secondary: rgba(0, 0, 0, 0.55);
+  --label-tertiary: rgba(0, 0, 0, 0.30);
+  --label-quaternary: rgba(0, 0, 0, 0.18);
+  
+  /* Fills (backgrounds for controls) */
+  --fill-primary: rgba(120, 120, 128, 0.20);
+  --fill-secondary: rgba(120, 120, 128, 0.16);
+  --fill-tertiary: rgba(118, 118, 128, 0.12);
+  --fill-quaternary: rgba(116, 116, 128, 0.08);
+  
+  /* Separators */
+  --separator-opaque: #C6C6C8;
+  --separator-non-opaque: rgba(60, 60, 67, 0.29);
+  
+  /* Gray scale (Apple SF Pro) */
+  --gray-1: #F2F2F7;
+  --gray-2: #E5E5EA;
+  --gray-3: #D1D1D6;
+  --gray-4: #C7C7CC;
+  --gray-5: #AEAEB2;
+  --gray-6: #8E8E93;
+  --gray-7: #636366;
+  --gray-8: #48484A;
+  --gray-9: #3A3A3C;
+  --gray-10: #2C2C2E;
+  --gray-11: #1C1C1E;
+  
+  /* ============================================
+     TYPOGRAPHY
+     ============================================ */
+  
+  /* Font families */
+  --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", 
+                 "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-arabic: "SF Arabic", "IBM Plex Arabic", "Noto Sans Arabic", sans-serif;
+  --font-mono: "SF Mono", "Menlo", "Monaco", "Courier New", monospace;
+  
+  /* Type scale (Apple HIG) */
+  --text-large-title: 34px;
+  --text-title-1: 28px;
+  --text-title-2: 22px;
+  --text-title-3: 20px;
+  --text-headline: 17px;
+  --text-body: 17px;
+  --text-callout: 16px;
+  --text-subheadline: 15px;
+  --text-footnote: 13px;
+  --text-caption-1: 12px;
+  --text-caption-2: 11px;
+  
+  /* Line heights */
+  --line-large-title: 41px;
+  --line-title-1: 34px;
+  --line-title-2: 28px;
+  --line-title-3: 25px;
+  --line-headline: 22px;
+  --line-body: 22px;
+  --line-callout: 21px;
+  --line-subheadline: 20px;
+  --line-footnote: 18px;
+  --line-caption-1: 16px;
+  --line-caption-2: 13px;
+  
+  /* ============================================
+     SPACING (8pt grid)
+     ============================================ */
+  
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  
+  /* ============================================
+     CORNER RADIUS (Continuous curves)
+     ============================================ */
+  
+  --radius-small: 10px;
+  --radius-medium: 12px;
+  --radius-large: 16px;
+  --radius-xlarge: 20px;
+  --radius-xxlarge: 28px;
+  --radius-circular: 50%;
+  
+  /* ============================================
+     SHADOWS & ELEVATION
+     ============================================ */
+  
+  /* Light mode shadows */
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.04),
+              0 1px 2px rgba(0, 0, 0, 0.06);
+  
+  --shadow-2: 0 4px 6px rgba(0, 0, 0, 0.04),
+              0 2px 4px rgba(0, 0, 0, 0.06);
+  
+  --shadow-3: 0 10px 15px rgba(0, 0, 0, 0.04),
+              0 4px 6px rgba(0, 0, 0, 0.05);
+  
+  --shadow-4: 0 20px 25px rgba(0, 0, 0, 0.04),
+              0 10px 10px rgba(0, 0, 0, 0.04);
+  
+  --shadow-5: 0 25px 50px rgba(0, 0, 0, 0.08),
+              0 12px 24px rgba(0, 0, 0, 0.06);
+  
+  /* Colored shadows */
+  --shadow-purple: 0 8px 24px rgba(175, 82, 222, 0.20),
+                   0 4px 12px rgba(175, 82, 222, 0.15);
+  
+  --shadow-blue: 0 8px 24px rgba(0, 122, 255, 0.20),
+                 0 4px 12px rgba(0, 122, 255, 0.15);
+  
+  --shadow-green: 0 8px 24px rgba(52, 199, 89, 0.20),
+                  0 4px 12px rgba(52, 199, 89, 0.15);
+  
+  /* ============================================
+     ANIMATION TIMING
+     ============================================ */
+  
+  /* Timing functions */
+  --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* Durations */
+  --duration-instant: 100ms;
+  --duration-fast: 200ms;
+  --duration-normal: 300ms;
+  --duration-slow: 400ms;
+  --duration-slower: 600ms;
+}
+
+/* ============================================
+   DARK MODE
+   ============================================ */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Backgrounds */
+    --bg-primary: #000000;
+    --bg-secondary: #1C1C1E;
+    --bg-tertiary: #2C2C2E;
+    --bg-grouped: #000000;
+    --bg-elevated: #1C1C1E;
+    
+    /* Labels */
+    --label-primary: rgba(255, 255, 255, 0.85);
+    --label-secondary: rgba(255, 255, 255, 0.55);
+    --label-tertiary: rgba(255, 255, 255, 0.30);
+    --label-quaternary: rgba(255, 255, 255, 0.18);
+    
+    /* Fills */
+    --fill-primary: rgba(120, 120, 128, 0.36);
+    --fill-secondary: rgba(120, 120, 128, 0.32);
+    --fill-tertiary: rgba(118, 118, 128, 0.24);
+    --fill-quaternary: rgba(116, 116, 128, 0.18);
+    
+    /* Separators */
+    --separator-opaque: #38383A;
+    --separator-non-opaque: rgba(84, 84, 88, 0.65);
+    
+    /* Shadows (lighter in dark mode) */
+    --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-2: 0 4px 6px rgba(0, 0, 0, 0.3);
+    --shadow-3: 0 10px 15px rgba(0, 0, 0, 0.3);
+    --shadow-4: 0 20px 25px rgba(0, 0, 0, 0.3);
+    --shadow-5: 0 25px 50px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* ============================================
+   BASE STYLES
+   ============================================ */
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-system);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+  color: var(--label-primary);
+  background: var(--bg-grouped);
+  overflow-x: hidden;
+}
+
+/* Arabic text */
+[lang="ar"],
+.arabic-text {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  text-align: right;
+}
+
+/* ============================================
+   TYPOGRAPHY UTILITIES
+   ============================================ */
+
+.text-large-title {
+  font-size: var(--text-large-title);
+  line-height: var(--line-large-title);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.text-title-1 {
+  font-size: var(--text-title-1);
+  line-height: var(--line-title-1);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.text-title-2 {
+  font-size: var(--text-title-2);
+  line-height: var(--line-title-2);
+  font-weight: 400;
+}
+
+.text-title-3 {
+  font-size: var(--text-title-3);
+  line-height: var(--line-title-3);
+  font-weight: 600;
+}
+
+.text-headline {
+  font-size: var(--text-headline);
+  line-height: var(--line-headline);
+  font-weight: 600;
+}
+
+.text-body {
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+  font-weight: 400;
+}
+
+.text-callout {
+  font-size: var(--text-callout);
+  line-height: var(--line-callout);
+  font-weight: 400;
+}
+
+.text-subheadline {
+  font-size: var(--text-subheadline);
+  line-height: var(--line-subheadline);
+  font-weight: 400;
+}
+
+.text-footnote {
+  font-size: var(--text-footnote);
+  line-height: var(--line-footnote);
+  font-weight: 400;
+}
+
+.text-caption-1 {
+  font-size: var(--text-caption-1);
+  line-height: var(--line-caption-1);
+  font-weight: 400;
+}
+
+.text-caption-2 {
+  font-size: var(--text-caption-2);
+  line-height: var(--line-caption-2);
+  font-weight: 400;
+}
+
+/* ============================================
+   GLASS MORPHISM
+   ============================================ */
+
+.glass-light {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+}
+
+.glass-dark {
+  background: rgba(28, 28, 30, 0.72);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: saturate(180%) blur(30px);
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08),
+              0 1px 1px rgba(0, 0, 0, 0.05),
+              inset 0 0 0 0.5px rgba(255, 255, 255, 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  .glass-card {
+    background: rgba(28, 28, 30, 0.85);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4),
+                0 1px 1px rgba(0, 0, 0, 0.2),
+                inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* ============================================
+   CARDS
+   ============================================ */
+
+.card-apple {
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+  transition: all var(--duration-normal) var(--ease-out-expo);
+}
+
+.card-apple:hover {
+  box-shadow: var(--shadow-3);
+  transform: translateY(-2px);
+}
+
+.card-apple:active {
+  transform: scale(0.98);
+}
+
+.card-elevated {
+  background: var(--bg-elevated);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-3);
+}
+
+.card-grouped {
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-large);
+  overflow: hidden;
+}
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+
+.btn-primary {
+  background: var(--system-blue);
+  color: white;
+  border-radius: var(--radius-small);
+  padding: 12px 24px;
+  font-size: var(--text-headline);
+  font-weight: 600;
+  border: none;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.25);
+  transition: all var(--duration-fast) var(--ease-out-expo);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.btn-primary:hover {
+  background: #0051D5;
+  box-shadow: 0 4px 16px rgba(0, 122, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  background: var(--fill-tertiary);
+  color: var(--system-blue);
+  border-radius: var(--radius-small);
+  padding: 12px 24px;
+  font-size: var(--text-headline);
+  font-weight: 600;
+  border: none;
+  transition: all var(--duration-fast) var(--ease-out-expo);
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background: var(--fill-secondary);
+}
+
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.btn-tertiary {
+  background: transparent;
+  color: var(--system-blue);
+  border-radius: var(--radius-small);
+  padding: 12px 24px;
+  font-size: var(--text-headline);
+  font-weight: 600;
+  border: none;
+  transition: all var(--duration-fast) var(--ease-out-expo);
+  cursor: pointer;
+}
+
+.btn-tertiary:hover {
+  background: var(--fill-quaternary);
+}
+
+.btn-tertiary:active {
+  transform: scale(0.98);
+}
+
+/* ============================================
+   LISTS
+   ============================================ */
+
+.list-group {
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-large);
+  overflow: hidden;
+}
+
+.list-item {
+  padding: 12px 16px;
+  border-bottom: 0.5px solid var(--separator-non-opaque);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: background var(--duration-instant) ease;
+  cursor: pointer;
+}
+
+.list-item:last-child {
+  border-bottom: none;
+}
+
+.list-item:active {
+  background: var(--fill-quaternary);
+}
+
+.list-item-icon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--label-secondary);
+}
+
+.list-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-item-title {
+  font-size: var(--text-body);
+  font-weight: 400;
+  color: var(--label-primary);
+  margin: 0;
+}
+
+.list-item-subtitle {
+  font-size: var(--text-footnote);
+  color: var(--label-secondary);
+  margin: 2px 0 0 0;
+}
+
+.list-item-accessory {
+  color: var(--label-tertiary);
+  font-size: var(--text-body);
+}
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+
+.mobile-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--glass-light);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--separator-non-opaque);
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 1000;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mobile-nav {
+    background: var(--glass-dark);
+  }
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  border-radius: var(--radius-small);
+  transition: all var(--duration-fast) var(--ease-out-expo);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.nav-item.active {
+  background: var(--fill-tertiary);
+}
+
+.nav-item-icon {
+  width: 24px;
+  height: 24px;
+  transition: transform var(--duration-fast) var(--ease-spring);
+}
+
+.nav-item:active .nav-item-icon {
+  transform: scale(0.9);
+}
+
+.nav-item-label {
+  font-size: var(--text-caption-2);
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.nav-item.active .nav-item-label {
+  color: var(--system-blue);
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+
+@keyframes spring-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(10px);
+  }
+  50% {
+    transform: scale(1.02) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spring-in {
+  animation: spring-in var(--duration-normal) var(--ease-out-expo);
+}
+
+.animate-fade-slide-up {
+  animation: fade-slide-up var(--duration-normal) var(--ease-out-expo);
+}
+
+.animate-scale-in {
+  animation: scale-in var(--duration-normal) var(--ease-out-expo);
+}
+
+/* ============================================
+   LOADING STATES
+   ============================================ */
+
+.spinner-apple {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--fill-tertiary);
+  border-top-color: var(--system-blue);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--fill-tertiary) 0%,
+    var(--fill-secondary) 50%,
+    var(--fill-tertiary) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-small);
+}
+
+/* ============================================
+   FOCUS STATES
+   ============================================ */
+
+*:focus-visible {
+  outline: 2px solid var(--system-blue);
+  outline-offset: 2px;
+  border-radius: var(--radius-small);
+}
+
+/* ============================================
+   ACCESSIBILITY
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-contrast: high) {
+  :root {
+    --label-primary: #000000;
+    --label-secondary: #000000;
+    --separator-opaque: #000000;
+  }
+  
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --label-primary: #FFFFFF;
+      --label-secondary: #FFFFFF;
+      --separator-opaque: #FFFFFF;
+    }
+  }
+}
+
+/* ============================================
+   UTILITIES
+   ============================================ */
+
+.haptic-feedback:active {
+  animation: haptic-light var(--duration-instant) ease;
+}
+
+@keyframes haptic-light {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.98);
+  }
+}
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top);
+}

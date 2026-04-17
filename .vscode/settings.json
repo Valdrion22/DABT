@@ -1,0 +1,69 @@
+{
+    "typescript.autoClosingTags": false,
+    "css.lint.unknownAtRules": "ignore",
+    
+    // 🚀 ULTRA-FAST TypeScript Performance
+    "typescript.tsserver.maxTsServerMemory": 8192,
+    "typescript.disableAutomaticTypeAcquisition": true,
+    "typescript.tsserver.experimental.enableProjectDiagnostics": false,
+    "typescript.tsserver.useSyntaxServer": "auto",
+    
+    // Disable expensive features in dev
+    "typescript.suggest.enabled": true,
+    "typescript.validate.enable": true,
+    "javascript.validate.enable": false,
+    
+    // File watching optimizations
+    "files.watcherExclude": {
+        "**/.git/objects/**": true,
+        "**/.git/subtree-cache/**": true,
+        "**/node_modules/**": true,
+        "**/.next/**": true,
+        "**/.turbo/**": true,
+        "**/dist/**": true,
+        "**/build/**": true,
+        "**/.cache/**": true,
+        "**/coverage/**": true
+    },
+    
+    // Search optimizations
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/.next": true,
+        "**/dist": true,
+        "**/build": true,
+        "**/.turbo": true,
+        "**/coverage": true,
+        "**/.cache": true
+    },
+    
+    // Editor performance
+    "editor.quickSuggestions": {
+        "other": true,
+        "comments": false,
+        "strings": false
+    },
+    "editor.suggest.showStatusBar": false,
+    "editor.parameterHints.enabled": true,
+    "editor.formatOnSave": false,
+    "editor.codeActionsOnSave": {},
+    
+    // Disable telemetry for faster startup
+    "telemetry.telemetryLevel": "off",
+    
+    // Git optimizations
+    "git.enabled": true,
+    "git.autorefresh": false,
+    "git.autofetch": false,
+    
+    // Next.js specific
+    "files.associations": {
+        "*.css": "tailwindcss"
+    },
+    
+    // Tailwind IntelliSense optimizations
+    "tailwindCSS.experimental.classRegex": [
+        ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
+        ["cn\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"]
+    ]
+}

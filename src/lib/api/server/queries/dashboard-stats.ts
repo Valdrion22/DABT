@@ -1,0 +1,418 @@
+'use server';
+
+/**
+ * Dashboard Statistics Queries
+ * Real-time statistics for dashboards
+ */
+
+import { createClient, getUserSchoolId } from '@/lib/supabase/server';
+import { cache } from 'react';
+
+/**
+ * Get teacher dashboard statistics
+ * OPTIMIZED: Runs all queries in parallel using Promise.all
+ */
+export const getTeacherDashboardStats = cache(async (schoolId?: string) => {
+  try {
+    const supabase = await createClient();
+    
+    // Use provided schoolId or fetch it
+    const resolvedSchoolId = schoolId || await getUserSchoolId();
+    
+    if (!resolvedSchoolId) {
+      return { data: null, error: 'Unauthorized' };
+    }
+    
+    // Get current user
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      return { data: null, error: 'Unauthorized' };
+    }
+    
+    // Get teacher info from users table
+    const { data: teacher } = await (supabase
+      .from('users') as any)
+      .select('id, person_id, role')
+      .eq('id', session.user.id)
+      .eq('school_id', resolvedSchoolId)
+      .single();
+    
+    if (!teacher) {
+      return { data: null, error: 'Teacher not found' };
+    }
+    
+    // Verify user is a teacher
+    if (teacher.role !== 'teacher') {
+      return { data: null, error: 'User is not a teacher' };
+    }
+    
+    // Get today's date range
+    const today = new Date();
+    const startOfDay = new Date(today.setHours(0, 0, 0, 0)).toISOString();
+    const endOfDay = new Date(today.setHours(23, 59, 59, 999)).toISOString();
+    
+    // RUN ALL QUERIES IN PARALLEL - This is the key optimization!
+    const [
+      { count: totalStudents },
+      { count: attendanceToday },
+      { count: pendingIncidents },
+      { count: pendingExits }
+    ] = await Promise.all([
+      // Get total students in teacher's classes
+      supabase
+        .from('students')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('is_active', true),
+      
+      // Get today's attendance count
+      supabase
+        .from('attendance_logs')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .gte('scanned_at', startOfDay)
+        .lte('scanned_at', endOfDay),
+      
+      // Get pending behavior incidents
+      supabase
+        .from('behavior_incidents')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('resolution_status', 'pending'),
+      
+      // Get pending exit requests
+      supabase
+        .from('exit_requests')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('status', 'pending')
+    ]);
+    
+    // Calculate attendance rate
+    const attendanceRate = totalStudents && totalStudents > 0
+      ? Math.round((attendanceToday || 0) / totalStudents * 100)
+      : 0;
+    
+    return {
+      data: {
+        totalStudents: totalStudents || 0,
+        attendanceToday: attendanceToday || 0,
+        attendanceRate,
+        pendingIncidents: pendingIncidents || 0,
+        pendingExits: pendingExits || 0,
+      },
+      error: null,
+    };
+  } catch (error) {
+    console.error('Error fetching teacher dashboard stats:', error);
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+});
+
+/**
+ * Get principal dashboard statistics
+ * OPTIMIZED: Runs all queries in parallel using Promise.all
+ */
+export const getPrincipalDashboardStats = cache(async (schoolId?: string) => {
+  try {
+    const supabase = await createClient();
+    
+    // Use provided schoolId or fetch it
+    const resolvedSchoolId = schoolId || await getUserSchoolId();
+    
+    if (!resolvedSchoolId) {
+      return { data: null, error: 'Unauthorized' };
+    }
+    
+    // Get today's date range
+    const today = new Date();
+    const startOfDay = new Date(today.setHours(0, 0, 0, 0)).toISOString();
+    const endOfDay = new Date(today.setHours(23, 59, 59, 999)).toISOString();
+    
+    // RUN ALL QUERIES IN PARALLEL - This is the key optimization!
+    const [
+      { count: totalStudents },
+      { count: totalTeachers },
+      { count: presentToday },
+      { count: lateToday },
+      { count: incidentsToday },
+      { count: pendingExits },
+      { count: activeExits },
+      { count: highRiskStudents }
+    ] = await Promise.all([
+      // Get total students
+      supabase
+        .from('students')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('is_active', true),
+      
+      // Get total teachers
+      supabase
+        .from('users')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('role', 'teacher')
+        .eq('is_active', true),
+      
+      // Get today's attendance
+      supabase
+        .from('attendance_logs')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('status', 'present')
+        .gte('scanned_at', startOfDay)
+        .lte('scanned_at', endOfDay),
+      
+      // Get today's late arrivals
+      supabase
+        .from('attendance_logs')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('status', 'late')
+        .gte('scanned_at', startOfDay)
+        .lte('scanned_at', endOfDay),
+      
+      // Get today's behavior incidents
+      supabase
+        .from('behavior_incidents')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .gte('incident_time', startOfDay)
+        .lte('incident_time', endOfDay),
+      
+      // Get pending exit requests
+      supabase
+        .from('exit_requests')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('status', 'pending'),
+      
+      // Get active exit requests (approved but not returned)
+      supabase
+        .from('exit_requests')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('status', 'approved'),
+      
+      // Get high-risk students
+      supabase
+        .from('students')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', resolvedSchoolId)
+        .eq('is_active', true)
+        .gte('risk_score', 0.5)
+    ]);
+    
+    // Calculate attendance rate
+    const attendanceRate = totalStudents && totalStudents > 0
+      ? Math.round((presentToday || 0) / totalStudents * 100)
+      : 0;
+    
+    // Calculate absent count
+    const absentToday = (totalStudents || 0) - (presentToday || 0) - (lateToday || 0);
+    
+    return {
+      data: {
+        totalStudents: totalStudents || 0,
+        totalTeachers: totalTeachers || 0,
+        presentToday: presentToday || 0,
+        absentToday: Math.max(0, absentToday),
+        lateToday: lateToday || 0,
+        attendanceRate,
+        incidentsToday: incidentsToday || 0,
+        pendingExits: pendingExits || 0,
+        activeExits: activeExits || 0,
+        highRiskStudents: highRiskStudents || 0,
+      },
+      error: null,
+    };
+  } catch (error) {
+    console.error('Error fetching principal dashboard stats:', error);
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+});
+
+/**
+ * Get attendance statistics for a date range
+ */
+export async function getAttendanceStats(startDate: string, endDate: string, schoolId?: string) {
+  try {
+    const supabase = await createClient();
+    
+    // Use provided schoolId or fetch it
+    const resolvedSchoolId = schoolId || await getUserSchoolId();
+    
+    if (!resolvedSchoolId) {
+      return { data: null, error: 'Unauthorized' };
+    }
+    
+    const { data, error } = await supabase
+      .from('attendance_logs')
+      .select('status, scanned_at')
+      .eq('school_id', resolvedSchoolId)
+      .gte('scanned_at', startDate)
+      .lte('scanned_at', endDate);
+    
+    if (error) {
+      return { data: null, error: error.message };
+    }
+    
+    // Group by date and status
+    const stats = data.reduce((acc: any, log: any) => {
+      const date = log.scanned_at.split('T')[0];
+      if (!acc[date]) {
+        acc[date] = { present: 0, absent: 0, late: 0, excused: 0 };
+      }
+      acc[date][log.status] = (acc[date][log.status] || 0) + 1;
+      return acc;
+    }, {});
+    
+    return { data: stats, error: null };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+}
+
+/**
+ * Get behavior incident statistics
+ */
+export const getBehaviorStats = cache(async (schoolId?: string) => {
+  try {
+    const supabase = await createClient();
+    
+    // Use provided schoolId or fetch it
+    const resolvedSchoolId = schoolId || await getUserSchoolId();
+    
+    if (!resolvedSchoolId) {
+      return { data: null, error: 'Unauthorized' };
+    }
+    
+    // Get last 30 days
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    
+    const { data, error } = await supabase
+      .from('behavior_incidents')
+      .select('severity_level, incident_time, resolution_status')
+      .eq('school_id', resolvedSchoolId)
+      .gte('incident_time', thirtyDaysAgo.toISOString());
+    
+    if (error) {
+      return { data: null, error: error.message };
+    }
+    
+    // Count by severity
+    const bySeverity = data.reduce((acc: any, incident: any) => {
+      acc[incident.severity_level] = (acc[incident.severity_level] || 0) + 1;
+      return acc;
+    }, {});
+    
+    // Count by status
+    const byStatus = data.reduce((acc: any, incident: any) => {
+      acc[incident.resolution_status] = (acc[incident.resolution_status] || 0) + 1;
+      return acc;
+    }, {});
+    
+    return {
+      data: {
+        total: data.length,
+        bySeverity,
+        byStatus,
+      },
+      error: null,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+});
+
+/**
+ * Get recent activity for dashboard
+ * OPTIMIZED: Runs all queries in parallel using Promise.all
+ */
+export async function getRecentActivity(limit: number = 10, schoolId?: string) {
+  try {
+    const supabase = await createClient();
+    
+    // Use provided schoolId or fetch it
+    const resolvedSchoolId = schoolId || await getUserSchoolId();
+    
+    if (!resolvedSchoolId) {
+      return { data: null, error: 'Unauthorized' };
+    }
+    
+    // RUN ALL QUERIES IN PARALLEL
+    const [
+      { data: attendance },
+      { data: behavior },
+      { data: exits }
+    ] = await Promise.all([
+      // Get recent attendance logs
+      supabase
+        .from('attendance_logs')
+        .select('*, students(full_name_ar)')
+        .eq('school_id', resolvedSchoolId)
+        .order('scanned_at', { ascending: false })
+        .limit(limit),
+      
+      // Get recent behavior incidents
+      supabase
+        .from('behavior_incidents')
+        .select('*, students(full_name_ar)')
+        .eq('school_id', resolvedSchoolId)
+        .order('incident_time', { ascending: false })
+        .limit(limit),
+      
+      // Get recent exit requests
+      supabase
+        .from('exit_requests')
+        .select('*, students(full_name_ar)')
+        .eq('school_id', resolvedSchoolId)
+        .order('requested_at', { ascending: false })
+        .limit(limit)
+    ]);
+    
+    // Combine and sort by timestamp
+    const activities = [
+      ...(attendance || []).map((a: any) => ({
+        type: 'attendance',
+        timestamp: a.scanned_at,
+        student: a.students?.full_name_ar,
+        data: a,
+      })),
+      ...(behavior || []).map((b: any) => ({
+        type: 'behavior',
+        timestamp: b.incident_time,
+        student: b.students?.full_name_ar,
+        data: b,
+      })),
+      ...(exits || []).map((e: any) => ({
+        type: 'exit',
+        timestamp: e.requested_at,
+        student: e.students?.full_name_ar,
+        data: e,
+      })),
+    ].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, limit);
+    
+    return { data: activities, error: null };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+}

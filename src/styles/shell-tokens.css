@@ -1,0 +1,184 @@
+/**
+ * Dashboard Shell Design Tokens
+ * Apple × Duolingo × Notion × Samsung One UI
+ * 
+ * CRITICAL: These tokens are the single source of truth for the shell.
+ * Never use hardcoded values in components.
+ */
+
+:root {
+  /* ============================================
+     BRAND COLORS
+     ============================================ */
+  --brand-600: #7C3AED;
+  --brand-500: #8B5CF6;
+  --brand-400: #A78BFA;
+  --brand-50: #F5F3FF;
+  --brand-gradient: linear-gradient(135deg, #7C3AED 0%, #A855F7 100%);
+
+  /* ============================================
+     SURFACE COLORS
+     ============================================ */
+  --bg-app: #FAFAFB;
+  --bg-surface: #FFFFFF;
+  --bg-muted: #F4F4F6;
+  --border-hairline: #ECECF0;
+
+  /* ============================================
+     TEXT COLORS
+     ============================================ */
+  --text-primary: #0F0F12;
+  --text-secondary: #6B6B74;
+  --text-tertiary: #9A9AA3;
+  --text-on-brand: #FFFFFF;
+
+  /* ============================================
+     SEMANTIC COLORS
+     ============================================ */
+  --danger-500: #EF4444;
+  --success-500: #10B981;
+  --warning-500: #F59E0B;
+
+  /* ============================================
+     Z-INDEX SCALE
+     ============================================ */
+  --z-base: 0;
+  --z-sticky: 50;
+  --z-sidebar: 60;
+  --z-dropdown: 400;
+  --z-overlay: 900;
+  --z-modal: 1000;
+  --z-toast: 1100;
+  --z-tooltip: 1200;
+
+  /* ============================================
+     SPACING (4px grid)
+     ============================================ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* ============================================
+     RADIUS
+     ============================================ */
+  --radius-input: 8px;
+  --radius-nav: 12px;
+  --radius-card: 16px;
+  --radius-widget: 20px;
+  --radius-full: 9999px;
+
+  /* ============================================
+     SHADOWS
+     ============================================ */
+  --shadow-sm: 0 1px 2px rgba(16, 16, 24, 0.04);
+  --shadow-md: 0 8px 24px -8px rgba(124, 58, 237, 0.12), 0 2px 6px rgba(16, 16, 24, 0.04);
+
+  /* ============================================
+     MOTION
+     ============================================ */
+  --duration-micro: 150ms;
+  --duration-panel: 220ms;
+  --duration-page: 320ms;
+  --easing-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --easing-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ============================================
+     LAYOUT
+     ============================================ */
+  --topbar-height: 64px;
+  --topbar-mobile-height: 56px;
+  --sidebar-width: 264px;
+  --sidebar-collapsed-width: 72px;
+  --bottom-nav-height: 64px;
+
+  /* ============================================
+     GEOMETRY & SPAWN MATH
+     ============================================ */
+  /* Gaps between floating surfaces and anchors */
+  --gap-tooltip: 6px;
+  --gap-popover: 8px;
+  --gap-submenu: 2px;
+  --gap-toast: 12px;
+  --gap-sheet: 0px;
+
+  /* Safe margins from viewport edges */
+  --safe-viewport: 16px;
+  --safe-viewport-mobile: 12px;
+
+  /* Arrow/caret dimensions */
+  --arrow-size: 8px;
+  --arrow-inset: 12px;
+
+  /* Floating surface constraints */
+  --panel-min-width: 180px;
+  --panel-max-width: min(320px, calc(100vw - 2 * var(--safe-viewport)));
+  --panel-max-height: min(440px, calc(100vh - 2 * var(--safe-viewport)));
+
+  /* Modal constraints */
+  --modal-max-width: min(560px, 92vw);
+  --modal-max-height: min(85vh, calc(100vh - 20vh));
+  --modal-top-offset: 10vh;
+
+  /* Toast stack */
+  --toast-max-visible: 3;
+  --toast-width: min(400px, calc(100vw - 2 * var(--safe-viewport)));
+
+  /* Badges and indicators */
+  --dot-size: 8px;
+  --badge-min-size: 18px;
+  --badge-radius: 999px;
+  --badge-offset: -2px;
+
+  /* Touch targets */
+  --target-min: 44px;
+  --target-dense: 36px;
+  --target-gap: 8px;
+
+  /* ============================================
+     TYPOGRAPHY
+     ============================================ */
+  --font-latin: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-arabic: 'IBM Plex Sans Arabic', sans-serif;
+  
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  
+  --line-height-ui: 1.4;
+  --line-height-text: 1.55;
+  
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+}
+
+/* ============================================
+   RTL SUPPORT
+   ============================================ */
+[dir="rtl"] {
+  --sidebar-position: right;
+  --sidebar-border-side: left;
+}
+
+[dir="ltr"] {
+  --sidebar-position: left;
+  --sidebar-border-side: right;
+}
+
+/* ============================================
+   REDUCED MOTION
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-micro: 1ms;
+    --duration-panel: 1ms;
+    --duration-page: 1ms;
+  }
+}

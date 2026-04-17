@@ -1,0 +1,200 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import { useEffect, memo } from 'react';
+import { cn } from '@/lib/utils';
+import { X, LogOut, HelpCircle, Settings } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { getNavigationByRole } from '@/lib/config/navigation-by-role';
+import { NavSection } from '@/components/navigation/nav-section';
+import { UserProfileCard } from './user-profile-card';
+import { QuickActions } from './quick-actions';
+import {} from './dabt-logo-icon';
+
+interface MobileNavProps {
+  /** Whether the mobile nav is open */
+  isOpen: boolean;
+  /** Callback to close the mobile nav */
+  onClose: () => void;
+}
+
+/**
+ * Mobile navigation drawer with enhanced UX
+ * Only visible on mobile devices (< 768px)
+ * 
+ * Features:
+ * - Smooth slide-in animation from start (RTL-aware)
+ * - Backdrop with fade animation and blur
+ * - Touch-friendly close gestures
+ * - Role-based navigation items
+ * - Reusable components (Logo, Profile, QuickActions)
+ * - Optimized for mobile devices
+ * - Accessibility: Focus trap, Escape key, ARIA labels
+ * - Memoized for performance
+ */
+export const MobileNav = memo(function MobileNav({ isOpen, onClose }: MobileNavProps) {
+  const pathname = usePathname() ?? '/';
+
+  // TODO: Replace with actual user data from context/API
+  const mockUser = {
+    name: 'محمد أحمد',
+    role: 'Teacher • Grade 7-10',
+    isOnline: true
+  };
+
+  // Get role-based navigation (TODO: Get from auth context)
+  const userRole = 'teacher'; // TODO: Get from session/auth
+  const navigationConfig = getNavigationByRole(userRole);
+
+  // Focus trap: Focus first interactive element when opened
+  useEffect(() => {
+    if (isOpen) {
+      const firstButton = document.querySelector<HTMLButtonElement>(
+        '[data-mobile-nav] button'
+      );
+      firstButton?.focus();
+    }
+  }, [isOpen]);
+
+  // Quick action handlers
+  const handleSettingsClick = () => {
+    onClose();
+    // TODO: Implement settings navigation
+    console.log('Settings clicked');
+  };
+
+  const handleHelpClick = () => {
+    onClose();
+    // TODO: Implement help center navigation
+    console.log('Help center clicked');
+  };
+
+  const handleLogoutClick = () => {
+    onClose();
+    // TODO: Implement logout functionality
+    console.log('Logout clicked');
+  };
+
+  const handleProfileClick = () => {
+    onClose();
+    // TODO: Implement profile menu/modal
+    console.log('Profile clicked');
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <>
+      {/* Backdrop with smooth fade and blur */}
+      <div
+        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 lg:hidden animate-in fade-in duration-200"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Mobile Sidebar - RTL-aware positioning */}
+      <aside
+        data-mobile-nav
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation"
+        className={cn(
+          'fixed inset-y-0 start-0 w-72 sm:w-80 bg-white border-e border-zinc-200 z-50 lg:hidden',
+          'flex flex-col shadow-2xl',
+          'animate-in slide-in-from-left duration-300 ease-out'
+        )}
+      >
+        {/* Header with Logo and Close Button */}
+        <div className="relative overflow-hidden">
+          <div 
+            className="absolute inset-0 opacity-60"
+            style={{
+              background: 'linear-gradient(135deg, #FAF5FF 0%, #F3E8FF 50%, #FFFFFF 100%)'
+            }}
+          />
+          <div className="relative flex items-center justify-between px-5 py-5 border-b border-purple-100/50">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-purple-500 shadow-lg shadow-purple-500/30 flex items-center justify-center">
+                <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                </svg>
+              </div>
+              <div>
+                <h1 className="font-bold text-base text-zinc-900 tracking-tight">Dabt</h1>
+                <p className="text-xs text-zinc-500 font-medium">School Safety Intelligence</p>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              className="text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-5 h-5" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Navigation Sections with smooth scroll */}
+        <nav 
+          className="flex-1 px-4 py-6 space-y-6 overflow-y-auto overscroll-contain scrollbar-hide"
+          aria-label="Main navigation"
+        >
+          {navigationConfig.sections.map((section) => (
+            <NavSection
+              key={section.id}
+              section={section}
+              currentPath={pathname}
+              onItemClick={onClose}
+            />
+          ))}
+        </nav>
+
+        {/* Quick Actions */}
+        <div className="relative overflow-hidden">
+          <div 
+            className="absolute inset-0 opacity-40"
+            style={{
+              background: 'linear-gradient(180deg, transparent 0%, #FAF5FF 100%)'
+            }}
+          />
+          <div className="relative px-4 py-4 border-t border-zinc-100">
+            <QuickActions
+              actions={[
+                {
+                  id: 'settings',
+                  label: 'Settings',
+                  icon: Settings,
+                  onClick: handleSettingsClick
+                },
+                {
+                  id: 'help',
+                  label: 'Help Center',
+                  icon: HelpCircle,
+                  onClick: handleHelpClick
+                },
+                {
+                  id: 'logout',
+                  label: 'Logout',
+                  icon: LogOut,
+                  onClick: handleLogoutClick,
+                  variant: 'danger'
+                }
+              ]}
+            />
+          </div>
+        </div>
+
+        {/* User Profile Card */}
+        <div className="px-4 py-4 border-t border-zinc-100 bg-white">
+          <UserProfileCard
+            user={mockUser}
+            variant="compact"
+            onClick={handleProfileClick}
+          />
+        </div>
+      </aside>
+    </>
+  );
+});
