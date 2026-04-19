@@ -31,7 +31,6 @@ import {
   Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useLanguage } from '@/hooks/use-language';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { ScheduleCalendar } from '@/components/principal/schedule/schedule-calendar';
 import { BulkAssignmentModal } from '@/components/principal/schedule/bulk-assignment-modal';
@@ -79,6 +78,8 @@ interface TemplateCardProps {
 }
 
 function TemplateCard({ template, onEdit, onDuplicate, onDelete }: TemplateCardProps) {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
       return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -88,7 +89,7 @@ function TemplateCard({ template, onEdit, onDuplicate, onDelete }: TemplateCardP
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-bold text-slate-900">
-            {language === 'ar' ? template.nameAr : template.name}
+            {(language as string) === 'ar' ? template.nameAr : template.name}
           </h3>
           {template.isDefault && (
             <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">
@@ -166,7 +167,9 @@ function Section({ title, icon: Icon, children }: SectionProps) {
 }
 
 export const SystemTab = memo(function SystemTab() {
-    const { session } = useAuth();
+  const { language } = useLanguage();
+  const { t } = useTranslation();
+  const { session } = useAuth();
   const queryClient = useQueryClient();
   const [exitRules, setExitRules] = useState(defaultExitRules);
   const [escalationRules] = useState(defaultEscalationRules);

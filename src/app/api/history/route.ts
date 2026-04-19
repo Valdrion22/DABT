@@ -11,10 +11,14 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     
+    const schoolIdParam = searchParams.get('schoolId');
+    const teacherIdParam = searchParams.get('teacherId');
+    
     const filters: HistoryFilters = {
       dateRange: (searchParams.get('dateRange') as 'today' | 'week' | 'month') || 'today',
       eventType: searchParams.get('eventType') as any,
-      teacherId: searchParams.get('teacherId') || undefined,
+      teacherId: teacherIdParam ? Number(teacherIdParam) : undefined,
+      schoolId: schoolIdParam ? Number(schoolIdParam) : undefined,
     };
 
     const events = await getHistoryEvents(filters);

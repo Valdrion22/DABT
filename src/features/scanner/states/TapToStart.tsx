@@ -10,7 +10,8 @@ interface TapToStartProps {
 }
 
 export function TapToStart({ locale, onTap }: TapToStartProps) {
-    return (
+  const { t } = useTranslation();
+  return (
     <div className="absolute inset-0 flex items-center justify-center">
       <div
         className="absolute inset-0"

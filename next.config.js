@@ -1,17 +1,24 @@
 /** @type {import('next').NextConfig} */
 const path = require('path');
+const os = require('os');
 
 const nextConfig = {
   /**
-   * Use standard .next directory in project
-   * Note: For network drives, consider moving entire project to local drive
+   * Turbopack configuration for Next.js 16
+   */
+  turbopack: {},
+  
+  /**
+   * Use default .next directory
+   * NOTE: Custom distDir with absolute Windows paths causes path joining bugs in Turbopack
+   * If you need to use a temp directory, use a relative symlink instead.
    */
   distDir: '.next',
 
   /**
    * Allow dev origins for network access
    */
-  allowedDevOrigins: ['192.168.1.104', '192.168.1.74', '192.168.1.115', '192.168.1.114', '192.168.1.150', '192.168.1.125', '192.168.1.134', '192.168.1.113'],
+  allowedDevOrigins: ['192.168.1.104', '192.168.1.74', '192.168.1.115', '192.168.1.114', '192.168.1.150', '192.168.1.125', '192.168.1.134', '192.168.1.113', '192.168.1.101', '192.168.1.110'],
 
   /**
    * 🚀 NVIDIA-LEVEL PERFORMANCE OPTIMIZATIONS
@@ -101,21 +108,31 @@ const nextConfig = {
       // Disable source maps in dev for faster builds
       config.devtool = false;
       
-      // Aggressive caching
+      // Aggressive caching - use LOCAL temp directory (not network drive)
+      const cacheDir = process.env.LOCALAPPDATA 
+        ? path.join(process.env.LOCALAPPDATA, 'Temp', 'dabt-next-cache', 'webpack')
+        : path.join(os.tmpdir(), 'dabt-next-cache', 'webpack');
+      
       config.cache = {
         type: 'filesystem',
+        cacheDirectory: cacheDir,
         compression: false, // Faster cache writes
         maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
         buildDependencies: {
           config: [__filename],
         },
+        store: 'pack', // Faster cache storage
+        profile: false,
+        idleTimeout: 60000,
+        idleTimeoutForInitialStore: 0,
+        idleTimeoutAfterLargeChanges: 1000,
       };
       
       // Optimize module resolution
       config.resolve.symlinks = false;
       config.resolve.cacheWithContext = false;
       
-      // Faster rebuilds
+      // Faster rebuilds with aggressive snapshot settings
       config.snapshot = {
         managedPaths: [/^(.+?[\\/]node_modules[\\/])/],
         immutablePaths: [],
@@ -131,6 +148,30 @@ const nextConfig = {
           timestamp: true,
           hash: false,
         },
+        resolveBuildDependencies: {
+          timestamp: true,
+          hash: false,
+        },
+      };
+      
+      // Reduce filesystem checks
+      config.watchOptions = {
+        ignored: ['**/node_modules/**', '**/.git/**', '**/.next/**'],
+        aggregateTimeout: 300,
+        poll: false, // Use native file watching (faster)
+      };
+      
+      // Optimize module concatenation
+      config.optimization = {
+        ...config.optimization,
+        removeAvailableModules: false,
+        removeEmptyChunks: false,
+        splitChunks: false,
+        minimize: false,
+        usedExports: false,
+        innerGraph: false,
+        providedExports: false,
+        sideEffects: false,
       };
     }
     

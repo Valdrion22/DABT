@@ -199,13 +199,31 @@ const config: Config = {
           "0%": { opacity: "0", transform: "scale(0.95)" },
           "100%": { opacity: "1", transform: "scale(1)" },
         },
+        // Apple & Duolingo-inspired skeleton animations
         shimmer: {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(100%)" },
+        },
+        shimmerBg: {
           "0%": { backgroundPosition: "-1000px 0" },
           "100%": { backgroundPosition: "1000px 0" },
         },
         pulse: {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.5" },
+        },
+        breathe: {
+          "0%, 100%": { opacity: "0.4" },
+          "50%": { opacity: "0.8" },
+        },
+        wave: {
+          "0%": { transform: "translateX(-100%)" },
+          "50%": { transform: "translateX(100%)" },
+          "100%": { transform: "translateX(100%)" },
+        },
+        slideUp: {
+          "0%": { opacity: "0", transform: "translateY(20px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
         },
         bounce: {
           "0%, 100%": { transform: "translateY(-5%)", animationTimingFunction: "cubic-bezier(0.8, 0, 1, 1)" },
@@ -219,6 +237,11 @@ const config: Config = {
           "0%, 100%": { boxShadow: "0 0 20px rgba(59, 130, 246, 0.5)" },
           "50%": { boxShadow: "0 0 30px rgba(59, 130, 246, 0.8)" },
         },
+        skeletonPulse: {
+          "0%": { opacity: "0.6" },
+          "50%": { opacity: "1" },
+          "100%": { opacity: "0.6" },
+        },
       },
       animation: {
         // Existing
@@ -229,11 +252,16 @@ const config: Config = {
         slideInRight: "slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
         slideInLeft: "slideInLeft 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
         scaleIn: "scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-        shimmer: "shimmer 2s linear infinite",
+        shimmer: "shimmer 2.5s ease-in-out infinite",
+        shimmerBg: "shimmerBg 2s linear infinite",
         pulse: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+        breathe: "breathe 2s ease-in-out infinite",
+        wave: "wave 2s linear infinite",
+        slideUp: "slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards",
         bounce: "bounce 1s infinite",
         float: "float 3s ease-in-out infinite",
         glow: "glow 2s ease-in-out infinite",
+        skeletonPulse: "skeletonPulse 1.5s ease-in-out infinite",
       },
       // Transitions (Smooth & Fast)
       transitionTimingFunction: {

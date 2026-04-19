@@ -3,6 +3,7 @@
 import { memo } from 'react'
 import { motion } from 'framer-motion'
 import { ChevronLeft } from 'lucide-react'
+import { useTranslation } from '@/lib/i18n-stub'
 import { getAvatarColor, getInitials } from '../_utils/avatarColor'
 import { StatusPill } from './StatusPill'
 import type { StudentSearchResult } from '../_types'

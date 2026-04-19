@@ -3,6 +3,8 @@
  * Centralized environment configuration and validation
  */
 
+import { logger } from '@/lib/utils/logger';
+
 export interface DatabaseConfig {
   supabase: {
     url: string;
@@ -60,7 +62,7 @@ class ConfigService {
       const configStr = process.env.NEXT_PUBLIC_FIREBASE_CONFIG || '{}';
       return JSON.parse(configStr);
     } catch (error) {
-      console.error('Failed to parse Firebase config:', error);
+      logger.error('Failed to parse Firebase config:', error);
       return {};
     }
   }

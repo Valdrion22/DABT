@@ -1,3 +1,5 @@
+import { logger } from '@/lib/utils/logger';
+
 /**
  * Real-Time Performance Monitor
  * Tracks and reports performance metrics
@@ -33,7 +35,7 @@ class PerformanceMonitor {
 
     // Warn if exceeding target
     if (duration > 10) {
-      console.warn(`⚠️ QR decode: ${duration.toFixed(1)}ms (target: <10ms)`);
+      logger.warn(`QR decode: ${duration.toFixed(1)}ms (target: <10ms)`);
     }
   }
 
@@ -48,7 +50,7 @@ class PerformanceMonitor {
 
     // Warn if exceeding target
     if (duration > 10) {
-      console.warn(`⚠️ List render: ${duration.toFixed(1)}ms (target: <10ms)`);
+      logger.warn(`List render: ${duration.toFixed(1)}ms (target: <10ms)`);
     }
   }
 

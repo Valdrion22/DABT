@@ -72,7 +72,7 @@ export function TeacherDashboardClient({
       icon: Flag,
       color: '#EF4444',
       bgColor: '#FEE2E2',
-      onClick: () => router.push('/dashboard/behavior/new'),
+      onClick: () => router.push('/dashboard/behavior/new?step=0'),
       badge: stats?.pendingIncidents || 0,
     },
     {

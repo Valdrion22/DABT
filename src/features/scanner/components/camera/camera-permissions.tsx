@@ -149,7 +149,17 @@ function DeniedState({
 function LoadingState() {
   return (
     <>
-      <div className="mb-6 h-48 w-full animate-pulse rounded-lg bg-zinc-200" />
+      {/* Professional shimmer loading - Duolingo style */}
+      <div className="mb-6 h-48 w-full rounded-2xl overflow-hidden relative bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer">
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+        
+        {/* Camera icon overlay */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-white/80 backdrop-blur-sm flex items-center justify-center shadow-lg">
+            <Camera className="w-8 h-8 text-slate-400 animate-pulse" />
+          </div>
+        </div>
+      </div>
 
       <h2 className="mb-2 text-xl font-semibold text-zinc-900" dir="rtl">
         جاري تحميل الكاميرا...

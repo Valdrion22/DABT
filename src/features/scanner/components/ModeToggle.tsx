@@ -1,10 +1,11 @@
 /**
  * Single/Multi mode toggle (iOS-style segmented control)
+ * Features drag-to-expand interaction
  */
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 import { Scan, Grid3x3 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { ScanType } from '../lib/mode-config';
 
 interface ModeToggleProps {
@@ -15,18 +16,24 @@ interface ModeToggleProps {
 
 export function ModeToggle({ value, onChange, locale }: ModeToggleProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragX = useMotionValue(0);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   const labels = {
     single: { en: 'Single', ar: 'فردي' },
     multi: { en: 'Multi', ar: 'متعدد' },
   };
 
+  // Transform drag distance to opacity for visual feedback
+  const dragOpacity = useTransform(dragX, [0, 50], [0, 0.3]);
+
   useEffect(() => {
-    if (isExpanded) {
+    if (isExpanded && !isDragging) {
       const timer = setTimeout(() => setIsExpanded(false), 2000);
       return () => clearTimeout(timer);
     }
-  }, [isExpanded]);
+  }, [isExpanded, isDragging]);
 
   const handleToggle = () => {
     if (!isExpanded) {
@@ -39,32 +46,92 @@ export function ModeToggle({ value, onChange, locale }: ModeToggleProps) {
     setIsExpanded(false);
   };
 
+  const handleDragStart = () => {
+    setIsDragging(true);
+  };
+
+  const handleDrag = (_event: any, info: { offset: { x: number } }) => {
+    // Expand when dragged right more than 30px
+    if (info.offset.x > 30 && !isExpanded) {
+      setIsExpanded(true);
+      setIsDragging(false);
+      dragX.set(0);
+    }
+  };
+
+  const handleDragEnd = (_event: any, info: { offset: { x: number } }) => {
+    setIsDragging(false);
+    
+    // Expand if dragged right more than 30px
+    if (info.offset.x > 30 && !isExpanded) {
+      setIsExpanded(true);
+    }
+    
+    // Reset drag position
+    dragX.set(0);
+  };
+
   return (
     <div className="flex justify-center">
       <AnimatePresence mode="wait">
         {!isExpanded ? (
           <motion.button
             key="collapsed"
+            ref={buttonRef}
             onClick={handleToggle}
-            className="flex items-center gap-2 rounded-[14px] px-4 py-2.5 transition-transform active:scale-95"
-            style={{
-              backgroundColor: 'var(--bg-muted)',
-            }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 100 }}
+            dragElastic={0.2}
+            dragMomentum={false}
+            onDragStart={handleDragStart}
+            onDrag={handleDrag}
+            onDragEnd={handleDragEnd}
+            style={{ x: dragX }}
+            className="relative flex items-center gap-2 rounded-[14px] px-4 py-2.5 transition-transform active:scale-95 cursor-grab active:cursor-grabbing"
             initial={{ width: 'auto' }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.12 }}
           >
-            {value === 'single' ? (
-              <Scan className="h-5 w-5" style={{ color: 'var(--text-primary)' }} />
-            ) : (
-              <Grid3x3 className="h-5 w-5" style={{ color: 'var(--text-primary)' }} />
-            )}
-            <span
-              className="text-base font-medium"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              {labels[value][locale]}
-            </span>
+            {/* Background layer */}
+            <div
+              className="absolute inset-0 rounded-[14px]"
+              style={{
+                backgroundColor: 'var(--bg-muted)',
+              }}
+            />
+            
+            {/* Drag hint overlay */}
+            <motion.div
+              className="absolute inset-0 rounded-[14px] pointer-events-none"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                opacity: dragOpacity,
+              }}
+            />
+            
+            {/* Content */}
+            <div className="relative flex items-center gap-2">
+              {value === 'single' ? (
+                <Scan className="h-5 w-5" style={{ color: 'var(--text-primary)' }} />
+              ) : (
+                <Grid3x3 className="h-5 w-5" style={{ color: 'var(--text-primary)' }} />
+              )}
+              <span
+                className="text-base font-medium"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {labels[value][locale]}
+              </span>
+              
+              {/* Drag indicator dots */}
+              {!isDragging && (
+                <div className="flex gap-0.5 ml-1">
+                  <div className="w-1 h-1 rounded-full" style={{ backgroundColor: 'var(--text-tertiary)', opacity: 0.4 }} />
+                  <div className="w-1 h-1 rounded-full" style={{ backgroundColor: 'var(--text-tertiary)', opacity: 0.4 }} />
+                  <div className="w-1 h-1 rounded-full" style={{ backgroundColor: 'var(--text-tertiary)', opacity: 0.4 }} />
+                </div>
+              )}
+            </div>
           </motion.button>
         ) : (
           <motion.div

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
+import { useTranslation } from '@/lib/i18n-stub'
 import { ReasonToggleGroup } from './ReasonToggleGroup'
 import { MIN_TAP_TARGET_PX } from '../../_constants'
 import type { RequestReason, StudentSearchResult } from '../../_types'

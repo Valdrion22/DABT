@@ -23,7 +23,7 @@ export function RequestReasonPanel({
   currentClassName,
   onSubmit,
 }: RequestReasonPanelProps) {
-  const { t } = useTranslation()
+  const { t, isArabic } = useTranslation()
   const prefersReduced = useReducedMotion()
   const [selectedReason, setSelectedReason] = useState<RequestReason | null>(null)
   const [customReason, setCustomReason] = useState('')

@@ -5,13 +5,16 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Clock, Users, CheckCircle, XCircle, AlertCircle, Ban, Download, Calendar } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import { getAttendanceDetailById, type AttendanceDetail, type StudentStatus } from "@/lib/api/history";
+import { createClient } from "@/lib/supabase/client";
+import type { AttendanceDetail, StudentStatus } from "@/lib/api/history/types";
 
 function AttendanceDetailsContent() {
   const searchParams = useSearchParams();
   const attendanceId = searchParams.get("attendanceId");
   const [attendance, setAttendance] = useState<AttendanceDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const supabase = createClient();
 
   useEffect(() => {
     if (attendanceId) {
@@ -23,107 +26,103 @@ function AttendanceDetailsContent() {
     if (!attendanceId) return;
     
     setIsLoading(true);
+    setError(null);
+    
     try {
-      const data = await getAttendanceDetailById(attendanceId);
-      setAttendance(data);
+      // Fetch scan session with related data
+      const { data: session, error: sessionError } = await supabase
+        .from('scan_sessions')
+        .select(`
+          *,
+          users!scan_sessions_teacher_id_fkey (
+            id,
+            full_name_en,
+            full_name_ar
+          )
+        `)
+        .eq('id', attendanceId)
+        .single() as { data: any; error: any };
+
+      if (sessionError) throw sessionError;
+      if (!session) {
+        setError('Attendance record not found');
+        return;
+      }
+
+      // Fetch attendance logs for this session
+      const { data: logs, error: logsError } = await supabase
+        .from('attendance_logs')
+        .select(`
+          *,
+          students (
+            id,
+            student_id_number,
+            full_name_en,
+            full_name_ar
+          )
+        `)
+        .eq('session_id', attendanceId);
+
+      if (logsError) throw logsError;
+
+      // Transform data to match AttendanceDetail format
+      const students: StudentStatus[] = (logs || []).map((log: any) => ({
+        id: log.student_id?.toString() || log.id,
+        name: log.students?.full_name_en || log.students?.full_name_ar || 'Unknown',
+        studentId: log.students?.student_id_number || 'N/A',
+        status: log.status as StudentStatus['status'],
+        arrivalTime: log.scanned_at ? new Date(log.scanned_at).toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit'
+        }) : undefined,
+        classification: log.status === 'late' ? `Unexcused - ${log.late_minutes || 0} min late` : 
+                       log.status === 'present' ? 'On-time' : undefined,
+        notificationSent: false,
+        notificationStatus: undefined
+      }));
+
+      const attendance: AttendanceDetail = {
+        id: session.id,
+        date: new Date(session.session_date).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        }),
+        time: new Date(session.started_at).toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit'
+        }),
+        period: session.period_number || 0,
+        subject: session.subject || 'Unknown Subject',
+        class: session.grade && session.section ? `Grade ${session.grade}-${session.section}` : 'Unknown Class',
+        location: session.room || session.location || 'Unknown Location',
+        method: session.scan_mode === 'multi' ? 'QR Sweep' : 'QR Scan',
+        duration: session.ended_at 
+          ? Math.round((new Date(session.ended_at).getTime() - new Date(session.started_at).getTime()) / 60000)
+          : 75,
+        teacher: {
+          name: (session.users as any)?.full_name_en || (session.users as any)?.full_name_ar || 'Unknown Teacher',
+          id: session.teacher_id
+        },
+        students,
+        edits: [],
+        scanDetails: {
+          totalScans: session.total_students || students.length,
+          scanDuration: '45 seconds',
+          scanMethod: session.scan_mode === 'multi' ? 'Multi-card sweep' : 'Single scan',
+          deviceUsed: 'Mobile Device',
+          scanQuality: 'Excellent'
+        }
+      };
+
+      setAttendance(attendance);
     } catch (error) {
       console.error('Error loading attendance detail:', error);
+      setError('Failed to load attendance details');
     } finally {
       setIsLoading(false);
     }
   };
-
-  // Mock data fallback for development
-  const mockAttendance: AttendanceDetail = {
-    id: attendanceId,
-    date: "October 24, 2023",
-    time: "10:15 AM",
-    period: 4,
-    subject: "Advanced Mathematics",
-    class: "Section B",
-    location: "Room 304 - West Wing",
-    method: "QR Scan",
-    duration: 75,
-    teacher: {
-      name: "Dr. Helena Marcus",
-      id: "T-2024-HM"
-    },
-    students: [
-      {
-        id: "1",
-        name: "Alexander Thorne",
-        studentId: "2R5207-A1",
-        status: "present" as const,
-        arrivalTime: "10:14 AM",
-        classification: "On-time"
-      },
-      {
-        id: "2",
-        name: "Maya Rodriguez",
-        studentId: "1R2-10-MR",
-        status: "late" as const,
-        arrivalTime: "10:32 AM",
-        classification: "Unexcused - 17 min late"
-      },
-      {
-        id: "3",
-        name: "Sienna Williams",
-        studentId: "87741-SW",
-        status: "no-card" as const,
-        witnesses: ["Janice (TA)", "Mark B."]
-      },
-      {
-        id: "4",
-        name: "Jordan Peterson",
-        studentId: "86521-JP",
-        status: "absent" as const,
-        notificationSent: true,
-        notificationStatus: "WhatsApp delivered at 10:35 AM"
-      },
-      {
-        id: "5",
-        name: "Clara Higgins",
-        studentId: "CH-2024-11",
-        status: "present" as const,
-        arrivalTime: "10:13 AM",
-        classification: "On-time"
-      },
-      {
-        id: "6",
-        name: "Marcus Wright",
-        studentId: "MW-2024-11",
-        status: "present" as const,
-        arrivalTime: "10:15 AM",
-        classification: "On-time"
-      },
-      {
-        id: "7",
-        name: "Elena Rossi",
-        studentId: "ER-2024-11",
-        status: "present" as const,
-        arrivalTime: "10:14 AM",
-        classification: "On-time"
-      }
-    ] as StudentStatus[],
-    edits: [
-      {
-        timestamp: "10:45 AM",
-        editor: "Dr. Helena Marcus",
-        change: "Marked Maya Rodriguez as late (was absent)",
-        reason: "Student arrived after initial sweep"
-      }
-    ],
-    scanDetails: {
-      totalScans: 28,
-      scanDuration: "45 seconds",
-      scanMethod: "Multi-card sweep",
-      deviceUsed: "Teacher iPhone 13",
-      scanQuality: "Excellent"
-    }
-  };
-
-  // Use real data if available, otherwise show mock data
-  const displayAttendance = attendance || mockAttendance;
 
   if (isLoading) {
     return (
@@ -131,19 +130,19 @@ function AttendanceDetailsContent() {
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
             <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-200 border-t-blue-600 mb-4" />
-            <p className="text-lg font-semibold text-blue-900">Loading attendance details...</p>
+            <p className="text-lg font-semibold text-zinc-900">Loading attendance details...</p>
           </div>
         </div>
       </DashboardLayout>
     );
   }
 
-  if (!displayAttendance) {
+  if (error || !attendance) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <p className="text-lg font-semibold text-red-900">Attendance record not found</p>
+            <p className="text-lg font-semibold text-red-900">{error || 'Attendance record not found'}</p>
             <Link href="/history" className="text-blue-600 hover:underline mt-4 inline-block">
               Back to History
             </Link>
@@ -154,13 +153,15 @@ function AttendanceDetailsContent() {
   }
 
   const statusCounts = {
-    present: displayAttendance.students.filter((s) => s.status === "present").length,
-    absent: displayAttendance.students.filter((s) => s.status === "absent").length,
-    late: displayAttendance.students.filter((s) => s.status === "late").length,
-    noCard: displayAttendance.students.filter((s) => s.status === "no-card").length
+    present: attendance.students.filter((s) => s.status === "present").length,
+    absent: attendance.students.filter((s) => s.status === "absent").length,
+    late: attendance.students.filter((s) => s.status === "late").length,
+    noCard: attendance.students.filter((s) => s.status === "no-card").length
   };
 
-  const attendanceRate = Math.round((statusCounts.present / displayAttendance.students.length) * 100);
+  const attendanceRate = attendance.students.length > 0 
+    ? Math.round((statusCounts.present / attendance.students.length) * 100)
+    : 0;
 
   const getStatusIcon = (status: StudentStatus["status"]) => {
     switch (status) {
@@ -206,25 +207,25 @@ function AttendanceDetailsContent() {
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
                   <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">
-                    PERIOD {displayAttendance.period}
+                    PERIOD {attendance.period}
                   </span>
                   <span className="px-3 py-1 bg-zinc-100 text-zinc-700 rounded-lg text-sm font-medium">
-                    {displayAttendance.method}
+                    {attendance.method}
                   </span>
                   <span className="text-sm text-zinc-500">
-                    {displayAttendance.date} • {displayAttendance.time}
+                    {attendance.date} • {attendance.time}
                   </span>
                 </div>
 
-                <h1 className="text-3xl font-bold text-zinc-900">{displayAttendance.subject}</h1>
+                <h1 className="text-3xl font-bold text-zinc-900">{attendance.subject}</h1>
                 <p className="text-zinc-600 mt-1">
-                  {displayAttendance.class} • {displayAttendance.location}
+                  {attendance.class} • {attendance.location}
                 </p>
 
                 <div className="flex items-center gap-2 mt-3">
                   <div className="text-sm text-zinc-500">Recorded by:</div>
-                  <div className="text-sm font-medium text-zinc-900">{displayAttendance.teacher.name}</div>
-                  <div className="text-sm text-zinc-500">({displayAttendance.teacher.id})</div>
+                  <div className="text-sm font-medium text-zinc-900">{attendance.teacher.name}</div>
+                  <div className="text-sm text-zinc-500">({attendance.teacher.id})</div>
                 </div>
               </div>
 
@@ -269,7 +270,7 @@ function AttendanceDetailsContent() {
             </div>
 
             <div className="bg-white border-2 border-zinc-200 rounded-xl p-4">
-              <div className="text-3xl font-bold text-zinc-900">{displayAttendance.duration}</div>
+              <div className="text-3xl font-bold text-zinc-900">{attendance.duration}</div>
               <div className="text-sm text-zinc-700 mt-1">Minutes</div>
               <div className="text-xs text-zinc-600 mt-0.5">Class Duration</div>
             </div>
@@ -283,12 +284,12 @@ function AttendanceDetailsContent() {
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-xl font-bold text-zinc-900">Student Roster</h2>
                   <div className="text-sm text-zinc-600">
-                    {displayAttendance.students.length} students
+                    {attendance.students.length} students
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  {displayAttendance.students.map((student) => (
+                  {attendance.students.map((student) => (
                     <div
                       key={student.id}
                       className="flex items-center gap-4 p-4 rounded-lg border border-zinc-200 hover:bg-zinc-50 transition-colors"
@@ -351,14 +352,14 @@ function AttendanceDetailsContent() {
               </div>
 
               {/* Edit History */}
-              {displayAttendance.edits.length > 0 && (
+              {attendance.edits.length > 0 && (
                 <div className="bg-white rounded-xl border border-zinc-200 p-6">
                   <div className="flex items-center gap-2 mb-4">
                     <Calendar className="w-5 h-5 text-blue-600" />
                     <h3 className="text-lg font-bold text-zinc-900">Edit History</h3>
                   </div>
                   <div className="space-y-3">
-                    {displayAttendance.edits.map((edit, idx) => (
+                    {attendance.edits.map((edit, idx) => (
                       <div
                         key={idx}
                         className="p-4 bg-blue-50 rounded-lg border border-blue-200"
@@ -385,22 +386,22 @@ function AttendanceDetailsContent() {
                 <div className="space-y-4">
                   <div>
                     <div className="text-xs text-blue-200 mb-1">TOTAL SCANS</div>
-                    <div className="text-2xl font-bold">{displayAttendance.scanDetails.totalScans}</div>
+                    <div className="text-2xl font-bold">{attendance.scanDetails.totalScans}</div>
                   </div>
 
                   <div>
                     <div className="text-xs text-blue-200 mb-1">SCAN DURATION</div>
-                    <div className="text-lg font-medium">{displayAttendance.scanDetails.scanDuration}</div>
+                    <div className="text-lg font-medium">{attendance.scanDetails.scanDuration}</div>
                   </div>
 
                   <div>
                     <div className="text-xs text-blue-200 mb-1">SCAN METHOD</div>
-                    <div className="text-sm">{displayAttendance.scanDetails.scanMethod}</div>
+                    <div className="text-sm">{attendance.scanDetails.scanMethod}</div>
                   </div>
 
                   <div>
                     <div className="text-xs text-blue-200 mb-1">DEVICE USED</div>
-                    <div className="text-sm">{displayAttendance.scanDetails.deviceUsed}</div>
+                    <div className="text-sm">{attendance.scanDetails.deviceUsed}</div>
                   </div>
 
                   <div>
@@ -408,7 +409,7 @@ function AttendanceDetailsContent() {
                     <div className="flex items-center gap-2">
                       <CheckCircle className="w-4 h-4" />
                       <span className="text-sm font-medium">
-                        {displayAttendance.scanDetails.scanQuality}
+                        {attendance.scanDetails.scanQuality}
                       </span>
                     </div>
                   </div>

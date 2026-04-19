@@ -1,15 +1,19 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Shield, Activity, BarChart3, Award, Target, AlertTriangle, CheckCircle2, Clock, TrendingUp, TrendingDown, Star, Sparkles, ChevronRight, Plus, RefreshCw, Users } from 'lucide-react';
+import { Shield, Plus, ChevronRight, RefreshCw, BarChart3, Activity, Award, Target, AlertTriangle, Sparkles, CheckCircle2, Clock, Star, TrendingUp, TrendingDown, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/contexts/auth-context';
 import type { Database } from '@/lib/supabase/types';
-import { EmptyState, LeaderboardSkeleton, IncidentListSkeleton, StatCardSkeleton } from '@/components/loading';
-import { useTranslation, useLanguage } from '@/lib/i18n-stub';
+import { useTranslation } from '@/lib/i18n-stub';
+import { StatCardSkeleton, EmptyState, IncidentListSkeleton, LeaderboardSkeleton } from '@/components/loading';
+import { BehaviorStats } from '@/features/behavior/components/dashboard/behavior-stats';
+import { IncidentList } from '@/features/behavior/components/dashboard/incident-list';
+import { IncidentChart } from '@/features/behavior/components/dashboard/incident-chart';
+import { StudentLeaderboard } from '@/features/behavior/components/dashboard/student-leaderboard';
 
 type BehaviorIncident = Database['public']['Tables']['behavior_incidents']['Row'];
 type Student = Database['public']['Tables']['students']['Row'];
@@ -23,10 +27,11 @@ interface BehaviorRecord {
   id: string;
   studentName: string;
   initials: string;
-  violation: string;
+  incidentType: string;
   time: string;
   severity: 1 | 2 | 3;
-  status: 'resolved' | 'pending' | 'in_progress';
+  status: 'pending' | 'in_progress' | 'resolved';
+  type: 'positive' | 'negative';
 }
 
 interface ViolationStat {
@@ -34,6 +39,7 @@ interface ViolationStat {
   count: number;
   percentage: number;
   color: string;
+  icon: string;
 }
 
 interface LeaderboardStudent {
@@ -45,12 +51,19 @@ interface LeaderboardStudent {
   class: string;
 }
 
+interface BehaviorClientProps {
+  incidents: BehaviorIncident[];
+  students: Student[];
+}
+
 export function BehaviorClient({ incidents: initialIncidents, students: initialStudents }: BehaviorClientProps) {
   const router = useRouter();
   const { session } = useAuth();
   const queryClient = useQueryClient();
-    // Use React Query for client-side caching and real-time updates
-  // Initialize with server-rendered data
+  const { t } = useTranslation();
+  const [selectedView, setSelectedView] = useState<'overview' | 'incidents' | 'analytics'>('overview');
+
+  // Use React Query for client-side caching and real-time updates
   const { data: incidents = initialIncidents, isLoading: isLoadingIncidents } = useQuery({
     queryKey: ['behavior-incidents', session?.schoolId],
     queryFn: async () => {
@@ -72,8 +85,8 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
       return data || initialIncidents;
     },
     initialData: initialIncidents,
-    staleTime: 30000, // Cache for 30 seconds
-    refetchInterval: 60000, // Auto-refresh every minute
+    staleTime: 30000,
+    refetchInterval: 60000,
   });
 
   const { data: students = initialStudents } = useQuery({
@@ -98,23 +111,32 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
       return data || initialStudents;
     },
     initialData: initialStudents,
-    staleTime: 60000, // Cache for 1 minute
+    staleTime: 60000,
   });
 
-  // Manual refresh function
   const handleRefresh = () => {
     queryClient.invalidateQueries({ queryKey: ['behavior-incidents'] });
     queryClient.invalidateQueries({ queryKey: ['students'] });
   };
 
-  // Calculate statistics
+  // Calculate statistics from real data
   const activeIncidents = useMemo(
-    () => incidents.filter((i) => i.resolution_status === 'pending' || i.resolution_status === 'in_progress').length,
+    () => incidents.filter((i) => i.status === 'pending_decision' || i.status === 'logged' || i.status === 'shared').length,
     [incidents]
   );
 
   const resolvedIncidents = useMemo(
-    () => incidents.filter((i) => i.resolution_status === 'resolved').length,
+    () => incidents.filter((i) => i.status === 'resolved').length,
+    [incidents]
+  );
+
+  const positiveIncidents = useMemo(
+    () => incidents.filter((i) => i.type === 'positive').length,
+    [incidents]
+  );
+
+  const negativeIncidents = useMemo(
+    () => incidents.filter((i) => i.type === 'negative').length,
     [incidents]
   );
 
@@ -123,7 +145,32 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
     [incidents, resolvedIncidents]
   );
 
-  // Get incident type statistics
+  // Calculate this week's incidents
+  const thisWeekIncidents = useMemo(() => {
+    const oneWeekAgo = new Date();
+    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+    return incidents.filter((i) => new Date(i.incident_time) >= oneWeekAgo).length;
+  }, [incidents]);
+
+  // Calculate average response time
+  const avgResponseTime = useMemo(() => {
+    const resolvedWithTime = incidents.filter(
+      (i) => i.resolution_status === 'resolved' && i.resolved_at && i.incident_time
+    );
+    if (resolvedWithTime.length === 0) return '0m';
+    
+    const totalMinutes = resolvedWithTime.reduce((sum, i) => {
+      const start = new Date(i.incident_time).getTime();
+      const end = new Date(i.resolved_at!).getTime();
+      return sum + (end - start) / (1000 * 60);
+    }, 0);
+    
+    const avg = Math.round(totalMinutes / resolvedWithTime.length);
+    if (avg < 60) return `${avg}m`;
+    return `${Math.round(avg / 60)}h`;
+  }, [incidents]);
+
+  // Get incident type statistics with proper mapping
   const violationStats: ViolationStat[] = useMemo(() => {
     const incidentTypes = incidents.reduce((acc, incident) => {
       const type = incident.incident_type;
@@ -132,26 +179,58 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
     }, {} as Record<string, number>);
 
     const total = incidents.length || 1;
-    const stats = Object.entries(incidentTypes).map(([type, count]) => ({
-      type,
-      count,
-      percentage: Math.round((count / total) * 100),
-      color: 'bg-blue-500',
-    }));
+    
+    // Icon mapping for common incident types
+    const iconMap: Record<string, string> = {
+      disruption: '🔊',
+      late: '⏰',
+      phone_use: '📱',
+      incomplete_work: '📋',
+      helping_others: '🤝',
+      excellent_participation: '🙋',
+      perfect_homework: '📝',
+      leadership: '⭐',
+      disrespect: '😠',
+      fighting: '🥊',
+    };
+    
+    // Color mapping based on incident type
+    const colorMap: Record<string, string> = {
+      disruption: 'bg-orange-500',
+      late: 'bg-yellow-500',
+      phone_use: 'bg-blue-500',
+      incomplete_work: 'bg-purple-500',
+      helping_others: 'bg-green-500',
+      excellent_participation: 'bg-emerald-500',
+      perfect_homework: 'bg-teal-500',
+      leadership: 'bg-indigo-500',
+      disrespect: 'bg-red-500',
+      fighting: 'bg-rose-600',
+    };
 
-    return stats.slice(0, 4);
+    const stats = Object.entries(incidentTypes)
+      .map(([type, count]) => ({
+        type: type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+        count,
+        percentage: Math.round((count / total) * 100),
+        color: colorMap[type] || 'bg-slate-500',
+        icon: iconMap[type] || '📌',
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    return stats.slice(0, 6);
   }, [incidents]);
 
-  // Get recent incidents
+  // Get recent incidents with proper data mapping
   const recentIncidents: BehaviorRecord[] = useMemo(() => {
-    return incidents.slice(0, 5).map((incident) => {
+    return incidents.slice(0, 20).map((incident) => {
       const student = students.find((s) => s.id === incident.student_id);
       const timeAgo = getTimeAgo(new Date(incident.incident_time));
 
       const severityMap = { level_1: 1, level_2: 2, level_3: 3 } as const;
       const severity = severityMap[incident.severity_level] || 1;
 
-      const fullName = student?.full_name_ar || 'Unknown';
+      const fullName = student?.full_name_ar || 'Unknown Student';
       const nameParts = fullName.split(' ');
       const initials = nameParts.length >= 2 ? `${nameParts[0][0]}${nameParts[1][0]}` : nameParts[0].substring(0, 2);
       const shortName = nameParts.length >= 2 ? `${nameParts[0]} ${nameParts[1]}` : nameParts[0];
@@ -160,10 +239,11 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
         id: incident.id,
         studentName: shortName,
         initials,
-        violation: incident.incident_type,
+        incidentType: incident.incident_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
         time: timeAgo,
         severity,
-        status: incident.resolution_status as 'resolved' | 'pending' | 'in_progress',
+        status: incident.resolution_status,
+        type: incident.type,
       };
     });
   }, [incidents, students]);
@@ -317,7 +397,7 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
             {/* New Behavior Button */}
             <div className="mb-8 flex flex-col md:flex-row gap-4">
               <button
-                onClick={() => router.push('/dashboard/behavior/wizard')}
+                onClick={() => router.push('/dashboard/behavior/new?step=0')}
                 className="group relative overflow-hidden bg-white hover:bg-white text-purple-600 rounded-[24px] px-8 py-6 shadow-2xl hover:shadow-white/30 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex-1"
               >
                 <div className="relative flex items-center gap-4">
@@ -334,7 +414,7 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
 
               {/* Quick Exit Button */}
               <button
-                onClick={() => router.push('/dashboard/exits/new?newexit=scan&step=0')}
+                onClick={() => router.push('/dashboard/exits/new?step=0')}
                 className="group relative overflow-hidden bg-orange-500 hover:bg-orange-600 text-white rounded-[24px] px-6 py-6 shadow-2xl hover:shadow-orange-500/30 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] md:w-auto"
               >
                 <div className="relative flex items-center gap-3">
@@ -474,7 +554,7 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
 
                     <div className="flex-1 min-w-0">
                       <div className="font-bold text-slate-900 truncate text-base mb-0.5">{incident.studentName}</div>
-                      <div className={cn('text-sm font-semibold truncate', styles.text)}>{incident.violation}</div>
+                      <div className={cn('text-sm font-semibold truncate', styles.text)}>{incident.incidentType}</div>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-xs text-slate-500">{incident.time}</span>
                         <span className="text-slate-300">•</span>

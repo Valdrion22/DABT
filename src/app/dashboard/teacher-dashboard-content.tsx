@@ -31,7 +31,6 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTranslation, useLanguage } from '@/lib/i18n-stub';
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 
@@ -130,17 +129,92 @@ function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps)
   );
 }
 
-// ─── LOADING SKELETON ────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════
+// LOADING SKELETON - Professional Duolingo-style loading state
+// ═══════════════════════════════════════════════════════════════════════════
 
 function LoadingSkeleton() {
   return (
-    <div className="animate-pulse space-y-6">
+    <div className="space-y-8">
+      {/* Stats Cards Grid */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-6">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-32 bg-slate-100 rounded-[22px]" />
+          <div
+            key={i}
+            className="bg-gradient-to-br from-slate-50 via-white to-slate-50/50 rounded-[22px] p-6 border border-slate-200 shadow-sm"
+            style={{ animationDelay: `${i * 60}ms` }}
+          >
+            {/* Value */}
+            <div className="h-10 w-20 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-xl mb-3 overflow-hidden relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+            </div>
+            
+            {/* Label */}
+            <div className="h-4 w-32 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-lg mb-4 overflow-hidden relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+            </div>
+            
+            {/* Progress bar */}
+            <div className="space-y-2">
+              <div className="h-2 w-full bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-full overflow-hidden relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+              </div>
+              <div className="flex justify-between">
+                <div className="h-3 w-12 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded overflow-hidden relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+                </div>
+                <div className="h-3 w-12 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded overflow-hidden relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+                </div>
+              </div>
+            </div>
+          </div>
         ))}
       </div>
-      <div className="h-96 bg-slate-100 rounded-[22px]" />
+
+      {/* Schedule Card */}
+      <div className="bg-white rounded-[22px] border border-slate-200 p-8 shadow-sm">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+          <div className="h-7 w-48 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-xl overflow-hidden relative">
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+          </div>
+          <div className="h-6 w-32 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-lg overflow-hidden relative">
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+          </div>
+        </div>
+
+        {/* Schedule Items */}
+        <div className="space-y-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="flex items-center gap-5 p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-50/30 border border-slate-100"
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
+              {/* Time badge */}
+              <div className="w-16 h-16 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-xl flex-shrink-0 overflow-hidden relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 space-y-2.5">
+                <div className="h-5 w-40 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-lg overflow-hidden relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+                </div>
+                <div className="h-4 w-48 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-lg overflow-hidden relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+                </div>
+              </div>
+
+              {/* Action button */}
+              <div className="w-28 h-11 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-xl overflow-hidden relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -149,7 +223,7 @@ function LoadingSkeleton() {
 
 export function TeacherDashboardContent() {
   const { session } = useAuth();
-    const router = useRouter();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = useState(false);
   
@@ -330,8 +404,8 @@ export function TeacherDashboardContent() {
       {/* HEADER WITH REFRESH */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{t('dashboard.welcome')}</h1>
-          <p className="text-sm text-slate-500 mt-1">{t('dashboard.teacherSubtitle')}</p>
+          <h1 className="text-2xl font-bold text-slate-900">Welcome</h1>
+          <p className="text-sm text-slate-500 mt-1">Your teaching dashboard</p>
         </div>
         <button
           onClick={handleRefresh}
@@ -351,7 +425,7 @@ export function TeacherDashboardContent() {
         >
           <div className="flex items-center justify-between mb-5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {t('stats.attendanceRate')}
+              Attendance Rate
             </h3>
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-50 to-purple-50 flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-violet-600" />
@@ -363,7 +437,7 @@ export function TeacherDashboardContent() {
             </span>
           </div>
           <p className="text-xs font-semibold text-emerald-600">
-            {t('stats.onTrack')}
+            On track
           </p>
         </motion.article>
 
@@ -375,7 +449,7 @@ export function TeacherDashboardContent() {
         >
           <div className="flex items-center justify-between mb-5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {t('stats.studentsMarked')}
+              {'Students Marked'}
             </h3>
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-50 to-cyan-50 flex items-center justify-center">
               <Users className="w-5 h-5 text-blue-600" />
@@ -390,7 +464,7 @@ export function TeacherDashboardContent() {
             </span>
           </div>
           <p className="text-xs font-semibold text-slate-500">
-            {(stats?.total_students || 0) - (stats?.students_marked || 0)} {t('stats.pending')}
+            {(stats?.total_students || 0) - (stats?.students_marked || 0)} {'pending'}
           </p>
         </motion.article>
 
@@ -402,7 +476,7 @@ export function TeacherDashboardContent() {
         >
           <div className="flex items-center justify-between mb-5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {t('stats.classesToday')}
+              {'Classes Today'}
             </h3>
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-50 to-green-50 flex items-center justify-center">
               <Calendar className="w-5 h-5 text-emerald-600" />
@@ -414,7 +488,7 @@ export function TeacherDashboardContent() {
             </span>
           </div>
           <p className="text-xs font-semibold text-slate-500">
-            {stats?.classes_completed || 0} {t('stats.completed')}
+            {stats?.classes_completed || 0} {'completed'}
           </p>
         </motion.article>
 
@@ -426,7 +500,7 @@ export function TeacherDashboardContent() {
         >
           <div className="flex items-center justify-between mb-5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {t('stats.needsAttention')}
+              {'Needs Attention'}
             </h3>
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 flex items-center justify-center">
               <AlertTriangle className="w-5 h-5 text-amber-600" />
@@ -438,7 +512,7 @@ export function TeacherDashboardContent() {
             </span>
           </div>
           <p className="text-xs font-semibold text-rose-600">
-            {needsAttention.length} {t('stats.classesNeedAttendance')}
+            {needsAttention.length} {'classes need attendance'}
           </p>
         </motion.article>
       </div>
@@ -465,15 +539,15 @@ export function TeacherDashboardContent() {
                   <div className="flex items-center gap-2 mb-2">
                     <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
                     <span className="text-xs font-bold uppercase tracking-wider opacity-90">
-                      {t('schedule.currentClass')}
+                      {'Current Class'}
                     </span>
                   </div>
                   <h4 className="text-xl font-bold mb-1" dir="rtl">
-                    {currentClass.subject} - {t('common.grade')} {currentClass.grade}{currentClass.section}
+                    {currentClass.subject} - {'Grade'} {currentClass.grade}{currentClass.section}
                   </h4>
                   <p className="text-sm text-purple-100 font-medium">
                     {currentClass.start_time.slice(0, 5)} - {currentClass.end_time.slice(0, 5)}
-                    {currentClass.room && ` • ${t('common.room')} ${currentClass.room}`}
+                    {currentClass.room && ` • ${'Room'} ${currentClass.room}`}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-2">
@@ -483,7 +557,7 @@ export function TeacherDashboardContent() {
                     </p>
                   </div>
                   {!currentClass.attendance_taken && (
-                    <p className="text-xs text-purple-100">{t('schedule.notMarked')}</p>
+                    <p className="text-xs text-purple-100">{'Not marked'}</p>
                   )}
                 </div>
               </div>
@@ -494,7 +568,7 @@ export function TeacherDashboardContent() {
                   className="w-full py-3 px-4 bg-white hover:bg-white/95 text-purple-600 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 shadow-lg group"
                 >
                   <QrCode className="w-5 h-5" />
-                  <span>{t('schedule.takeAttendance')}</span>
+                  <span>{'Take Attendance'}</span>
                 </button>
               )}
             </div>
@@ -502,14 +576,14 @@ export function TeacherDashboardContent() {
         ) : schedule.length === 0 ? (
           <EmptyState
             icon={Calendar}
-            title={t('schedule.noClassesToday')}
-            description={t('schedule.noClassesDescription')}
+            title={'No Classes Today'}
+            description={'You have no scheduled classes for today. Enjoy your day!'}
           />
         ) : (
           <EmptyState
             icon={Clock}
-            title={t('schedule.noCurrentClass')}
-            description={t('schedule.noCurrentClassDescription')}
+            title={'No Current Class'}
+            description={'No class is currently in session. Check your upcoming schedule below.'}
           />
         )}
       </AnimatePresence>
@@ -519,7 +593,7 @@ export function TeacherDashboardContent() {
         <section className="space-y-4">
           <div className="flex items-center gap-3">
             <BookOpen className="w-5 h-5 text-purple-600" />
-            <h2 className="text-lg font-bold text-slate-900">{t('schedule.upcomingClasses')}</h2>
+            <h2 className="text-lg font-bold text-slate-900">{'Upcoming Classes'}</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -537,7 +611,7 @@ export function TeacherDashboardContent() {
                       {cls.subject}
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                      {t('common.grade')} {cls.grade}{cls.section}
+                      {'Grade'} {cls.grade}{cls.section}
                     </p>
                   </div>
                   <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded-lg">
@@ -546,7 +620,7 @@ export function TeacherDashboardContent() {
                 </div>
                 {cls.room && (
                   <p className="text-xs text-slate-400">
-                    {t('common.room')} {cls.room}
+                    {'Room'} {cls.room}
                   </p>
                 )}
               </motion.div>
@@ -560,7 +634,7 @@ export function TeacherDashboardContent() {
         <section className="space-y-4">
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600" />
-            <h2 className="text-lg font-bold text-slate-900">{t('alerts.needsAttention')}</h2>
+            <h2 className="text-lg font-bold text-slate-900">{'Needs Attention'}</h2>
           </div>
 
           <div className="space-y-3">
@@ -573,7 +647,7 @@ export function TeacherDashboardContent() {
               >
                 <div>
                   <p className="text-sm font-bold text-amber-900" dir="rtl">
-                    {cls.subject} - {t('common.grade')} {cls.grade}{cls.section}
+                    {cls.subject} - {'Grade'} {cls.grade}{cls.section}
                   </p>
                   <p className="text-xs text-amber-600 mt-1">
                     {cls.start_time.slice(0, 5)} - {cls.end_time.slice(0, 5)}
@@ -583,7 +657,7 @@ export function TeacherDashboardContent() {
                   onClick={() => router.push('/dashboard/scanner')}
                   className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-semibold transition-colors"
                 >
-                  {t('schedule.markNow')}
+                  {'Mark Now'}
                 </button>
               </motion.div>
             ))}

@@ -15,7 +15,8 @@ export function PermissionDenied({
   onRetry,
   onOpenSettings,
 }: PermissionDeniedProps) {
-    return (
+  const { t } = useTranslation();
+  return (
     <div className="absolute inset-0 flex items-center justify-center p-6">
       <div
         className="flex max-w-sm flex-col items-center gap-6 rounded-[20px] border p-8 text-center"

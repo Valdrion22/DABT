@@ -7,6 +7,7 @@
 
 import { openDB, type IDBPDatabase } from 'idb';
 import type { ScanSession, ScannedStudent, ScannerParams } from '@/lib/scanner/types';
+import { logger } from '@/lib/utils/logger';
 
 const DB_NAME = 'dabt-scanner';
 const DB_VERSION = 1;
@@ -68,7 +69,7 @@ export async function saveSession(session: ScanSession): Promise<void> {
     
     await db.put(SESSIONS_STORE, record);
   } catch (error) {
-    console.error('Failed to save session:', error);
+    logger.error('Failed to save session:', error);
   }
 }
 
@@ -86,7 +87,7 @@ export async function loadSession(sessionId: string): Promise<ScanSession | null
     
     return recordToSession(record);
   } catch (error) {
-    console.error('Failed to load session:', error);
+    logger.error('Failed to load session:', error);
     return null;
   }
 }
@@ -124,7 +125,7 @@ export async function checkForInterruptedSession(): Promise<ScanSession | null> 
     
     return recordToSession(validSessions[0]);
   } catch (error) {
-    console.error('Failed to check for interrupted sessions:', error);
+    logger.error('Failed to check for interrupted sessions:', error);
     return null;
   }
 }
@@ -137,7 +138,7 @@ export async function deleteSession(sessionId: string): Promise<void> {
     const db = await getDB();
     await db.delete(SESSIONS_STORE, sessionId);
   } catch (error) {
-    console.error('Failed to delete session:', error);
+    logger.error('Failed to delete session:', error);
   }
 }
 
@@ -165,7 +166,7 @@ export async function cleanupOldSessions(): Promise<void> {
     
     await tx.done;
   } catch (error) {
-    console.error('Failed to cleanup old sessions:', error);
+    logger.error('Failed to cleanup old sessions:', error);
   }
 }
 
@@ -208,7 +209,7 @@ export async function getAllSessions(): Promise<SessionRecord[]> {
     const db = await getDB();
     return await db.getAll(SESSIONS_STORE);
   } catch (error) {
-    console.error('Failed to get all sessions:', error);
+    logger.error('Failed to get all sessions:', error);
     return [];
   }
 }

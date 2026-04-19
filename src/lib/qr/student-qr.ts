@@ -3,6 +3,8 @@
  * Generates QR code data for student identification cards
  */
 
+import { logger } from '@/lib/utils/logger';
+
 export interface StudentQRData {
   personId: number;
   studentId: number;
@@ -54,7 +56,7 @@ export function parseStudentQrData(qrData: string): StudentQRData | null {
     
     return null;
   } catch (error) {
-    console.error('Failed to parse QR data:', error);
+    logger.error('Failed to parse QR data:', error);
     return null;
   }
 }

@@ -46,12 +46,18 @@ function AppShellContent({
   const isRTL = locale === 'ar';
 
   return (
-    <div className="min-h-screen bg-zinc-50" dir={isRTL ? 'rtl' : 'ltr'} lang={locale}>
+    <div className="min-h-[100dvh] w-full max-w-full bg-zinc-50 overflow-x-hidden" dir={isRTL ? 'rtl' : 'ltr'} lang={locale}>
+      {/* Mobile topbar - rendered before grid so it appears at top of page */}
+      <TopbarMobile
+        user={user}
+        notificationCount={notificationCount}
+      />
+
       <div
-        className="grid min-h-screen"
+        className="grid w-full max-w-full min-h-[100dvh] lg:min-h-[100dvh]"
         style={{ gridTemplateColumns: isRTL ? '1fr auto' : 'auto 1fr', gridTemplateRows: 'auto 1fr' }}
       >
-        <div style={{ gridColumn: '1 / -1' }}>
+        <div style={{ gridColumn: '1 / -1' }} className="w-full max-w-full overflow-hidden">
           <Topbar
             user={user}
             currentClass={currentClass}
@@ -72,15 +78,11 @@ function AppShellContent({
           logo={logo}
         />
 
-        <main className="overflow-x-hidden" aria-hidden={state.overlayOpen}>
+        {/* Main content area - pt-14/pb-24 on mobile for fixed topbar and bottom nav */}
+        <main className="w-full max-w-full overflow-x-hidden overflow-y-auto pt-14 pb-24 lg:pt-0 lg:pb-0" aria-hidden={state.overlayOpen}>
           {children}
         </main>
       </div>
-
-      <TopbarMobile
-        user={user}
-        notificationCount={notificationCount}
-      />
 
       <BottomNav items={bottomNavItems} elevatedItem={elevatedNavItem} onElevatedClick={onElevatedClick} />
 

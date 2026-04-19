@@ -7,6 +7,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useLanguage } from '@/hooks/use-language';
 import { Header } from '@/features/scanner/components/Header';
 import { Viewport } from '@/features/scanner/components/Viewport';
 import { CornerMarkers } from '@/features/scanner/components/CornerMarkers';
@@ -45,7 +46,7 @@ import '@/features/scanner/tokens.css';
 export function ScannerClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isReady: translationsReady, language } = useTranslation('scanner');
+  const { isLoaded: translationsReady, language } = useLanguage();
   
   // Mode from URL - redirect to mode selection if missing
   const modeParam = searchParams.get('mode');
@@ -84,21 +85,52 @@ export function ScannerClient() {
   const [detectedCorners, setDetectedCorners] = useState<any>(null);
   const [isDuplicate, setIsDuplicate] = useState(false);
 
-  // Mock student roster - in production, fetch from API
-  const mockRoster: Student[] = Array.from({ length: 30 }, (_, i) => ({
-    id: `student-${i + 1}`,
-    nameEn: `Student ${i + 1}`,
-    nameAr: `طالب ${i + 1}`,
-    studentId: `S${String(i + 1).padStart(3, '0')}`,
-    isPresent: false,
-  }));
+  // Real student roster from Supabase
+  const [studentRoster, setStudentRoster] = useState<Student[]>([]);
+  const [isLoadingStudents, setIsLoadingStudents] = useState(true);
+
+  // Fetch real students from Supabase
+  useEffect(() => {
+    async function fetchStudents() {
+      if (!classContext.grade || !classContext.section) {
+        setIsLoadingStudents(false);
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({
+          grade: classContext.grade,
+          section: classContext.section,
+        });
+        
+        if (classContext.sessionId) {
+          params.append('session', classContext.sessionId);
+        }
+
+        const response = await fetch(`/api/attendance/session?${params}`);
+        const data = await response.json();
+
+        if (data.success && data.students) {
+          setStudentRoster(data.students);
+        } else {
+          console.error('Failed to load students:', data.error);
+        }
+      } catch (error) {
+        console.error('Error fetching students:', error);
+      } finally {
+        setIsLoadingStudents(false);
+      }
+    }
+
+    fetchStudents();
+  }, [classContext.grade, classContext.section, classContext.sessionId]);
 
   // Hooks
   const camera = useCamera();
   const haptics = useHaptics();
   const { isLowLight } = useLowLight(camera.videoRef.current);
   const torch = useTorch(camera.videoRef.current);
-  const roster = useStudentRoster(mockRoster);
+  const roster = useStudentRoster(studentRoster);
   
   const scanner = useScanner(
     camera.videoRef.current,
@@ -188,11 +220,20 @@ export function ScannerClient() {
             }
           : undefined;
 
-        const result = await saveAttendanceAPI({
-          sessionId: classContext.sessionId,
-          studentIds: Array.from(roster.scannedIds),
-          classData,
+        // Convert scanned IDs (person_ids) to numbers
+        const scannedPersonIds = Array.from(roster.scannedIds).map(id => parseInt(id, 10));
+
+        const response = await fetch('/api/attendance/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: classContext.sessionId,
+            scannedPersonIds,
+            classData,
+          }),
         });
+
+        const result = await response.json();
 
         if (result.success) {
           setSuccessMessage(`Attendance saved · ${roster.presentCount} present, ${roster.absentCount} absent`);
@@ -203,7 +244,7 @@ export function ScannerClient() {
             router.back();
           }, 1500);
         } else {
-          throw new Error(result.message);
+          throw new Error(result.error || 'Failed to save attendance');
         }
       } else {
         // Other modes
@@ -231,7 +272,7 @@ export function ScannerClient() {
   const torchVisible = torch.isSupported && (isLowLight || torch.isEnabled);
 
   // Wait for translations to load
-  if (!translationsReady) {
+  if (!translationsReady || isLoadingStudents) {
     return (
       <div
         className="relative min-h-screen flex items-center justify-center"
@@ -239,7 +280,9 @@ export function ScannerClient() {
       >
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
-          <p style={{ color: 'var(--text-secondary)' }}>Loading...</p>
+          <p style={{ color: 'var(--text-secondary)' }}>
+            {isLoadingStudents ? 'Loading students...' : 'Loading...'}
+          </p>
         </div>
       </div>
     );

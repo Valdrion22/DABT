@@ -1,6 +1,7 @@
 import type { User, Session } from '@supabase/supabase-js';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import type { AuthUser } from './types';
+import { logger } from '@/lib/utils/logger';
 
 export async function parseUser(
   supabase: TypedSupabaseClient,
@@ -29,7 +30,7 @@ export async function parseUser(
 
     return parseFromDatabase(authUser, authSession, userData);
   } catch (error) {
-    console.error('Error parsing user:', error);
+    logger.error('Error parsing user:', error);
     return null;
   }
 }

@@ -1,7 +1,10 @@
 /**
  * Schedule Service
  * Handles schedule queries for lesson swaps
+ * @server-only
  */
+
+'use server';
 
 import { createClient } from '@/lib/supabase/server';
 import type { Schedule } from './types';

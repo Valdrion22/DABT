@@ -1,3 +1,9 @@
+/**
+ * History Page Loading State
+ * 
+ * Apple-inspired table loading with smooth animations
+ */
+
 import { PageHeaderSkeleton, SearchBarSkeleton, TableSkeleton } from '@/components/loading/skeletons';
 
 export default function HistoryLoading() {
@@ -9,3 +15,4 @@ export default function HistoryLoading() {
     </div>
   );
 }
+

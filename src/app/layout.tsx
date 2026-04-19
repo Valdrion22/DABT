@@ -3,6 +3,7 @@ import { Cairo } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
 import { LanguageProvider } from '@/components/language-provider';
+import { ViewportFix } from '@/components/viewport-fix';
 
 // Environment validation is handled at build time via next.config.js
 // Removing runtime validation to prevent hydration mismatches
@@ -31,6 +32,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  viewportFit: 'cover', // Support for safe area insets
 };
 
 export default function RootLayout({
@@ -41,6 +43,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={cairo.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
+        <ViewportFix />
         <LanguageProvider>
           <Providers>{children}</Providers>
         </LanguageProvider>

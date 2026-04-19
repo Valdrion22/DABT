@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { User, UserSession } from '@/lib/types/user';
 import { useOnlineStatus } from '@/hooks/use-online-status';
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth';
+import { logger } from '@/lib/utils/logger';
 
 export type AppRole = UserSession['role'];
 
@@ -33,6 +34,21 @@ const ROLE_DISPLAY_LABELS: Record<AppRole, string> = {
   admin: 'Admin',
 };
 
+const ROLE_DISPLAY_LABELS_AR: Record<AppRole, string> = {
+  teacher: 'معلم',
+  principal: 'مدير',
+  vice_principal: 'نائب المدير',
+  assistant_principal: 'مساعد المدير',
+  student_affairs: 'شؤون الطلاب',
+  attendance_officer: 'مسؤول الحضور',
+  absence_officer: 'مسؤول الغياب',
+  activities_specialist: 'أخصائي الأنشطة',
+  yard_supervisor: 'مشرف الساحة',
+  parent: 'ولي أمر',
+  staff: 'موظف',
+  admin: 'مسؤول',
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isOnline = useOnlineStatus();
@@ -46,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabaseAuth.signOut();
       router.push('/login');
     } catch (error) {
-      console.error('Sign out error:', error);
+      logger.error('Sign out error:', error);
       window.location.href = '/login';
     }
   }, [supabaseAuth, router]);
@@ -59,8 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userRole = (supabaseAuth.user.role as AppRole) || 'teacher';
     user = {
       id: supabaseAuth.user.id,
-      name: supabaseAuth.user.fullNameAr || 'مستخدم',
+      name: supabaseAuth.user.fullNameEn || supabaseAuth.user.fullNameAr || 'User',
+      nameAr: supabaseAuth.user.fullNameAr || supabaseAuth.user.fullNameEn || 'مستخدم',
       role: ROLE_DISPLAY_LABELS[userRole],
+      roleAr: ROLE_DISPLAY_LABELS_AR[userRole],
       email: supabaseAuth.user.email || '',
       avatarUrl: supabaseAuth.user.avatarUrl,
       isOnline,

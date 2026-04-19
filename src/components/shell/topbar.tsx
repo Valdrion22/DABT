@@ -6,12 +6,22 @@ import { motion } from 'framer-motion';
 import type { UserProfile, CurrentClass } from './types';
 import { useShell } from './context';
 import { NotificationsPanel } from './notifications-panel';
+import { createClient } from '@/lib/supabase/client';
+import { useAuth } from '@/lib/contexts/auth-context';
 
 interface TopbarProps {
   user: UserProfile;
   currentClass: CurrentClass | null;
   notificationCount?: number;
   onSettingsOpen?: () => void;
+}
+
+interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
 }
 
 export function Topbar({
@@ -21,33 +31,117 @@ export function Topbar({
   onSettingsOpen,
 }: TopbarProps) {
   const { locale, toggleLocale } = useShell();
+  const { session } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
 
-  const mockNotifications = [
-    {
-      id: '1',
-      title: 'New behavior incident',
-      message: 'Student Ahmed received a positive star',
-      time: '5 minutes ago',
-      read: false,
-    },
-    {
-      id: '2',
-      title: 'Attendance reminder',
-      message: 'Class 8A attendance not taken yet',
-      time: '1 hour ago',
-      read: false,
-    },
-    {
-      id: '3',
-      title: 'System update',
-      message: 'New features available in scanner',
-      time: '2 hours ago',
-      read: true,
-    },
-  ];
+  // Helper function to get time ago
+  const getTimeAgo = (date: Date): string => {
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+    
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+  };
+
+  // Fetch real notifications from Supabase
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      if (!session?.schoolId) return;
+      
+      const supabase = createClient();
+      const today = new Date().toISOString().split('T')[0];
+      
+      try {
+        // Get recent exit requests
+        const { data: exits } = await supabase
+          .from('exit_requests')
+          .select(`
+            id,
+            created_at,
+            status,
+            students (full_name_en, full_name_ar)
+          `)
+          .eq('school_id', session.schoolId)
+          .gte('created_at', `${today}T00:00:00`)
+          .order('created_at', { ascending: false })
+          .limit(5);
+        
+        // Get recent behavior incidents
+        const { data: incidents } = await supabase
+          .from('behavior_incidents')
+          .select(`
+            id,
+            created_at,
+            incident_type,
+            resolution_status,
+            students (full_name_en, full_name_ar)
+          `)
+          .eq('school_id', session.schoolId)
+          .gte('created_at', `${today}T00:00:00`)
+          .order('created_at', { ascending: false })
+          .limit(5);
+        
+        const notificationsList: Notification[] = [];
+        
+        // Add exit notifications
+        if (exits) {
+          exits.forEach((exit: any) => {
+            const studentName = exit.students?.full_name_en || exit.students?.full_name_ar || 'Student';
+            const timeAgo = getTimeAgo(new Date(exit.created_at));
+            notificationsList.push({
+              id: `exit-${exit.id}`,
+              title: exit.status === 'pending' ? 'New exit request' : 'Exit request updated',
+              message: `${studentName} - ${exit.status}`,
+              time: timeAgo,
+              read: exit.status !== 'pending',
+            });
+          });
+        }
+        
+        // Add behavior notifications
+        if (incidents) {
+          incidents.forEach((incident: any) => {
+            const studentName = incident.students?.full_name_en || incident.students?.full_name_ar || 'Student';
+            const timeAgo = getTimeAgo(new Date(incident.created_at));
+            notificationsList.push({
+              id: `incident-${incident.id}`,
+              title: 'Behavior incident',
+              message: `${studentName} - ${incident.incident_type}`,
+              time: timeAgo,
+              read: incident.resolution_status !== 'pending',
+            });
+          });
+        }
+        
+        // Sort by time (most recent first)
+        notificationsList.sort((a, b) => {
+          const timeA = new Date(a.time).getTime();
+          const timeB = new Date(b.time).getTime();
+          return timeB - timeA;
+        });
+        
+        setNotifications(notificationsList.slice(0, 10));
+      } catch (error) {
+        console.error('Error fetching notifications:', error);
+      }
+    };
+    
+    fetchNotifications();
+    
+    // Refresh every 2 minutes
+    const interval = setInterval(fetchNotifications, 120000);
+    return () => clearInterval(interval);
+  }, [session?.schoolId, getTimeAgo]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 8);
@@ -179,8 +273,10 @@ export function Topbar({
       <NotificationsPanel
         open={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}
-        notifications={mockNotifications}
-        onMarkAllRead={() => console.log('Mark all read')}
+        notifications={notifications}
+        onMarkAllRead={() => {
+          setNotifications(notifications.map(n => ({ ...n, read: true })));
+        }}
         anchorRef={bellButtonRef}
       />
     </>

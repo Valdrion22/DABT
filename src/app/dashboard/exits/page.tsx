@@ -4,6 +4,8 @@ import { getStudents } from '@/queries/students';
 import { ExitsClient } from './exits-client';
 import ExitsLoading from './loading';
 
+export const dynamic = 'force-dynamic';
+
 async function ExitsData() {
   const [{ data: exitRequests }, { data: students }] = await Promise.all([
     getExitRequests(),

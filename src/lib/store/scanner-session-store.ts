@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import { ScanSession, ScannedStudent, Student, ScannerParams } from '@/lib/scanner/types';
 import { apiService } from '@/lib/services/api.service';
+import { logger } from '@/lib/utils/logger';
 import { 
   saveSession, 
   loadSession, 
@@ -83,7 +84,7 @@ export const useScannerSessionStore = create<ScannerSessionStore>((set, get) => 
     // Save to IndexedDB
     await saveSession(session);
 
-    console.log('✅ Session initialized with', students.length, 'students');
+    logger.info('Session initialized', { studentCount: students.length });
   },
 
   // Add a scan
@@ -201,13 +202,13 @@ export const useScannerSessionStore = create<ScannerSessionStore>((set, get) => 
         }));
         set({ students });
       } catch (e) {
-        console.error('Failed to reload roster for resumed session', e);
+        logger.error('Failed to reload roster for resumed session', e);
         set({ students: [] });
       }
       
-      console.log('Session resumed:', session);
+      logger.info('Session resumed', { sessionId: session.sessionId });
     } else {
-      console.warn('Session not found:', sessionId);
+      logger.warn('Session not found', { sessionId });
     }
   },
 
@@ -239,8 +240,8 @@ export const useScannerSessionStore = create<ScannerSessionStore>((set, get) => 
   // UI actions
   openStudentList: () => {
     const { students } = get();
-    console.log('📋 Store: Opening student list with', students.length, 'students');
-    console.log('📋 Store: Students data:', students);
+    logger.debug('Opening student list', { studentCount: students.length });
+    logger.debug('Students data', { studentsPreview: students.slice(0, 3) });
     set({ isStudentListOpen: true });
   },
   closeStudentList: () => set({ isStudentListOpen: false }),

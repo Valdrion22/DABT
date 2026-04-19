@@ -33,7 +33,7 @@ export interface AttendanceEdit {
   timestamp: string;
   editor: string;
   change: string;
-  reason: string;
+  reason?: string;
 }
 
 export interface ScanDetails {
@@ -61,10 +61,13 @@ export interface AttendanceDetail {
   students: StudentStatus[];
   edits: AttendanceEdit[];
   scanDetails: ScanDetails;
+  behaviorEvents?: any[];
+  exitEvents?: any[];
 }
 
 export interface HistoryFilters {
   teacherId?: number;
+  schoolId?: number;
   dateRange?: 'today' | 'week' | 'month' | 'custom';
   startDate?: string;
   endDate?: string;

@@ -1,63 +1,190 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft,  TrendingUp, AlertCircle } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, TrendingUp, AlertCircle } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { createClient } from "@/lib/supabase/client";
+
+interface StudentInfo {
+  id: string;
+  name: string;
+  studentId: string;
+  class: string;
+  year: string;
+  trustLevel: string;
+  attendanceRate: number;
+  attendanceTrend: number;
+  exitFrequency: number;
+  behaviorFlags: number;
+  trustVerifications: number;
+}
+
+interface AttendanceDay {
+  date: string;
+  status: string;
+}
+
+interface RecentEvent {
+  type: string;
+  date: string;
+  description: string;
+  status: string;
+}
 
 export default function StudentHistoryPage() {
-  const studentId = "2024-DH-09";
+  const searchParams = useSearchParams();
+  const studentId = searchParams.get("studentId");
+  const [student, setStudent] = useState<StudentInfo | null>(null);
+  const [attendanceHistory, setAttendanceHistory] = useState<AttendanceDay[]>([]);
+  const [recentEvents, setRecentEvents] = useState<RecentEvent[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const supabase = createClient();
 
-  // Mock data
-  const student = {
-    id: studentId,
-    name: "Benjamin Harrison",
-    studentId: "2024-DH-09",
-    class: "Advanced Literature (Section B)",
-    year: "Senior Year, Term 2",
-    trustLevel: "Exceptional",
-    attendanceRate: 98.4,
-    attendanceTrend: 1.2,
-    exitFrequency: 4,
-    behaviorFlags: 0,
-    trustVerifications: 12
-  };
-
-  const attendanceHistory = [
-    { date: "Oct 24", status: "present" },
-    { date: "Oct 23", status: "present" },
-    { date: "Oct 22", status: "late" },
-    { date: "Oct 21", status: "weekend" },
-    { date: "Oct 20", status: "weekend" },
-    { date: "Oct 19", status: "present" },
-    { date: "Oct 18", status: "present" }
-  ];
-
-  const recentEvents = [
-    {
-      type: "attendance",
-      date: "Today, 10:45 AM",
-      description: "Present - Advanced Literature",
-      status: "completed"
-    },
-    {
-      type: "exit",
-      date: "Oct 22, 2:15 PM",
-      description: "Restroom Break - 8 minutes",
-      status: "completed"
-    },
-    {
-      type: "behavior",
-      date: "Oct 19, 11:30 AM",
-      description: "Peer Review - Volunteered to assist Section C",
-      status: "positive"
-    },
-    {
-      type: "late",
-      date: "Oct 22, 10:32 AM",
-      description: "Arrived 17 minutes late (Locker jam)",
-      status: "excused"
+  useEffect(() => {
+    if (studentId) {
+      loadStudentHistory();
     }
-  ];
+  }, [studentId]);
+
+  const loadStudentHistory = async () => {
+    if (!studentId) return;
+    
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      // Fetch student info
+      const { data: studentData, error: studentError } = await supabase
+        .from('students')
+        .select('*')
+        .eq('id', studentId)
+        .single() as { data: any; error: any };
+
+      if (studentError) throw studentError;
+      if (!studentData) {
+        setError('Student not found');
+        return;
+      }
+
+      // Fetch attendance logs for the last 30 days
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      
+      const { data: attendanceLogs } = await supabase
+        .from('attendance_logs')
+        .select(`
+          *,
+          scan_sessions ( session_date )
+        `)
+        .eq('student_id', studentId)
+        .gte('scanned_at', thirtyDaysAgo.toISOString())
+        .order('scanned_at', { ascending: false });
+
+      // Fetch exit requests
+      const { data: exitRequests } = await supabase
+        .from('exit_requests')
+        .select('*')
+        .eq('student_id', studentId)
+        .order('requested_at', { ascending: false })
+        .limit(10);
+
+      // Fetch behavior incidents
+      const { data: behaviorIncidents } = await supabase
+        .from('behavior_incidents')
+        .select('*')
+        .eq('student_id', studentId)
+        .order('incident_time', { ascending: false })
+        .limit(10);
+
+      // Calculate attendance rate
+      const totalDays = (attendanceLogs || []).length;
+      const presentDays = (attendanceLogs || []).filter((log: any) => log.status === 'present').length;
+      const attendanceRate = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 0;
+
+      // Build attendance history (last 7 days)
+      const history: AttendanceDay[] = [];
+      for (let i = 0; i < 7; i++) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const dayOfWeek = date.getDay();
+        
+        if (dayOfWeek === 0 || dayOfWeek === 6) {
+          history.push({ date: dateStr, status: 'weekend' });
+        } else {
+          const log = (attendanceLogs || []).find((l: any) => {
+            const logDate = new Date(l.scanned_at).toDateString();
+            return logDate === date.toDateString();
+          });
+          history.push({ 
+            date: dateStr, 
+            status: log ? (log as any).status : 'absent' 
+          });
+        }
+      }
+
+      // Build recent events
+      const events: RecentEvent[] = [];
+      
+      (attendanceLogs || []).slice(0, 3).forEach((log: any) => {
+        events.push({
+          type: 'attendance',
+          date: new Date(log.scanned_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          description: `${log.status.charAt(0).toUpperCase() + log.status.slice(1)} - Class`,
+          status: log.status === 'present' ? 'completed' : log.status
+        });
+      });
+
+      (exitRequests || []).slice(0, 2).forEach((exit: any) => {
+        events.push({
+          type: 'exit',
+          date: new Date(exit.requested_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          description: `Exit to destination - ${exit.expected_duration_minutes || 0} minutes`,
+          status: exit.returned_at ? 'completed' : 'pending'
+        });
+      });
+
+      (behaviorIncidents || []).slice(0, 2).forEach((incident: any) => {
+        events.push({
+          type: 'behavior',
+          date: new Date(incident.incident_time).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          description: incident.description || incident.incident_type || 'Behavior incident',
+          status: incident.type === 'positive' ? 'positive' : 'alert'
+        });
+      });
+
+      // Sort events by date
+      events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+      const studentDataTyped = studentData as any;
+      const studentInfo: StudentInfo = {
+        id: studentDataTyped.id.toString(),
+        name: studentDataTyped.full_name_en || studentDataTyped.full_name_ar || 'Unknown',
+        studentId: studentDataTyped.student_id_number || 'N/A',
+        class: studentDataTyped.grade && studentDataTyped.section ? `Grade ${studentDataTyped.grade}-${studentDataTyped.section}` : 'Unknown Class',
+        year: 'Current Term',
+        trustLevel: studentDataTyped.risk_score && studentDataTyped.risk_score < 0.3 ? 'Exceptional' : 
+                    studentDataTyped.risk_score && studentDataTyped.risk_score < 0.6 ? 'Good' : 'Needs Attention',
+        attendanceRate,
+        attendanceTrend: 0,
+        exitFrequency: (exitRequests || []).length,
+        behaviorFlags: (behaviorIncidents || []).filter((b: any) => b.type === 'negative').length,
+        trustVerifications: 0
+      };
+
+      setStudent(studentInfo);
+      setAttendanceHistory(history.reverse());
+      setRecentEvents(events);
+    } catch (error) {
+      console.error('Error loading student history:', error);
+      setError('Failed to load student history');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -73,6 +200,34 @@ export default function StudentHistoryPage() {
         return "bg-zinc-300";
     }
   };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-200 border-t-blue-600 mb-4" />
+            <p className="text-lg font-semibold text-zinc-900">Loading student history...</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (error || !student) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <p className="text-lg font-semibold text-red-900">{error || 'Student not found'}</p>
+            <Link href="/history" className="text-blue-600 hover:underline mt-4 inline-block">
+              Back to History
+            </Link>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>

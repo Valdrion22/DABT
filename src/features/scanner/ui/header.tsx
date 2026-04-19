@@ -20,7 +20,8 @@ interface ScannerHeaderProps {
 }
 
 export function ScannerHeader({ config, scanMode, classContext }: ScannerHeaderProps) {
-    const IconComponent = config.icon;
+  const { t } = useTranslation();
+  const IconComponent = config.icon;
 
   return (
     <div className="text-center space-y-4 animate-in fade-in slide-in-from-top-4 duration-500">

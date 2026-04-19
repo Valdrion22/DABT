@@ -1,7 +1,11 @@
 /**
  * Scanner Mode Permissions
  * Determines which modes are available based on teacher context
+ * 
+ * @server-only This module must only be used in Server Components
  */
+
+'use server';
 
 import { createClient } from '@/lib/supabase/server';
 
@@ -46,7 +50,7 @@ export async function getTeacherModePermissions(
     .eq('day_of_week', currentDay)
     .lte('start_time', currentTime)
     .gte('end_time', currentTime)
-    .single();
+    .single() as { data: any | null; error: any };
 
   // Check if teacher teaches ANY classes (for behavior)
   const { data: teacherClasses, count } = await supabase

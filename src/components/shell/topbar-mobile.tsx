@@ -39,7 +39,7 @@ export function TopbarMobile({
   return (
     <>
       <header
-        className="lg:hidden sticky top-0 h-14 bg-white border-b border-zinc-200/60 flex items-center px-4 gap-3"
+        className="lg:hidden fixed top-0 inset-x-0 h-14 bg-white/95 backdrop-blur-md border-b border-zinc-200/60 flex items-center px-4 gap-3"
         style={{ zIndex: 40 }}
       >
         <div className="flex items-center gap-3">

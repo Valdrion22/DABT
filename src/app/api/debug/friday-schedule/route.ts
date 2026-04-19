@@ -59,6 +59,15 @@ export async function GET() {
       .eq('is_active', true)
       .order('schedule_templates(period_number)', { ascending: true });
 
+    // Type-safe teacher data extraction
+    type TeacherData = {
+      id: number;
+      full_name_en: string;
+      full_name_ar: string;
+      user_id: string;
+      school_id: string;
+    };
+
     return NextResponse.json({
       success: true,
       debug: {
@@ -67,12 +76,12 @@ export async function GET() {
         dayOfWeek: dayOfWeek,
         isFriday: dayOfWeek === 5,
       },
-      teacher: {
-        id: teacher?.id,
-        name: teacher?.full_name_en,
-        nameAr: teacher?.full_name_ar,
-        userId: teacher?.user_id,
-        schoolId: teacher?.school_id,
+      teacher: !teacher ? null : {
+        id: (teacher as TeacherData).id,
+        name: (teacher as TeacherData).full_name_en,
+        nameAr: (teacher as TeacherData).full_name_ar,
+        userId: (teacher as TeacherData).user_id,
+        schoolId: (teacher as TeacherData).school_id,
       },
       classesByDay: sessionsByDay,
       fridayClasses: {

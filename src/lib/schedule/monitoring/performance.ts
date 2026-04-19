@@ -3,6 +3,8 @@
  * Zero-overhead performance tracking in production
  */
 
+import { logger } from '@/lib/utils/logger';
+
 interface PerformanceMetric {
   operation: string;
   duration: number;
@@ -39,9 +41,9 @@ class PerformanceMonitor {
         metadata,
       });
       
-      // Log slow operations
-      if (duration > 100) {
-        console.warn(`⚠️ Slow operation: ${operation} took ${duration.toFixed(2)}ms`, metadata);
+      // Log slow operations (threshold: 50ms for lightning-fast operations)
+      if (duration > 50) {
+        logger.warn(`Slow operation: ${operation} took ${duration.toFixed(2)}ms`, metadata);
       }
       
       return result;

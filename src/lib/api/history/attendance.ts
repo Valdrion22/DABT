@@ -1,7 +1,10 @@
 /**
  * Attendance History Service
  * Handles attendance-related history queries
+ * @server-only
  */
+
+'use server';
 
 import { createClient } from '@/lib/supabase/server';
 import type { HistoryEvent, HistoryFilters, AttendanceDetail, StudentStatus } from './types';

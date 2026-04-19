@@ -4,6 +4,8 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n-stub';
+
 interface SuccessToastProps {
   isVisible: boolean;
   message: string;

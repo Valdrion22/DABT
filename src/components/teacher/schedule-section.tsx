@@ -3,7 +3,6 @@
 import { Calendar, Clock, Users, CheckCircle2, ArrowRight, Sparkles, Circle } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useTranslation, useLanguage } from '@/lib/i18n-stub';
 interface ScheduleClass {
   id: number;
   period_number: number;
@@ -28,12 +27,11 @@ interface ScheduleSectionProps {
 }
 
 export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
-  const { t, language } = useTranslation();
   const [schedule, setSchedule] = useState<ScheduleClass[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showAll, setShowAll] = useState(false);
-  const isRTL = language === 'ar';
+  const isRTL = false;
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000); // Update every second for live clock
@@ -43,32 +41,27 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
   useEffect(() => {
     async function fetchSchedule() {
       try {
-        console.log('🔍 Fetching schedule for teacher:', teacherId);
         const response = await fetch(`/api/teacher/schedule?teacherId=${teacherId}`);
-        console.log('📡 Schedule API response status:', response.status);
         
         if (response.ok) {
           const data = await response.json();
-          console.log('📅 Schedule data received:', data);
           setSchedule(data.schedule || []);
         } else {
-          console.error('❌ Schedule API error:', response.status, response.statusText);
+          console.error('Schedule API error:', response.status);
         }
       } catch (error) {
-        console.error('❌ Error fetching schedule:', error);
+        console.error('Error fetching schedule:', error);
       } finally {
         setIsLoading(false);
       }
     }
 
     if (teacherId) {
-      console.log('✅ ScheduleSection mounted with teacherId:', teacherId);
       fetchSchedule();
       // Refresh every 5 minutes
       const interval = setInterval(fetchSchedule, 300000);
       return () => clearInterval(interval);
     } else {
-      console.warn('⚠️ ScheduleSection: No teacherId provided');
       setIsLoading(false);
     }
   }, [teacherId]);
@@ -132,9 +125,9 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
     }
 
     if (isCurrent || isPast) {
-      // Build URL with optional sessionId
-      const baseUrl = `/dashboard/scanner?mode=attendance&grade=${cls.grade}&section=${cls.section}&subject=${encodeURIComponent(cls.subject)}&period=${cls.period_number}`;
-      const url = cls.session_id ? `${baseUrl}&sessionId=${cls.session_id}` : baseUrl;
+      // Build URL with class and session info
+      const baseUrl = `/dashboard/attendance/scanner?class=${cls.grade}&section=${cls.section}`;
+      const url = cls.session_id ? `${baseUrl}&session=${cls.session_id}` : baseUrl;
       
       return (
         <Link
@@ -146,7 +139,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
           }`}
         >
           <Sparkles className="w-4 h-4 group-hover/btn:rotate-12 transition-transform" strokeWidth={2.5} />
-          <span className="whitespace-nowrap">{t('attendance.takeAttendance')}</span>
+          <span className="whitespace-nowrap">{'Take Attendance'}</span>
           <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''} group-hover/btn:translate-x-1 transition-transform`} strokeWidth={2.5} />
         </Link>
       );
@@ -155,7 +148,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
     return (
       <div className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200">
         <Circle className="w-4 h-4 text-slate-400" strokeWidth={2} />
-        <span className="text-sm font-semibold text-slate-500">{t('schedule.notStarted')}</span>
+        <span className="text-sm font-semibold text-slate-500">{'Not Started'}</span>
       </div>
     );
   };
@@ -198,7 +191,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
             </div>
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-500">{t('time.today')}</p>
+            <p className="text-sm font-semibold text-slate-500">{'Today'}</p>
             <p className="text-base font-bold text-slate-900">
               {currentTime.toLocaleDateString(isRTL ? 'ar-SA' : 'en-US', { weekday: 'long' })}
             </p>
@@ -244,7 +237,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                   <div className="flex items-center gap-1.5 px-3 py-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg">
                     <Users className="w-3.5 h-3.5" strokeWidth={2.5} />
                     <span className="font-semibold text-xs">
-                      {t('schedule.grade')} {currentClass.grade} - {currentClass.section}
+                      {'Grade'} {currentClass.grade} - {currentClass.section}
                     </span>
                   </div>
                   {currentClass.room && (
@@ -321,7 +314,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-purple-600 text-xs font-bold uppercase tracking-wide">
-                  {t('schedule.nextLesson')}
+                  {'Next Lesson'}
                 </span>
                 <span className="text-slate-600 text-xs font-semibold tabular-nums">
                   {getCountdown(nextClass)}
@@ -337,7 +330,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
               <div className="flex items-center gap-2 text-slate-600 text-xs">
                 <Users className="w-3.5 h-3.5" strokeWidth={2.5} />
                 <span className="font-semibold">
-                  {t('schedule.grade')} {nextClass.grade} - {nextClass.section}
+                  {'Grade'} {nextClass.grade} - {nextClass.section}
                 </span>
                 {nextClass.room && (
                   <>
@@ -362,7 +355,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
               <Calendar className="w-5 h-5 text-white" strokeWidth={2.5} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">{t('schedule.scheduleForToday')}</h2>
+              <h2 className="text-base font-bold text-slate-900">{'Schedule for Today'}</h2>
               <p className="text-xs text-slate-500 font-medium">{schedule.length} {isRTL ? 'حصص' : 'lessons'}</p>
             </div>
           </div>
@@ -372,14 +365,14 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-12">
               <div className="w-12 h-12 rounded-full border-4 border-purple-200 border-t-purple-600 animate-spin mb-3" />
-              <p className="text-slate-400 font-medium text-sm">{t('common.loading')}...</p>
+              <p className="text-slate-400 font-medium text-sm">{'Loading'}...</p>
             </div>
           ) : schedule.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
               <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-3">
                 <Calendar className="w-8 h-8 text-slate-400" strokeWidth={2} />
               </div>
-              <p className="text-slate-500 font-medium">{t('schedule.noClassesToday')}</p>
+              <p className="text-slate-500 font-medium">{'No Classes Today'}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -446,7 +439,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                                 </div>
                               )}
                               <span className={`text-xs font-semibold ${isCurrent ? 'text-white/60' : 'text-slate-400'}`}>
-                                {t('schedule.period')} {cls.period_number}
+                                {'Period'} {cls.period_number}
                               </span>
                             </div>
 
@@ -462,7 +455,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                             {/* Details */}
                             <div className={`flex items-center gap-2 text-xs font-semibold ${isCurrent ? 'text-white/80' : 'text-slate-600'}`}>
                               <Users className="w-3.5 h-3.5" strokeWidth={2.5} />
-                              <span>{t('schedule.grade')} {cls.grade} - {cls.section}</span>
+                              <span>{'Grade'} {cls.grade} - {cls.section}</span>
                               {cls.room && (
                                 <>
                                   <span>•</span>
@@ -492,7 +485,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                       className="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700 text-white font-semibold text-sm rounded-xl transition-all duration-300 hover:scale-105"
                     >
                       <Calendar className="w-4 h-4" strokeWidth={2.5} />
-                      <span>{t('common.showMore')} ({schedule.length - INITIAL_DISPLAY_COUNT})</span>
+                      <span>{'Show More'} ({schedule.length - INITIAL_DISPLAY_COUNT})</span>
                       <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} strokeWidth={2.5} />
                     </button>
                   ) : (
@@ -501,7 +494,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                       className="flex items-center gap-2 px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition-all duration-300"
                     >
                       <Calendar className="w-4 h-4" strokeWidth={2.5} />
-                      <span>{t('common.showLess')}</span>
+                      <span>{'Show Less'}</span>
                     </button>
                   )}
                 </div>

@@ -8,6 +8,7 @@
  */
 
 import { createClient } from '@/lib/supabase/client';
+import { logger } from '@/lib/utils/logger';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // =====================================================
@@ -19,6 +20,7 @@ export interface Student {
   person_id: number;
   school_id: string;
   class_id: number | null;
+  student_id_number: string;
   full_name_ar: string;
   full_name_en: string | null;
   grade: number;
@@ -34,6 +36,7 @@ export interface Student {
   last_scan_at: string | null;
   attendance_status: 'present' | 'absent' | 'late' | 'excused' | null;
   active: boolean;
+  is_active?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -129,6 +132,22 @@ export interface ExitRequest {
   notes: string | null;
 }
 
+export interface ExitDestination {
+  id: string;
+  school_id: string | null;
+  name_en: string;
+  name_ar: string;
+  category: string;
+  default_duration_minutes: number;
+  requires_approval: boolean;
+  max_concurrent_students: number;
+  icon: string;
+  color: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface DashboardStats {
   total_students: number;
   present_today: number;
@@ -213,13 +232,13 @@ class ApiService {
       const { data, error } = await queryFn(client);
 
       if (error) {
-        console.error('API Error:', error);
+        logger.error('API Error:', error);
         throw error;
       }
 
       return data as T;
     } catch (err) {
-      console.error('API Exception:', err);
+      logger.error('API Exception:', err);
       throw err;
     }
   }
@@ -571,6 +590,23 @@ class ApiService {
   // =====================================================
   // EXIT MANAGEMENT
   // =====================================================
+
+  /**
+   * Get exit destinations for a school
+   */
+  async getExitDestinations(schoolId: string): Promise<ExitDestination[]> {
+    return this.execute<ExitDestination[]>(
+      (client) =>
+        client
+          .from('exit_destinations')
+          .select('*')
+          .or(`school_id.eq.${schoolId},school_id.is.null`)
+          .eq('is_active', true)
+          .order('category')
+          .order('name_en'),
+      []
+    );
+  }
 
   /**
    * Get exit requests

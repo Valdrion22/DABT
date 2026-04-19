@@ -52,7 +52,9 @@ export function PrincipalDashboardContent({
 }: PrincipalDashboardContentProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
-    const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const { language } = useLanguage();
+  const { t, isArabic } = useTranslation();
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [isRefreshing, setIsRefreshing] = useState(false);
   
   // Use React Query for real-time stats with SSR data
@@ -273,7 +275,7 @@ export function PrincipalDashboardContent({
             <metric.icon className="w-5 h-5 text-white" strokeWidth={2} />
           </div>
           <p className="text-3xl font-bold text-white mb-1">{metric.value}</p>
-          <p className="text-sm text-purple-200">{language === 'ar' ? metric.labelAr : metric.label}</p>
+          <p className="text-sm text-purple-200">{isArabic ? metric.labelAr : metric.label}</p>
         </motion.div>
       ))}
     </div>
@@ -303,7 +305,7 @@ export function PrincipalDashboardContent({
               >
                 <div className="flex items-center justify-between mb-5">
                   <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400/90">
-                    {language === 'ar' ? metric.labelAr : metric.label}
+                    {isArabic ? metric.labelAr : metric.label}
                   </h3>
                   <div
                     className="flex h-9 w-9 items-center justify-center rounded-[10px] transition-all duration-300 group-hover:scale-110"

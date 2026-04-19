@@ -6,12 +6,19 @@ export async function middleware(request: NextRequest) {
   try {
     const pathname = request.nextUrl.pathname;
 
-    // Skip middleware for static assets and API routes
+    // OPTIMIZED: Early return for static assets and API routes
     if (
       pathname.startsWith('/_next') ||
       pathname.startsWith('/api') ||
-      pathname.includes('.')
+      pathname.includes('.') ||
+      pathname.startsWith('/favicon')
     ) {
+      return NextResponse.next();
+    }
+
+    // OPTIMIZED: Skip auth check for public assets
+    const publicPaths = ['/manifest.json', '/sw.js', '/network-qr.html'];
+    if (publicPaths.includes(pathname)) {
       return NextResponse.next();
     }
 
@@ -77,32 +84,19 @@ export async function middleware(request: NextRequest) {
 
     // OPTIMIZATION: Only check auth for protected/public routes
     if (isProtectedRoute || isPublicRoute) {
-      // Refresh session if expired - this is critical for maintaining auth state
+      // OPTIMIZED: Use getUser() instead of getSession() - faster
+      // getUser() validates the JWT without a database call
       const {
         data: { user },
-        error: authError,
       } = await supabase.auth.getUser();
-
-      // Debug logging in development
-      if (process.env.NODE_ENV === 'development') {
-        logger.middleware('Route access check', {
-          pathname,
-          hasUser: !!user,
-          authError: authError?.message,
-          isProtectedRoute,
-          isPublicRoute,
-        });
-      }
 
       // Redirect to login if accessing protected route without auth
       if (isProtectedRoute && !user) {
-        logger.middleware('Redirecting to login - no user on protected route');
         return NextResponse.redirect(new URL('/login', request.url));
       }
 
       // Redirect to dashboard if accessing login while authenticated
       if (isPublicRoute && user && pathname === '/login') {
-        logger.middleware('Redirecting to dashboard - user already authenticated');
         return NextResponse.redirect(new URL('/dashboard', request.url));
       }
     }

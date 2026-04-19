@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { User, GraduationCap } from 'lucide-react'
 import { StatusPill } from '../StatusPill'
 import type { StudentSearchResult, StudentStatus } from '../../_types'
+import { useTranslation } from '@/lib/i18n-stub'
 
 interface StudentPanelHeaderProps {
   student: StudentSearchResult

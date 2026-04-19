@@ -6,6 +6,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useTranslation } from '@/lib/i18n-stub';
 import { Header } from './header';
 import { Title } from './title';
 import { ModeCard } from './card';
@@ -21,7 +22,7 @@ interface ModeSelectionProps {
 
 export function ModeSelection({ permissions, teacherId }: ModeSelectionProps) {
   const router = useRouter();
-  const { language } = useTranslation('scanner');
+  const { language } = useTranslation();
   const isArabic = language === 'ar';
 
   const handleModeSelect = (path: string) => {

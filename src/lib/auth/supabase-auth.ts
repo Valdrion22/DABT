@@ -26,6 +26,10 @@ export interface AuthSession {
  */
 export async function getCurrentSession(): Promise<AuthSession | null> {
   if (DEV_MODE) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Dev auth path must not run in production');
+    }
+    
     return {
       user: {
         id: 'dev-user-1',
@@ -35,8 +39,8 @@ export async function getCurrentSession(): Promise<AuthSession | null> {
         schoolId: 1,
         personId: 123,
       },
-      accessToken: 'dev-token',
-      refreshToken: 'dev-refresh-token',
+      accessToken: crypto.randomUUID(),
+      refreshToken: crypto.randomUUID(),
     };
   }
 
@@ -76,8 +80,8 @@ export function onAuthStateChange(
           schoolId: 1,
           personId: 123,
         },
-        accessToken: 'dev-token',
-        refreshToken: 'dev-refresh-token',
+        accessToken: crypto.randomUUID(),
+        refreshToken: crypto.randomUUID(),
       });
     }, 0);
 

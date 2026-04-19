@@ -153,7 +153,7 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
   return (
     <div 
       ref={scrollContainerRef}
-      className="min-h-screen bg-slate-50 overflow-x-hidden"
+      className="min-h-screen w-full max-w-full bg-slate-50 overflow-x-hidden overflow-y-auto"
       dir={isRTL ? 'rtl' : 'ltr'}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
@@ -198,14 +198,14 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
       )}
 
       {/* Main Content - Proper spacing for existing topbar */}
-      <div className="pt-6 pb-28 lg:pb-12">
-        <div className="max-w-[1800px] mx-auto px-4 lg:px-6">
+      <div className="w-full pt-6 pb-6 px-4 lg:px-6">
+        <div className="max-w-[1800px] mx-auto w-full">
           {/* Hero Section - Premium iOS 17 Style */}
           <motion.section
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
-            className="relative overflow-hidden rounded-3xl mb-6 lg:mb-8"
+            className="relative w-full overflow-hidden rounded-3xl mb-6 lg:mb-8"
             style={{
               background: 'linear-gradient(135deg, #5B21B6 0%, #7C3AED 50%, #8B5CF6 100%)'
             }}
@@ -242,11 +242,11 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
           </motion.section>
 
           {/* Quick Actions - UNIFIED DESIGN (Same for all roles) */}
-          <section className="mb-6 lg:mb-8">
+          <section className="w-full mb-6 lg:mb-8">
             <h2 className="text-base lg:text-lg font-bold text-slate-900 mb-4 px-1">
               {language === 'ar' ? 'إجراءات سريعة' : 'Quick Actions'}
             </h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 lg:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-6 gap-3 lg:gap-4 w-full">
               {quickActions.map((action, index) => (
                 <motion.button
                   key={action.id}
@@ -325,7 +325,7 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
           </section>
 
           {/* Main Content Area */}
-          <div className="min-w-0">
+          <div className="w-full min-w-0 max-w-full overflow-hidden">
             {children}
           </div>
         </div>

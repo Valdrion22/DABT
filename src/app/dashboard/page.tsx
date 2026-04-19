@@ -19,23 +19,18 @@ export const dynamic = 'force-dynamic';
 
 // Separate data fetching into its own async component for streaming
 async function DashboardData() {
-  // Get authenticated user
-  const user = await getCurrentUser();
+  // OPTIMIZED: Fetch all data in parallel for maximum speed
+  const [user, schoolId, supabase] = await Promise.all([
+    getCurrentUser(),
+    getUserSchoolId(),
+    createClient(),
+  ]);
   
-  if (!user) {
-    redirect('/login');
-  }
-
-  // Get school ID
-  const schoolId = await getUserSchoolId();
-  
-  if (!schoolId) {
+  if (!user || !schoolId) {
     redirect('/login');
   }
 
   // Get user's role from users table
-  const supabase = await createClient();
-  
   type UserRole = 'teacher' | 'principal' | 'vice_principal' | 'student_affairs' | 'absence_officer' | 'yard_supervisor' | 'parent';
   
   interface UserData {
@@ -44,11 +39,34 @@ async function DashboardData() {
     full_name_en: string;
   }
   
-  const { data: userData, error: userError } = await supabase
-    .from('users')
-    .select('role, full_name_ar, full_name_en')
-    .eq('id', user.id)
-    .maybeSingle() as { data: UserData | null; error: any };
+  // OPTIMIZED: Fetch user data and stats in parallel
+  const [userDataResult, studentsResult, exitsResult, incidentsResult] = await Promise.all([
+    (supabase
+      .from('users')
+      .select('role, full_name_ar, full_name_en')
+      .eq('id', user.id)
+      .maybeSingle() as unknown) as Promise<{ data: UserData | null; error: any }>,
+    
+    supabase
+      .from('students')
+      .select('id', { count: 'exact', head: true })
+      .eq('school_id', schoolId)
+      .eq('is_active', true),
+    
+    supabase
+      .from('exit_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('school_id', schoolId)
+      .eq('status', 'pending'),
+    
+    supabase
+      .from('behavior_incidents')
+      .select('id', { count: 'exact', head: true })
+      .eq('school_id', schoolId)
+      .eq('resolution_status', 'pending'),
+  ]);
+
+  const { data: userData, error: userError } = userDataResult;
 
   if (userError || !userData) {
     redirect('/login');
@@ -57,16 +75,14 @@ async function DashboardData() {
   const role = userData.role;
   const userName = userData.full_name_en || userData.full_name_ar || user.email?.split('@')[0] || 'User';
 
-  // OPTIMIZED: Fetch minimal data for initial render
-  // The client component will fetch detailed stats via React Query
   const initialStats = {
-    totalStudents: 0,
+    totalStudents: studentsResult.count || 0,
     attendanceRate: 0,
     studentsMarked: 0,
     classesToday: 0,
-    needsAttention: 0,
-    pendingExits: 0,
-    pendingIncidents: 0,
+    needsAttention: incidentsResult.count || 0,
+    pendingExits: exitsResult.count || 0,
+    pendingIncidents: incidentsResult.count || 0,
   };
 
   const initialActivity: any[] = [];

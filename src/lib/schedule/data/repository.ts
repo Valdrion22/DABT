@@ -1,7 +1,10 @@
 /**
  * Schedule System - Data Repository
  * Data access layer with caching and batching
+ * @server-only
  */
+
+'use server';
 
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -10,6 +13,7 @@ import type { ClassSession, AttendanceSnapshot, DayOfWeek } from '../core/types'
 /**
  * Fetch class sessions for a teacher on a specific day
  * Uses service client to bypass RLS for joins
+ * OPTIMIZED: Reduced select fields, added order by for index usage
  */
 export async function fetchClassSessions(
   teacherId: string,
@@ -28,8 +32,7 @@ export async function fetchClassSessions(
       period_id,
       day_of_week,
       teacher_id,
-      is_active,
-      schedule_templates (
+      schedule_templates!inner (
         id,
         period_number,
         period_name,
@@ -40,43 +43,43 @@ export async function fetchClassSessions(
     `)
     .eq('teacher_id', teacherId)
     .eq('day_of_week', dayOfWeek)
-    .eq('is_active', true);
+    .eq('is_active', true)
+    .order('period_id', { ascending: true });
 
   if (error) {
     console.error('❌ Error fetching class sessions:', error);
     return [];
   }
 
-  if (!data) return [];
+  if (!data || data.length === 0) return [];
 
-  // Transform to domain model
-  return data
-    .filter((row: any) => row.schedule_templates !== null)
-    .map((row: any) => ({
-      id: row.id,
-      period: {
-        id: row.schedule_templates.id,
-        number: row.schedule_templates.period_number,
-        name: row.schedule_templates.period_name,
-        time: {
-          start: row.schedule_templates.start_time,
-          end: row.schedule_templates.end_time,
-        },
-        type: row.schedule_templates.period_type || 'regular',
+  // Transform to domain model (no filter needed with !inner)
+  return data.map((row: any) => ({
+    id: row.id,
+    period: {
+      id: row.schedule_templates.id,
+      number: row.schedule_templates.period_number,
+      name: row.schedule_templates.period_name,
+      time: {
+        start: row.schedule_templates.start_time,
+        end: row.schedule_templates.end_time,
       },
-      subject: row.subject,
-      grade: row.grade,
-      section: row.section,
-      room: row.room,
-      teacherId: row.teacher_id,
-      dayOfWeek: row.day_of_week,
-      isActive: row.is_active,
-    }));
+      type: row.schedule_templates.period_type || 'regular',
+    },
+    subject: row.subject,
+    grade: row.grade,
+    section: row.section,
+    room: row.room,
+    teacherId: row.teacher_id,
+    dayOfWeek: row.day_of_week,
+    isActive: true,
+  }));
 }
 
 /**
  * Fetch attendance snapshots for a specific date
  * Returns map of session key to attendance data
+ * OPTIMIZED: Select only needed fields, use composite index
  */
 export async function fetchAttendanceSnapshots(
   teacherId: string,
@@ -87,7 +90,7 @@ export async function fetchAttendanceSnapshots(
   
   const { data, error } = await supabase
     .from('scan_sessions')
-    .select('*')
+    .select('id,grade,section,subject,period_number,present_count,absent_count,late_count,total_students,created_at')
     .eq('teacher_id', teacherId)
     .eq('session_date', dateStr)
     .in('status', ['active', 'completed']);
@@ -97,7 +100,7 @@ export async function fetchAttendanceSnapshots(
     return new Map();
   }
 
-  if (!data) return new Map();
+  if (!data || data.length === 0) return new Map();
 
   // Build map with composite key: grade-section-subject-period
   const map = new Map<string, AttendanceSnapshot>();
@@ -115,16 +118,4 @@ export async function fetchAttendanceSnapshots(
   }
   
   return map;
-}
-
-/**
- * Create composite key for attendance lookup
- */
-export function createAttendanceKey(
-  grade: string,
-  section: string,
-  subject: string,
-  periodNumber: number
-): string {
-  return `${grade}-${section}-${subject}-${periodNumber}`;
 }

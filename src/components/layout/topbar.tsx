@@ -36,7 +36,9 @@ interface SearchFilter {
  * - Glassmorphism design
  */
 export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
-    const searchInputRef = useRef<HTMLInputElement>(null);
+  const { language } = useLanguage();
+  const { t } = useTranslation();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchMode, setSearchMode] = useState<SearchMode>(null);
   const [activeFilter, setActiveFilter] = useState<SearchFilter | null>(null);

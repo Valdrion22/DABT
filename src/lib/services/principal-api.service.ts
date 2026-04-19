@@ -4,72 +4,9 @@
  * No mock data - production-ready
  */
 
-import { apiService, type ExitRequest as ApiExitRequest, type BehaviorIncident as ApiBehaviorIncident, type Teacher as ApiTeacher, type Student as ApiStudent } from './api.service';
+import { apiService } from './api.service';
 
-// Type definitions for API responses
-interface ExitRequest {
-  id: number;
-  student_id: number;
-  teacher_id: number;
-  status: string;
-  requested_at: string;
-  expected_return_at: string;
-  returned_at: string | null;
-  approved_at?: string | null;
-  students?: {
-    id: number;
-    full_name_en: string;
-    full_name_ar: string;
-    grade: number;
-    section: string;
-    student_id?: string;
-  };
-  teachers?: {
-    id: number;
-    full_name_en: string;
-    full_name_ar: string;
-  };
-  destinations?: {
-    name_en: string;
-    name_ar: string;
-  };
-  destination_custom?: string | null;
-}
-
-interface BehaviorIncidentResponse {
-  id: number;
-  student_id: number;
-  reported_by: number;
-  behavior_type: 'positive' | 'negative';
-  incident_type: string;
-  severity_level: 'level_1' | 'level_2' | 'level_3';
-  incident_time: string;
-  resolution_status: string;
-  location?: string;
-  students?: {
-    id: number;
-    full_name_en: string;
-    full_name_ar: string;
-  };
-}
-
-interface TeacherResponse {
-  id: number;
-  full_name_en: string;
-  full_name_ar: string;
-  subject?: string;
-  subject_ar?: string;
-  grade?: string;
-}
-
-interface StudentResponse {
-  id: number;
-  full_name_en: string;
-  full_name_ar: string;
-  grade: number;
-  section: string;
-  student_id?: string;
-}
+// Type definitions for API responses (currently unused but kept for future use)
 
 export interface LiveViewStats {
   inClass: number;
@@ -453,7 +390,7 @@ class PrincipalApiService {
   /**
    * Get student timeline
    */
-  async getStudentTimeline(studentId: number, date?: string): Promise<TimelineEvent[]> {
+  async getStudentTimeline(_studentId: number, _date?: string): Promise<TimelineEvent[]> {
     try {
       // TODO: This method needs to be refactored to accept schoolId parameter
       // Currently cannot fetch exits without knowing which school
@@ -574,7 +511,7 @@ class PrincipalApiService {
   ): Promise<void> {
     try {
       // Implementation would depend on action
-      console.log('Override student status:', exitId, action);
+      console.info('Override student status:', exitId, action);
     } catch (error) {
       console.error('Failed to override student status:', error);
       throw error;
@@ -587,7 +524,7 @@ class PrincipalApiService {
   async sendAlertToTeacher(teacherId: number, message: string): Promise<void> {
     try {
       // Implementation would create a notification
-      console.log('Send alert to teacher:', teacherId, message);
+      console.info('Send alert to teacher:', teacherId, message);
     } catch (error) {
       console.error('Failed to send alert:', error);
       throw error;

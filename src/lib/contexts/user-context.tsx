@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { useRouter } from 'next/navigation';
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth';
 import type { User } from '@/lib/types/user';
+import { logger } from '@/lib/utils/logger';
 
 interface UserContextValue {
   user: User | null;
@@ -31,7 +32,9 @@ export function UserProvider({ children }: UserProviderProps) {
       setUser({
         id: supabaseAuth.user.id,
         name: displayName,
+        nameAr: supabaseAuth.user.fullNameAr || supabaseAuth.user.fullNameEn || 'مستخدم',
         role: getRoleLabel(supabaseAuth.user.role),
+        roleAr: getRoleLabelAr(supabaseAuth.user.role),
         email: supabaseAuth.user.email || '',
         avatarUrl: supabaseAuth.user.avatarUrl,
         isOnline: true,
@@ -47,7 +50,7 @@ export function UserProvider({ children }: UserProviderProps) {
       setUser(null);
       router.push('/login');
     } catch (error) {
-      console.error('Error logging out:', error);
+      logger.error('Error logging out:', error);
       throw error;
     }
   };
@@ -83,10 +86,33 @@ function getRoleLabel(role: string): string {
     teacher: 'Teacher',
     principal: 'Principal',
     vice_principal: 'Vice Principal',
+    assistant_principal: 'Assistant Principal',
     student_affairs: 'Student Affairs',
+    attendance_officer: 'Attendance Officer',
     absence_officer: 'Absence Officer',
+    activities_specialist: 'Activities Specialist',
     yard_supervisor: 'Yard Supervisor',
     parent: 'Parent',
+    staff: 'Staff',
+    admin: 'Admin',
   };
   return roleMap[role] || 'Teacher';
+}
+
+function getRoleLabelAr(role: string): string {
+  const roleMap: Record<string, string> = {
+    teacher: 'معلم',
+    principal: 'مدير',
+    vice_principal: 'نائب المدير',
+    assistant_principal: 'مساعد المدير',
+    student_affairs: 'شؤون الطلاب',
+    attendance_officer: 'مسؤول الحضور',
+    absence_officer: 'مسؤول الغياب',
+    activities_specialist: 'أخصائي الأنشطة',
+    yard_supervisor: 'مشرف الساحة',
+    parent: 'ولي أمر',
+    staff: 'موظف',
+    admin: 'مسؤول',
+  };
+  return roleMap[role] || 'معلم';
 }

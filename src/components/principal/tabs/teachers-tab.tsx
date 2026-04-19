@@ -25,7 +25,6 @@ import {
   Activity,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useLanguage } from '@/hooks/use-language';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { createClient } from '@/lib/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -50,7 +49,8 @@ interface Teacher {
 }
 
 export const TeachersTab = memo(function TeachersTab() {
-  const { t } = useLanguage();
+  const { language } = useLanguage();
+  const { t } = useTranslation();
   const { session } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);

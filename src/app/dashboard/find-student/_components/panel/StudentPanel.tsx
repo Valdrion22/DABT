@@ -15,6 +15,7 @@ import { RequestReasonPanel } from '../request/RequestReasonPanel'
 import { useStudentStatus } from '../../_hooks/useStudentStatus'
 import { useStudentRequest } from '../../_hooks/useStudentRequest'
 import type { StudentSearchResult, RequestReason, ExcuseFormInput } from '../../_types'
+import { useTranslation } from '@/lib/i18n-stub'
 
 type RequestFlow =
   | { step: 'idle' }

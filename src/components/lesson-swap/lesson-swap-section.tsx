@@ -18,6 +18,8 @@ export function LessonSwapSection({ teacherId }: LessonSwapSectionProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [mySchedule, setMySchedule] = useState<Schedule[]>([]);
   const [isLoadingSchedule, setIsLoadingSchedule] = useState(true);
+  const { t } = useTranslation();
+  const { language } = useLanguage();
 
   // Load teacher's schedule
   useEffect(() => {

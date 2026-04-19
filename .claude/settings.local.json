@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(python scripts/python/code_health_checker.py)"
-    ]
-  }
-}

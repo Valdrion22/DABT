@@ -9,40 +9,48 @@ import { enrichClass, calculateStats } from '../core/calculator';
 import {
   fetchClassSessions,
   fetchAttendanceSnapshots,
-  createAttendanceKey,
 } from '../data/repository';
+import { createAttendanceKey } from '../utils/keys';
 import { scheduleCache, attendanceCache } from '../data/cache';
 import { perfMonitor } from '../monitoring/performance';
 
 /**
  * Get teacher's daily schedule with real-time status
  * Cached with 5-minute TTL
+ * OPTIMIZED: Better cache key, reduced redundant operations
  */
 export async function getDailySchedule(
   teacherId: string,
   date: Date = new Date()
 ): Promise<DailySchedule> {
   return perfMonitor.track('getDailySchedule', async () => {
-    const cacheKey = `schedule:${teacherId}:${date.toDateString()}`;
+    // Normalize date to avoid cache misses from time differences
+    const normalizedDate = new Date(date);
+    normalizedDate.setHours(0, 0, 0, 0);
+    const cacheKey = `schedule:${teacherId}:${normalizedDate.getTime()}`;
     
     // Check cache
     const cached = scheduleCache.get(cacheKey);
     if (cached) {
-      return enrichScheduleWithRealtime(cached as DailySchedule, date);
+      return enrichScheduleWithRealtime(cached as DailySchedule, normalizedDate);
     }
     
-    // Fetch data
-    const dayOfWeek = date.getDay() as any;
+    // Fetch data in parallel
+    const dayOfWeek = normalizedDate.getDay() as any;
     const [sessions, attendanceMap] = await Promise.all([
       fetchClassSessions(teacherId, dayOfWeek),
-      fetchAttendanceSnapshots(teacherId, date),
+      fetchAttendanceSnapshots(teacherId, normalizedDate),
     ]);
   
   // Build schedule classes
   const currentMinutes = getCurrentMinutes();
-  const isToday = date.toDateString() === new Date().toDateString();
+  const isToday = normalizedDate.toDateString() === new Date().toDateString();
   
-  const classes: ScheduleClass[] = sessions.map(session => {
+  // Pre-allocate array for better performance
+  const classes: ScheduleClass[] = new Array(sessions.length);
+  
+  for (let i = 0; i < sessions.length; i++) {
+    const session = sessions[i];
     const attendanceKey = createAttendanceKey(
       session.grade,
       session.section,
@@ -52,21 +60,18 @@ export async function getDailySchedule(
     
     const attendance = attendanceMap.get(attendanceKey) || null;
     
-    const cls: ScheduleClass = {
+    classes[i] = enrichClass({
       session,
-      status: 'upcoming', // Will be enriched
+      status: 'upcoming',
       attendance,
-      progress: 0, // Will be enriched
-    };
-    
-    return enrichClass(cls, currentMinutes, isToday);
-  });
+      progress: 0,
+    }, currentMinutes, isToday);
+  }
   
-  // Sort by period number
-  classes.sort((a, b) => a.session.period.number - b.session.period.number);
+  // Sessions are already sorted by period_id from query
   
   const schedule: DailySchedule = {
-    date,
+    date: normalizedDate,
     dayOfWeek,
     classes,
     stats: calculateStats(classes),

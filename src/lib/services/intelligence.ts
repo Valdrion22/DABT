@@ -2,9 +2,13 @@
  * Intelligence Service
  * Replaces NestJS intelligence service
  * Handles risk scoring, briefings, and analytics
+ * @server-only
  */
 
+'use server';
+
 import { createClient } from '@/lib/supabase/server';
+import { logger } from '@/lib/utils/logger';
 
 export class IntelligenceService {
   /**
@@ -22,7 +26,7 @@ export class IntelligenceService {
 
       return data;
     } catch (error) {
-      console.error('Morning briefing error:', error);
+      logger.error('Morning briefing error:', error);
       throw error;
     }
   }
@@ -42,7 +46,7 @@ export class IntelligenceService {
       .limit(10);
 
     if (error) {
-      console.error('At-risk students error:', error);
+      logger.error('At-risk students error:', error);
       return [];
     }
 
@@ -70,7 +74,7 @@ export class IntelligenceService {
 
       return data;
     } catch (error) {
-      console.error('Risk score update error:', error);
+      logger.error('Risk score update error:', error);
       return null;
     }
   }
@@ -94,7 +98,7 @@ export class IntelligenceService {
       .order('timestamp', { ascending: true });
 
     if (error) {
-      console.error('Timeline error:', error);
+      logger.error('Timeline error:', error);
       return [];
     }
 
@@ -192,7 +196,7 @@ export class IntelligenceService {
         active_incidents: behaviorResult.count || 0,
       };
     } catch (error) {
-      console.error('Dashboard stats error:', error);
+      logger.error('Dashboard stats error:', error);
       throw error;
     }
   }

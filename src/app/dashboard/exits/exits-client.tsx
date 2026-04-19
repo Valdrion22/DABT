@@ -1,8 +1,26 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { cn } from '@/lib/utils';
-import { Users, QrCode, Lock, Bell, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { createClient } from '@/lib/supabase/client';
+import { ErrorBoundary } from '@/lib/error-handling/error-boundary';
+import { 
+  Users, 
+  QrCode, 
+  Lock, 
+  Bell, 
+  CheckCircle2, 
+  Clock, 
+  AlertTriangle,
+  Plus,
+  ArrowRight,
+  MapPin,
+  TrendingUp,
+  Activity,
+  Shield,
+  Zap,
+  ChevronRight
+} from 'lucide-react';
 import type { Database } from '@/lib/supabase/types';
 
 type ExitRequest = Database['public']['Tables']['exit_requests']['Row'];
@@ -41,9 +59,69 @@ interface ExitsClientProps {
   students: Student[];
 }
 
-export function ExitsClient({ exitRequests: initialExitRequests, students }: ExitsClientProps) {
-  const [exitRequests] = useState<ExitRequest[]>(initialExitRequests);
+export function ExitsClient({ exitRequests: initialExitRequests, students: initialStudents }: ExitsClientProps) {
+  const [exitRequests, setExitRequests] = useState<ExitRequest[]>(initialExitRequests);
+  const [students, setStudents] = useState<Student[]>(initialStudents);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [isLive, setIsLive] = useState(true);
+
+  // Real-time Supabase subscription for exit requests
+  useEffect(() => {
+    const supabase = createClient();
+    
+    // Subscribe to exit_requests changes
+    const channel = supabase
+      .channel('exit-requests-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'exit_requests',
+        },
+        async (payload) => {
+          console.log('Exit request change detected:', payload);
+          
+          if (payload.eventType === 'INSERT') {
+            // Fetch the new exit with student data
+            const { data } = await supabase
+              .from('exit_requests')
+              .select(`
+                *,
+                students (
+                  id,
+                  full_name_ar,
+                  full_name_en,
+                  grade,
+                  section,
+                  student_id_number
+                )
+              `)
+              .eq('id', payload.new.id)
+              .single();
+            
+            if (data) {
+              setExitRequests((prev) => [data as any, ...prev]);
+            }
+          } else if (payload.eventType === 'UPDATE') {
+            setExitRequests((prev) =>
+              prev.map((exit) =>
+                exit.id === payload.new.id ? { ...exit, ...payload.new } : exit
+              )
+            );
+          } else if (payload.eventType === 'DELETE') {
+            setExitRequests((prev) => prev.filter((exit) => exit.id !== payload.old.id));
+          }
+        }
+      )
+      .subscribe((status) => {
+        setIsLive(status === 'SUBSCRIBED');
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   // Update current time every minute
   useEffect(() => {
@@ -149,352 +227,432 @@ export function ExitsClient({ exitRequests: initialExitRequests, students }: Exi
   }, [exitRequests, students, currentTime]);
 
   return (
-    <div className="w-full min-h-screen p-6 md:p-8 pb-20 lg:pb-8" style={{ position: 'relative', zIndex: 0 }}>
-      <div className="mx-auto max-w-[1600px] space-y-8">
-        {/* Hero Section */}
-        <section
-          className="hidden xl:block relative overflow-hidden rounded-3xl"
-          style={{
-            background: 'linear-gradient(135deg, #5B21B6 0%, #7C3AED 50%, #8B5CF6 100%)',
-          }}
-        >
-          <div className="relative grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-10 items-center p-10 xl:p-12">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-widest mb-4 text-white/60">
-                بوابة إدارة الخروج
-              </p>
-              <h1 className="font-bold leading-tight text-5xl mb-4 text-white">خروج آمن وسريع للطلاب</h1>
-              <p className="text-lg text-white/75">
-                حالياً <strong className="text-white font-semibold">{studentsInTransit} طالب</strong> في الخارج مع{' '}
-                <strong className="text-white font-semibold">مراقبة جميع البوابات</strong>.
-                {stats.pending > 0 && (
-                  <>
-                    {' '}
-                    و <strong className="text-amber-200 font-semibold">{stats.pending} طلب</strong> قيد الانتظار.
-                  </>
-                )}
-              </p>
+    <ErrorBoundary>
+      <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-blue-50/20">
+        <div className="mx-auto max-w-[1800px] p-4 md:p-6 lg:p-8 space-y-6">
+          {/* Hero Header - Inspired by Behavior Page */}
+          <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-purple-600 via-purple-500 to-indigo-600 shadow-2xl shadow-purple-500/20">
+            <div className="absolute inset-0 overflow-hidden">
+              <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl animate-pulse" />
+              <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-indigo-400/20 rounded-full blur-3xl animate-pulse" />
             </div>
 
-            {/* Transit Status Card */}
-            <div
-              className="w-full xl:w-[340px] rounded-2xl p-6"
-              style={{
-                background: 'rgba(255,255,255,0.11)',
-                backdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255,255,255,0.18)',
-              }}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <span className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold uppercase tracking-wide bg-white/22 text-white">
-                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                  النظام آمن
-                </span>
+            <div className="relative z-10 p-8 md:p-12">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-lg">
+                    <MapPin className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-white/80 text-sm font-semibold uppercase tracking-wider">
+                      Exit Management
+                    </p>
+                    <h1 className="text-white text-3xl md:text-5xl font-bold tracking-tight">
+                      Student Exit Portal
+                    </h1>
+                  </div>
+                </div>
+                
+                {/* Live Status Badge */}
+                <AnimatePresence>
+                  {isLive && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 backdrop-blur-xl border border-white/20"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                      <span className="text-sm font-bold text-white">LIVE</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
-              <p className="text-lg font-semibold text-white mb-1">مراقبة فورية</p>
-              <p className="text-base mb-5 text-white/60">جميع بوابات الخروج متزامنة</p>
+              <p className="text-white/90 text-lg mb-8 max-w-2xl">
+                Secure, real-time exit tracking and monitoring for student safety and accountability.
+              </p>
 
-              <div className="mb-2 flex justify-between text-sm text-white/70">
-                <span>سعة الخروج</span>
-                <span className="font-semibold text-white">{transitPercentage}%</span>
-              </div>
-              <div className="h-2 w-full rounded-full mb-5 bg-white/18">
-                <div
-                  className="h-2 rounded-full bg-white transition-all duration-500"
-                  style={{ width: `${transitPercentage}%` }}
-                />
-              </div>
+              {/* Primary Action Button - Hero First */}
+              <button
+                onClick={() => (window.location.href = '/dashboard/exits/new?step=0')}
+                className="group relative overflow-hidden bg-white hover:bg-white text-purple-600 rounded-[24px] px-8 py-6 shadow-2xl hover:shadow-white/30 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] w-full sm:w-auto"
+              >
+                <div className="relative flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-[18px] bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/40 group-hover:scale-110 transition-all duration-300 flex-shrink-0">
+                    <Plus className="w-8 h-8 text-white" strokeWidth={3} />
+                  </div>
+                  <div className="text-left flex-1">
+                    <h3 className="text-2xl font-bold text-slate-900 mb-0.5">New Exit Request</h3>
+                    <p className="text-sm text-slate-600">Create exit permit quickly</p>
+                  </div>
+                  <ChevronRight className="w-6 h-6 text-purple-600 group-hover:translate-x-1 transition-transform duration-300 flex-shrink-0" />
+                </div>
+              </button>
 
               {/* Quick Stats */}
-              <div className="grid grid-cols-3 gap-2 mb-5">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-white">{stats.total}</div>
-                  <div className="text-xs text-white/60">إجمالي</div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+                <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-4 border border-white/20 hover:bg-white/15 transition-colors duration-300">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Activity className="w-4 h-4 text-white/70" />
+                    <div className="text-white/70 text-xs font-semibold uppercase tracking-wider">In Transit</div>
+                  </div>
+                  <div className="text-white text-3xl font-bold">{studentsInTransit}</div>
+                  <div className="text-white/60 text-xs mt-1">Active now</div>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-amber-200">{stats.pending}</div>
-                  <div className="text-xs text-white/60">انتظار</div>
+                <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-4 border border-white/20 hover:bg-white/15 transition-colors duration-300">
+                  <div className="flex items-center gap-2 mb-2">
+                    <CheckCircle2 className="w-4 h-4 text-white/70" />
+                    <div className="text-white/70 text-xs font-semibold uppercase tracking-wider">Completed</div>
+                  </div>
+                  <div className="text-white text-3xl font-bold">{stats.returned}</div>
+                  <div className="text-white/60 text-xs mt-1">Today</div>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-200">{stats.returned}</div>
-                  <div className="text-xs text-white/60">عاد</div>
+                <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-4 border border-white/20 hover:bg-white/15 transition-colors duration-300">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Clock className="w-4 h-4 text-white/70" />
+                    <div className="text-white/70 text-xs font-semibold uppercase tracking-wider">Pending</div>
+                  </div>
+                  <div className="text-white text-3xl font-bold">{stats.pending}</div>
+                  <div className="text-white/60 text-xs mt-1">Awaiting</div>
+                </div>
+                <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-4 border border-white/20 hover:bg-white/15 transition-colors duration-300">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Shield className="w-4 h-4 text-white/70" />
+                    <div className="text-white/70 text-xs font-semibold uppercase tracking-wider">Security</div>
+                  </div>
+                  <div className="text-white text-3xl font-bold">100%</div>
+                  <div className="text-white/60 text-xs mt-1">Monitored</div>
                 </div>
               </div>
-
-              <button
-                className="w-full h-11 rounded-xl text-base font-semibold transition-all duration-150 hover:opacity-90 active:scale-[0.98] bg-white text-purple-600"
-                type="button"
-                onClick={() => (window.location.href = '/dashboard/exits/map')}
-              >
-                عرض الخريطة المباشرة
-              </button>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Top Actions Row */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Primary Action */}
-          <div className="flex flex-col gap-6">
-            <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">الإجراء الرئيسي</h2>
-            <button
-              onClick={() => (window.location.href = '/dashboard/exits/new?newexit=temp&step=0')}
-              className="group flex flex-col items-center justify-center p-12 bg-white/95 rounded-3xl shadow-sm border border-white/60 hover:shadow-lg transition-all duration-500 hover:-translate-y-1 active:scale-[0.98] h-full"
+        {/* Monitoring Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Live Monitoring Sidebar */}
+          <div className="lg:col-span-1">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.8 }}
+              className="rounded-3xl bg-white border-2 border-slate-200 p-6 shadow-sm sticky top-24"
             >
-              <div className="w-24 h-24 bg-gradient-to-br from-violet-500 to-purple-600 text-white rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-purple-500/30 group-hover:scale-110 transition-transform duration-500">
-                <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-slate-900">Live Monitoring</h2>
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-50 border border-green-200">
+                  <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                  <span className="text-xs font-bold text-green-700">LIVE</span>
+                </div>
               </div>
-              <h3 className="font-bold text-3xl mb-2 tracking-tight text-slate-900">تصريح خروج جديد</h3>
-              <p className="text-slate-500 text-center max-w-[240px]">إنشاء تصريح خروج موثق جديد</p>
-            </button>
-          </div>
 
-          {/* Quick Actions */}
-          <div className="flex flex-col gap-6">
-            <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">إجراءات سريعة</h2>
-            <div className="grid grid-cols-1 gap-4">
-              <button
-                onClick={() => (window.location.href = '/dashboard/exits/new?newexit=scan&step=0')}
-                className="flex items-center gap-4 p-5 bg-white/95 rounded-2xl border border-white/60 shadow-sm hover:shadow-lg hover:border-purple-200 transition-all duration-500 hover:-translate-y-1 text-left"
-              >
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-50 to-cyan-50 text-blue-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <QrCode className="w-6 h-6" strokeWidth={2} />
-                </div>
-                <div>
-                  <p className="font-bold text-slate-900">مسح الهوية الرقمية</p>
-                  <p className="text-xs text-slate-500">خروج سريع عبر رمز QR</p>
-                </div>
-              </button>
-
-              <button
-                onClick={() => (window.location.href = '/dashboard/exits/new?newexit=group&step=0')}
-                className="flex items-center gap-4 p-5 bg-white/95 rounded-2xl border border-white/60 shadow-sm hover:shadow-lg hover:border-purple-200 transition-all duration-500 hover:-translate-y-1 text-left"
-              >
-                <div className="w-12 h-12 bg-gradient-to-br from-purple-50 to-violet-50 text-purple-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <Users className="w-6 h-6" strokeWidth={2} />
-                </div>
-                <div>
-                  <p className="font-bold text-slate-900">خروج جماعي</p>
-                  <p className="text-xs text-slate-500">معالجة دفعات الفصول/الحافلات</p>
-                </div>
-              </button>
-            </div>
-
-            {/* Emergency Action */}
-            <div className="mt-2">
-              <button
-                onClick={() => (window.location.href = '/dashboard/exits/emergency')}
-                className="w-full flex flex-col items-center gap-2 p-6 bg-gradient-to-br from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-2xl shadow-lg shadow-red-500/30 transition-all duration-300 active:scale-[0.98]"
-              >
-                <div className="flex items-center gap-3">
-                  <svg className="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                    />
-                  </svg>
-                  <span className="text-xl font-bold">خروج طوارئ فوري</span>
-                </div>
-                <p className="text-red-100 text-[11px] font-medium text-center">
-                  يتجاوز جميع النماذج. يمكن تحديث التفاصيل لاحقاً.
-                </p>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Monitoring Row */}
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Real-time Monitoring */}
-          <div className="lg:col-span-1 flex flex-col gap-6">
-            <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">المراقبة الفورية</h2>
-            <div className="p-8 bg-white/95 rounded-3xl shadow-sm border border-white/60 flex flex-col h-full">
-              <div className="flex items-center justify-between mb-8">
-                <div className="flex flex-col">
-                  <span className="text-4xl font-bold text-purple-600">{studentsInTransit}</span>
-                  <span className="text-sm font-semibold text-slate-600">طلاب في الخارج</span>
-                </div>
-                <div className="relative flex items-center justify-center">
-                  <svg className="w-16 h-16 transform -rotate-90">
+              {/* Circular Progress */}
+              <div className="flex items-center justify-center mb-8">
+                <div className="relative">
+                  <svg className="w-48 h-48 transform -rotate-90">
                     <circle
                       className="text-slate-100"
-                      cx="32"
-                      cy="32"
+                      cx="96"
+                      cy="96"
                       fill="transparent"
-                      r="28"
+                      r="84"
                       stroke="currentColor"
-                      strokeWidth="6"
+                      strokeWidth="14"
                     />
-                    <circle
+                    <motion.circle
                       className="text-purple-600"
-                      cx="32"
-                      cy="32"
+                      cx="96"
+                      cy="96"
                       fill="transparent"
-                      r="28"
+                      r="84"
                       stroke="currentColor"
-                      strokeDasharray="176"
-                      strokeDashoffset={176 - (176 * transitPercentage) / 100}
-                      strokeWidth="6"
+                      strokeDasharray="528"
+                      initial={{ strokeDashoffset: 528 }}
+                      animate={{ strokeDashoffset: 528 - (528 * transitPercentage) / 100 }}
+                      transition={{ duration: 1.5, ease: 'easeOut' }}
+                      strokeWidth="14"
+                      strokeLinecap="round"
                     />
                   </svg>
-                  <span className="absolute text-[10px] font-bold text-slate-900">{transitPercentage}%</span>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.5, type: 'spring' }}
+                      className="text-5xl font-bold text-slate-900"
+                    >
+                      {studentsInTransit}
+                    </motion.div>
+                    <div className="text-sm text-slate-500 font-semibold mt-1">in transit</div>
+                    <div className="text-xs text-purple-600 font-bold mt-2 px-3 py-1 rounded-full bg-purple-50">
+                      {transitPercentage}%
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Statistics Cards */}
-              <div className="grid grid-cols-2 gap-3 mb-6">
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Clock className="w-4 h-4 text-amber-600" />
-                    <span className="text-xs font-semibold text-amber-900">قيد الانتظار</span>
-                  </div>
-                  <span className="text-2xl font-bold text-amber-600">{stats.pending}</span>
-                </div>
+              {/* Status Indicators */}
+              <div className="space-y-3">
+                {stats.pending > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 1 }}
+                    className="flex items-center justify-between p-4 rounded-2xl bg-amber-50 border-2 border-amber-200"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center">
+                        <Clock className="w-6 h-6 text-amber-600" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold text-amber-900">Pending</div>
+                        <div className="text-xs text-amber-600">Awaiting approval</div>
+                      </div>
+                    </div>
+                    <div className="text-3xl font-bold text-amber-600">{stats.pending}</div>
+                  </motion.div>
+                )}
 
                 {stats.overdue > 0 && (
-                  <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <AlertTriangle className="w-4 h-4 text-red-600" />
-                      <span className="text-xs font-semibold text-red-900">متأخر</span>
+                  <motion.div
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 1.1 }}
+                    className="flex items-center justify-between p-4 rounded-2xl bg-red-50 border-2 border-red-200 animate-pulse"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center">
+                        <AlertTriangle className="w-6 h-6 text-red-600" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold text-red-900">Overdue</div>
+                        <div className="text-xs text-red-600">Requires attention</div>
+                      </div>
                     </div>
-                    <span className="text-2xl font-bold text-red-600">{stats.overdue}</span>
-                  </div>
+                    <div className="text-3xl font-bold text-red-600">{stats.overdue}</div>
+                  </motion.div>
                 )}
+
+                <motion.div
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 1.2 }}
+                  className="flex items-center justify-between p-4 rounded-2xl bg-green-50 border-2 border-green-200"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                      <CheckCircle2 className="w-6 h-6 text-green-600" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-green-900">Returned</div>
+                      <div className="text-xs text-green-600">Completed today</div>
+                    </div>
+                  </div>
+                  <div className="text-3xl font-bold text-green-600">{stats.returned}</div>
+                </motion.div>
               </div>
 
-              <div className="space-y-4">
-                {transitDestinations.length > 0 ? (
-                  transitDestinations.map((dest, index) => (
-                    <div key={index}>
-                      <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="text-slate-500">{dest.name}</span>
-                        <span className="font-bold text-slate-900">{dest.count} طالب</span>
-                      </div>
-                      <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className={cn(dest.color, 'h-full transition-all')}
-                          style={{ width: `${dest.percentage}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-4 text-slate-400 text-sm">لا يوجد طلاب في الخارج حالياً</div>
-                )}
-              </div>
-            </div>
+              {/* Destinations Breakdown */}
+              {transitDestinations.length > 0 && (
+                <div className="mt-6 pt-6 border-t-2 border-slate-200">
+                  <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-purple-600" />
+                    Active Destinations
+                  </h3>
+                  <div className="space-y-3">
+                    {transitDestinations.map((dest, index) => (
+                      <motion.div
+                        key={index}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 1.3 + index * 0.1 }}
+                      >
+                        <div className="flex items-center justify-between text-xs mb-2">
+                          <span className="text-slate-600 font-semibold">{dest.name}</span>
+                          <span className="font-bold text-slate-900">{dest.count}</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${dest.percentage}%` }}
+                            transition={{ duration: 1, delay: 1.5 + index * 0.1 }}
+                            className="h-full bg-gradient-to-r from-purple-500 to-purple-600 rounded-full"
+                          />
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </motion.div>
           </div>
 
           {/* Recent Departures Table */}
-          <div className="lg:col-span-2 flex flex-col gap-6">
-            <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">آخر عمليات الخروج</h2>
-            <div className="bg-white/95 rounded-3xl shadow-sm border border-white/60 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-100">
-                      <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">الطالب</th>
-                      <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">الوجهة</th>
-                      <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">الوقت</th>
-                      <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-right">
-                        الحالة
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.9 }}
+            className="lg:col-span-2 rounded-3xl bg-white border-2 border-slate-200 shadow-sm overflow-hidden"
+          >
+            <div className="p-6 border-b-2 border-slate-200 bg-slate-50">
+              <h2 className="text-xl font-bold text-slate-900">Recent Departures</h2>
+              <p className="text-sm text-slate-600 mt-1">Latest exit activity and status</p>
+            </div>
+            
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b-2 border-slate-100 bg-slate-50">
+                    <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      Student
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      Destination
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      Time
+                    </th>
+                    <th className="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  <AnimatePresence mode="popLayout">
                     {recentDepartures.length > 0 ? (
-                      recentDepartures.map((record) => (
-                        <tr
+                      recentDepartures.map((record, index) => (
+                        <motion.tr
                           key={record.id}
-                          className="hover:bg-slate-50 transition-colors cursor-pointer"
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: -20 }}
+                          transition={{ delay: index * 0.03 }}
+                          layout
+                          className="hover:bg-purple-50/50 transition-colors cursor-pointer group"
                           onClick={() => (window.location.href = `/dashboard/exits/${record.id}`)}
                         >
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center font-bold text-[10px] text-purple-700">
-                                {record.initials}
-                              </div>
-                              <div>
-                                <div className="font-semibold text-sm text-slate-900">{record.studentName}</div>
-                                <div className="text-xs text-slate-500">
-                                  {record.grade}/{record.section}
-                                </div>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center font-bold text-sm text-purple-700 group-hover:scale-110 transition-transform">
+                              {record.initials}
+                            </div>
+                            <div>
+                              <div className="font-semibold text-sm text-slate-900">{record.studentName}</div>
+                              <div className="text-xs text-slate-500">
+                                Grade {record.grade} • {record.section}
                               </div>
                             </div>
-                          </td>
-                          <td className="px-6 py-4 text-sm text-slate-600">{record.destination}</td>
-                          <td className="px-6 py-4 text-sm text-slate-600" dir="ltr">
-                            {record.time}
-                          </td>
-                          <td className="px-6 py-4 text-right">
-                            {record.status === 'verified' && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-50 text-green-600 text-[10px] font-bold uppercase tracking-wide">
-                                <CheckCircle2 className="w-3 h-3" />
-                                تم
-                              </span>
-                            )}
-                            {record.status === 'pending' && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-600 text-[10px] font-bold uppercase tracking-wide">
-                                <Clock className="w-3 h-3" />
-                                انتظار
-                              </span>
-                            )}
-                            {record.status === 'overdue' && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 text-red-600 text-[10px] font-bold uppercase tracking-wide">
-                                <AlertTriangle className="w-3 h-3" />
-                                متأخر
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={4} className="px-6 py-12 text-center text-slate-400">
-                          لا توجد طلبات خروج اليوم
+                          </div>
                         </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                        <td className="px-6 py-4">
+                          <div className="text-sm text-slate-700 font-medium">{record.destination}</div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="text-sm text-slate-600 font-mono" dir="ltr">{record.time}</div>
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          {record.status === 'verified' && (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-green-50 border-2 border-green-200 text-green-700 text-xs font-bold">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Completed
+                            </span>
+                          )}
+                          {record.status === 'pending' && (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border-2 border-amber-200 text-amber-700 text-xs font-bold">
+                              <Clock className="w-3.5 h-3.5" />
+                              Pending
+                            </span>
+                          )}
+                          {record.status === 'overdue' && (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border-2 border-red-200 text-red-700 text-xs font-bold animate-pulse">
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                              Overdue
+                            </span>
+                          )}
+                        </td>
+                      </motion.tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={4} className="px-6 py-20 text-center">
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          className="flex flex-col items-center gap-4"
+                        >
+                          <div className="w-20 h-20 rounded-3xl bg-slate-100 flex items-center justify-center">
+                            <Users className="w-10 h-10 text-slate-400" />
+                          </div>
+                          <div>
+                            <div className="text-slate-500 font-semibold text-lg mb-1">No exit requests today</div>
+                            <div className="text-sm text-slate-400">Create a new exit to get started</div>
+                          </div>
+                        </motion.div>
+                      </td>
+                    </tr>
+                  )}
+                  </AnimatePresence>
+                </tbody>
+              </table>
             </div>
-          </div>
-        </section>
+          </motion.div>
+        </div>
 
-        {/* Emergency Readiness */}
-        <section className="flex flex-col gap-6">
-          <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-2">الاستعداد للطوارئ</h2>
-          <div className="bg-white/70 backdrop-blur-sm border border-red-200 rounded-3xl p-8 flex flex-col md:flex-row items-center gap-8 shadow-sm">
-            <div className="flex-1 space-y-2">
-              <div className="flex items-center gap-2 mb-1">
-                <div className="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse" />
-                <span className="text-xs font-bold text-green-600 uppercase tracking-widest">حالة النظام: آمن</span>
+        {/* Emergency Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.1 }}
+          className="rounded-3xl bg-gradient-to-br from-red-50 via-orange-50 to-red-50 border-2 border-red-200 p-8 shadow-lg"
+        >
+          <div className="flex flex-col lg:flex-row items-center gap-6">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse" />
+                <span className="text-xs font-bold text-green-700 uppercase tracking-wider">System Secure</span>
               </div>
-              <h3 className="text-xl font-bold text-slate-900">بروتوكولات الإغلاق جاهزة</h3>
-              <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
-                جميع بوابات الخروج متزامنة مع مركز الأمن المركزي. مسارات الخروج الطارئة واضحة وتجاوزات النظام جاهزة
-                للموظفين المصرح لهم.
+              <h3 className="text-2xl font-bold text-slate-900 mb-2 flex items-center gap-3">
+                <Shield className="w-7 h-7 text-red-600" />
+                Emergency Protocols Ready
+              </h3>
+              <p className="text-slate-700 leading-relaxed max-w-2xl">
+                All exit gates are synchronized with central security. Emergency exit routes are clear and system overrides are ready for authorized personnel.
               </p>
             </div>
-            <div className="flex flex-wrap gap-4 w-full md:w-auto">
-              <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-4 bg-slate-900 text-white font-bold rounded-2xl hover:opacity-90 transition-all shadow-lg active:scale-95">
+            
+            <div className="flex flex-wrap gap-3">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => (window.location.href = '/dashboard/exits/emergency')}
+                className="flex items-center gap-2 px-6 py-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-2xl shadow-lg shadow-red-500/30 transition-all"
+              >
+                <AlertTriangle className="w-5 h-5" />
+                Emergency Exit
+              </motion.button>
+              
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-2 px-6 py-4 bg-white border-2 border-slate-300 hover:border-slate-400 text-slate-900 font-bold rounded-2xl transition-all"
+              >
                 <Lock className="w-5 h-5" />
-                إغلاق كامل
-              </button>
-              <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-4 bg-white border border-slate-200 font-bold rounded-2xl hover:bg-slate-50 transition-all shadow-sm active:scale-95 text-slate-900">
+                Full Lockdown
+              </motion.button>
+              
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-2 px-6 py-4 bg-white border-2 border-slate-300 hover:border-slate-400 text-slate-900 font-bold rounded-2xl transition-all"
+              >
                 <Bell className="w-5 h-5" />
-                إخطار جميع الموظفين
-              </button>
+                Alert Staff
+              </motion.button>
             </div>
           </div>
-        </section>
+        </motion.div>
       </div>
     </div>
+    </ErrorBoundary>
   );
 }

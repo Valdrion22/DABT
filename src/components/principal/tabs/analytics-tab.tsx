@@ -25,7 +25,6 @@ import {
   Flag,
   CheckCircle
 } from 'lucide-react';
-import { useLanguage } from '@/hooks/use-language';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { principalApiService } from '@/lib/services/principal-api.service';
 import { useTranslation, useLanguage } from '@/lib/i18n-stub';
@@ -33,7 +32,9 @@ import { useTranslation, useLanguage } from '@/lib/i18n-stub';
 type TimeRange = 'week' | 'month' | 'year';
 
 export const AnalyticsTab = memo(function AnalyticsTab() {
-    const { session } = useAuth();
+  const { language } = useLanguage();
+  const { t } = useTranslation();
+  const { session } = useAuth();
   const [timeRange, setTimeRange] = useState<TimeRange>('week');
   const [isLoading, setIsLoading] = useState(true);
   const [stats, setStats] = useState<any>(null);

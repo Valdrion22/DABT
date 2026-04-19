@@ -38,7 +38,9 @@ import { useTranslation, useLanguage } from '@/lib/i18n-stub';
  */
 export const Sidebar = memo(function Sidebar() {
   const pathname = usePathname() ?? '/';
-    // Sidebar state with localStorage persistence
+  const { language } = useLanguage();
+  const { t } = useTranslation();
+  // Sidebar state with localStorage persistence
   const { isExpanded, toggleSidebar } = useSidebarState();
   
   // User context with Supabase/mock data integration

@@ -9,7 +9,8 @@ interface NotSupportedProps {
 }
 
 export function NotSupported({ locale }: NotSupportedProps) {
-    const browsersData = t('notSupported.browsers');
+  const { t } = useTranslation();
+  const browsersData = t('notSupported.browsers');
   const browsers = Array.isArray(browsersData) ? browsersData : ['Chrome', 'Brave', 'Safari', 'Edge', 'Firefox'];
 
   return (

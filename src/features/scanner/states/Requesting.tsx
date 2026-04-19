@@ -9,7 +9,8 @@ interface RequestingProps {
 }
 
 export function Requesting({ locale }: RequestingProps) {
-    return (
+  const { t } = useTranslation();
+  return (
     <div className="absolute inset-0 flex items-center justify-center">
       <div className="flex flex-col items-center gap-4">
         <motion.div

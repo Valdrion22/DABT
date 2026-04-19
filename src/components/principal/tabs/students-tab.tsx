@@ -25,7 +25,6 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useLanguage } from '@/hooks/use-language';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { createClient } from '@/lib/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -48,7 +47,7 @@ interface Student {
 }
 
 export const StudentsTab = memo(function StudentsTab() {
-  const { t } = useLanguage();
+  const { t, isArabic } = useTranslation();
   const { session } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState<number | undefined>();
@@ -440,7 +439,7 @@ interface StudentCardProps {
 }
 
 function StudentCard({ student, onViewTimeline, onViewRecord }: StudentCardProps) {
-  const { language } = useLanguage();
+  const { t, isArabic } = useTranslation();
 
   const getRiskColor = (score: number) => {
     if (score >= 70) return { bg: 'bg-red-100', text: 'text-red-700', label: 'High' };
@@ -466,7 +465,7 @@ function StudentCard({ student, onViewTimeline, onViewRecord }: StudentCardProps
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-bold text-slate-900">
-            {language === 'ar' ? student.nameAr : student.name}
+            {isArabic ? student.nameAr : student.name}
           </h3>
           <p className="text-sm text-slate-600">
             {student.grade} • ID: {student.studentId}
@@ -552,7 +551,7 @@ interface TimelineModalProps {
 }
 
 function TimelineModal({ isOpen, onClose, student, timeline }: TimelineModalProps) {
-  const { language } = useLanguage();
+  const { t, isArabic } = useTranslation();
 
   if (!isOpen) return null;
 
@@ -587,7 +586,7 @@ function TimelineModal({ isOpen, onClose, student, timeline }: TimelineModalProp
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-xl font-bold text-slate-900">
-                {language === 'ar' ? student.nameAr : student.name}
+                {isArabic ? student.nameAr : student.name}
               </h3>
               <p className="text-sm text-slate-600 mt-1">
                 Today&apos;s Timeline

@@ -2,7 +2,10 @@
  * Attendance Session Management
  * 
  * Handles creating and managing class sessions for attendance tracking
+ * @server-only
  */
+
+'use server';
 
 import { createClient } from '@/lib/supabase/server';
 

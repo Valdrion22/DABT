@@ -1,5 +1,7 @@
 // Structured error classes for consistent error handling in Next.js API routes
 
+import { logger } from '@/lib/utils/logger';
+
 export class DabtError extends Error {
   constructor(
     message: string,
@@ -62,7 +64,7 @@ export class InternalServerError extends DabtError {
 // Error handler for Next.js API routes
 export function handleApiError(error: unknown): Response {
   // Log error for monitoring
-  console.error('API Error:', error);
+  logger.error('API Error:', error);
 
   if (error instanceof DabtError) {
     return Response.json(error.toJSON(), {

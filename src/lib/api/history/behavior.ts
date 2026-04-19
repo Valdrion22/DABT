@@ -1,7 +1,10 @@
 /**
  * Behavior History Service
  * Handles behavior incident history queries
+ * @server-only
  */
+
+'use server';
 
 import { createClient } from '@/lib/supabase/server';
 import type { HistoryEvent, HistoryFilters } from './types';

@@ -1,75 +1,212 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Users, ArrowRight, AlertCircle, TrendingUp, Calendar } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { createClient } from "@/lib/supabase/client";
+
+interface ClassReview {
+  className: string;
+  section: string;
+  date: string;
+  attendance: {
+    rate: number;
+    present: number;
+    absent: number;
+    late: number;
+    total: number;
+  };
+  periods: {
+    period: string;
+    name: string;
+    time: string;
+    status: string;
+    exitCount?: number;
+    alert?: string;
+    progress?: number;
+  }[];
+  exits: {
+    student: string;
+    destination: string;
+    duration: number;
+    status: string;
+  }[];
+  behaviorEvents: {
+    student: string;
+    type: string;
+    points: number;
+  }[];
+  trustVerifications: {
+    student: string;
+    witnesses: string[];
+    period: string;
+  }[];
+}
 
 export default function ClassReviewPage() {
-  // Mock data
-  const classReview = {
-    className: "Advanced Humanities II",
-    section: "Section 402",
-    date: "Thursday, October 24, 2024",
-    attendance: {
-      rate: 96.4,
-      present: 27,
-      absent: 1,
-      late: 0,
-      total: 28
-    },
-    periods: [
-      {
-        period: "P1",
-        name: "Morning Seminar",
-        time: "08:30 AM — 09:45 AM",
-        status: "optimal",
-        exitCount: 3
-      },
-      {
-        period: "P2",
-        name: "Lab & Critical Review",
-        time: "10:00 AM — 11:15 AM",
-        status: "elevated_exits",
-        exitCount: 5,
-        alert: "Cluster of 5 hallway requests within 10 minutes. Suggests a possible distraction in the main corridor."
-      },
-      {
-        period: "P3",
-        name: "Afternoon Capstone",
-        time: "01:00 PM — 02:15 PM",
-        status: "in_progress",
-        progress: 62
+  const searchParams = useSearchParams();
+  const classId = searchParams.get("classId");
+  const [classReview, setClassReview] = useState<ClassReview | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const supabase = createClient();
+
+  useEffect(() => {
+    loadClassReview();
+  }, [classId]);
+
+  const loadClassReview = async () => {
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      
+      // Fetch today's scan sessions
+      const { data: sessions, error: sessionsError } = await supabase
+        .from('scan_sessions')
+        .select(`
+          *,
+          users!scan_sessions_teacher_id_fkey ( full_name_en, full_name_ar )
+        `)
+        .eq('session_date', today)
+        .order('started_at', { ascending: true }) as { data: any[]; error: any };
+
+      if (sessionsError) throw sessionsError;
+
+      // Fetch today's exit requests
+      const { data: exits } = await supabase
+        .from('exit_requests')
+        .select(`
+          *,
+          students ( full_name_en, full_name_ar ),
+          exit_destinations ( name_en, name_ar )
+        `)
+        .gte('requested_at', `${today}T00:00:00`)
+        .lt('requested_at', `${today}T23:59:59`);
+
+      // Fetch today's behavior incidents
+      const { data: behaviors } = await supabase
+        .from('behavior_incidents')
+        .select(`
+          *,
+          students ( full_name_en, full_name_ar )
+        `)
+        .gte('incident_time', `${today}T00:00:00`)
+        .lt('incident_time', `${today}T23:59:59`);
+
+      // Calculate attendance stats
+      const allLogs: any[] = [];
+      for (const session of (sessions || [])) {
+        const { data: logs } = await supabase
+          .from('attendance_logs')
+          .select('*')
+          .eq('session_id', (session as any).id);
+        allLogs.push(...(logs || []));
       }
-    ],
-    exits: [
-      {
-        student: "Marcus Wright",
-        destination: "Restroom",
-        duration: 8,
-        status: "completed"
-      },
-      {
-        student: "Elena Rossi",
-        destination: "School Library",
-        duration: 22,
-        status: "overdue"
-      }
-    ],
-    behaviorEvents: [
-      {
-        student: "Aris Thorne",
-        type: "Leadership Merit",
-        points: 5
-      }
-    ],
-    trustVerifications: [
-      {
-        student: "Jordan Peterson",
-        witnesses: ["Janice (TA)", "Mark B."],
-        period: "P1"
-      }
-    ]
+
+      const present = allLogs.filter((l) => l.status === 'present').length;
+      const absent = allLogs.filter((l) => l.status === 'absent').length;
+      const late = allLogs.filter((l) => l.status === 'late').length;
+      const total = allLogs.length;
+      const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+
+      // Build periods data
+      const periods = (sessions || []).map((session, idx: number) => {
+        const sessionData = session as any;
+        const sessionExits = (exits || []).filter((e) => {
+          const exitData = e as any;
+          const exitTime = new Date(exitData.requested_at);
+          const sessionStart = new Date(sessionData.started_at);
+          const sessionEnd = sessionData.ended_at ? new Date(sessionData.ended_at) : new Date();
+          return exitTime >= sessionStart && exitTime <= sessionEnd;
+        });
+
+        const isComplete = sessionData.status === 'completed';
+        const inProgress = sessionData.status === 'active';
+        
+        return {
+          period: `P${sessionData.period_number || idx + 1}`,
+          name: sessionData.subject || 'Class Session',
+          time: `${new Date(sessionData.started_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} — ${sessionData.ended_at ? new Date(sessionData.ended_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'Ongoing'}`,
+          status: inProgress ? 'in_progress' : sessionExits.length > 3 ? 'elevated_exits' : 'optimal',
+          exitCount: sessionExits.length,
+          alert: sessionExits.length > 3 ? `High exit frequency: ${sessionExits.length} requests this period.` : undefined,
+          progress: inProgress ? Math.round((Date.now() - new Date(sessionData.started_at).getTime()) / 60000) : undefined
+        };
+      });
+
+      // Build exits data
+      const exitsData = (exits || []).map((exit) => {
+        const exitData = exit as any;
+        return {
+          student: exitData.students?.full_name_en || exitData.students?.full_name_ar || 'Unknown',
+          destination: exitData.exit_destinations?.name_en || exitData.exit_destinations?.name_ar || 'Unknown',
+          duration: exitData.actual_duration_minutes || exitData.expected_duration_minutes || 0,
+          status: exitData.status === 'overdue' ? 'overdue' : exitData.returned_at ? 'completed' : 'pending'
+        };
+      });
+
+      // Build behavior events
+      const behaviorData = (behaviors || []).map((b) => {
+        const behaviorData = b as any;
+        return {
+          student: behaviorData.students?.full_name_en || behaviorData.students?.full_name_ar || 'Unknown',
+          type: behaviorData.incident_type || 'Behavior',
+          points: behaviorData.type === 'positive' ? 5 : -5
+        };
+      });
+
+      const firstSession = sessions?.[0] as any;
+      const review: ClassReview = {
+        className: firstSession?.subject || 'Class Review',
+        section: firstSession?.grade && firstSession?.section ? `Grade ${firstSession.grade}-${firstSession.section}` : 'Today',
+        date: new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+        attendance: { rate, present, absent, late, total },
+        periods,
+        exits: exitsData,
+        behaviorEvents: behaviorData,
+        trustVerifications: []
+      };
+
+      setClassReview(review);
+    } catch (error) {
+      console.error('Error loading class review:', error);
+      setError('Failed to load class review');
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-200 border-t-blue-600 mb-4" />
+            <p className="text-lg font-semibold text-zinc-900">Loading class review...</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (error || !classReview) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <p className="text-lg font-semibold text-red-900">{error || 'Class review not available'}</p>
+            <Link href="/history" className="text-blue-600 hover:underline mt-4 inline-block">
+              Back to History
+            </Link>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>

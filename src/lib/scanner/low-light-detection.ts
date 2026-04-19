@@ -5,6 +5,8 @@
  * Uses ImageCapture API to analyze frame luminance
  */
 
+import { logger } from '@/lib/utils/logger';
+
 /**
  * Check if torch is supported
  */
@@ -26,7 +28,7 @@ export async function setTorch(
     });
     return true;
   } catch (error) {
-    console.warn('Failed to set torch:', error);
+    logger.warn('Failed to set torch:', error);
     return false;
   }
 }
@@ -45,7 +47,7 @@ export async function detectLowLight(
   try {
     // Check if ImageCapture is supported
     if (!('ImageCapture' in window)) {
-      console.warn('ImageCapture API not supported');
+      logger.warn('ImageCapture API not supported');
       return false;
     }
 
@@ -78,7 +80,7 @@ export async function detectLowLight(
     
     return luminance < threshold;
   } catch (error) {
-    console.warn('Low light detection failed:', error);
+    logger.warn('Low light detection failed:', error);
     return false;
   }
 }

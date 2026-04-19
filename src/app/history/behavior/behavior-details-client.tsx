@@ -1,68 +1,210 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, AlertCircle, Clock, TrendingUp, FileText } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { createClient } from "@/lib/supabase/client";
+
+interface BehaviorEvent {
+  id: string;
+  student: {
+    name: string;
+    id: string;
+    grade: string;
+  };
+  violation: string;
+  recordedBy: string;
+  class: string;
+  location: string;
+  period: string;
+  time: string;
+  date: string;
+  context: string;
+  level: string;
+  escalated: boolean;
+  escalatedTo?: string;
+  escalatedAt?: string;
+  adminResponse?: {
+    decision: string;
+    effectiveDates: string;
+    assignedBy: string;
+    office: string;
+    notes: string;
+  };
+  progression: { time: string; event: string; actor: string }[];
+  studentHistory: {
+    last30Days: number;
+    commonTag: string;
+    trendInsight: string;
+  };
+  recentIncidents: { date: string; type: string; outcome: string }[];
+}
 
 export function BehaviorDetailsClient() {
   const searchParams = useSearchParams();
   const flagId = searchParams.get("flagId");
+  const [behaviorEvent, setBehaviorEvent] = useState<BehaviorEvent | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const supabase = createClient();
 
-  // Mock data (TODO: replace with real behavior incident fetch)
-  const behaviorEvent = {
-    id: flagId,
-    student: {
-      name: "Julian Vance",
-      id: "WAV-60121",
-      grade: "11th Grade",
-    },
-    violation:
-      "Inappropriate use of workshop equipment after warnings. Studio safety protocol breach.",
-    recordedBy: "Dr. Helena Marcus",
-    class: "Advanced Chemistry",
-    location: "West Wing Lab 04 - Science Building",
-    period: "Period 3",
-    time: "10:15 AM - 11:45 AM",
-    date: "Oct 24, 2023 • 10:47 AM",
-    context:
-      "Student became increasingly agitated during the titration exercise. When asked to restart a failed experiment, Julian threw the beaker into the sink, causing a loud crash. Verbal redirection was ignored.",
-    level: "teacher",
-    escalated: true,
-    escalatedTo: "Administration",
-    escalatedAt: "10:15 AM",
-    adminResponse: {
-      decision: "48-Hour In-School Suspension",
-      effectiveDates: "Effective: Oct 24 - Oct 26",
-      assignedBy: "Principal B. Sterling",
-      office: "Office of Disciplinary Affairs",
-      notes:
-        "Parents have been notified and met with us. Identified: Julian will attend anger management sessions with Mrs. Delacroix. Conflict resolution strategies. Counselor under supervision. Co-created follow-up scheduled for Monday to address emotion regulation strategies.",
-    },
-    progression: [
-      { time: "10:15 AM", event: "Incident Recorded", actor: "Recorded by Dr. Marcus" },
-      { time: "10:16 AM", event: "Admin Escalated", actor: "Flagged by Dr. Marcus" },
-      { time: "10:47 AM", event: "Admin Arrival", actor: "Greeted by Admin (escort present)" },
-      { time: "11:30 AM", event: "Resolution", actor: "Disciplinary Principal" },
-    ],
-    studentHistory: {
-      last30Days: 3,
-      commonTag: "Disruption",
-      trendInsight: "Increasing Intensity",
-    },
-    recentIncidents: [
-      {
-        date: "Sep 12, 2023",
-        type: "Minor: Use of cell phone during exam",
-        outcome: "Warning",
-      },
-      {
-        date: "Aug 29, 2023",
-        type: "Major: Verbal altercation in hallway",
-        outcome: "After-School Detention",
-      },
-    ],
+  useEffect(() => {
+    if (flagId) {
+      loadBehaviorDetail();
+    }
+  }, [flagId]);
+
+  const loadBehaviorDetail = async () => {
+    if (!flagId) return;
+    
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      // Fetch behavior incident with related data
+      const { data: incident, error: incidentError } = await supabase
+        .from('behavior_incidents')
+        .select(`
+          *,
+          students (
+            id,
+            student_id_number,
+            full_name_en,
+            full_name_ar,
+            grade,
+            section
+          ),
+          users!behavior_incidents_created_by_fkey (
+            id,
+            full_name_en,
+            full_name_ar
+          )
+        `)
+        .eq('id', flagId)
+        .single() as { data: any; error: any };
+
+      if (incidentError) throw incidentError;
+      if (!incident) {
+        setError('Behavior incident not found');
+        return;
+      }
+
+      // Fetch recent incidents for this student
+      const { data: recentIncidents } = await supabase
+        .from('behavior_incidents')
+        .select('*')
+        .eq('student_id', incident.student_id)
+        .neq('id', flagId)
+        .order('incident_time', { ascending: false })
+        .limit(5);
+
+      // Calculate student history stats
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      
+      const { data: recentCount } = await supabase
+        .from('behavior_incidents')
+        .select('id', { count: 'exact' })
+        .eq('student_id', incident.student_id)
+        .gte('incident_time', thirtyDaysAgo.toISOString());
+
+      const incidentData = incident as any;
+      const student = incidentData.students;
+      const teacher = incidentData.users;
+
+      // Build progression timeline
+      const progression = [
+        { time: new Date(incidentData.incident_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }), event: 'Incident Recorded', actor: `Recorded by ${teacher?.full_name_en || 'Teacher'}` }
+      ];
+
+      if (incidentData.resolved_at) {
+        progression.push({
+          time: new Date(incidentData.resolved_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+          event: 'Resolution',
+          actor: incidentData.resolution_status || 'Resolved'
+        });
+      }
+
+      const behaviorEvent: BehaviorEvent = {
+        id: incidentData.id,
+        student: {
+          name: student?.full_name_en || student?.full_name_ar || 'Unknown',
+          id: student?.student_id_number || 'N/A',
+          grade: student?.grade ? `Grade ${student.grade}` : 'Unknown Grade'
+        },
+        violation: incidentData.incident_type || 'Unknown Violation',
+        recordedBy: teacher?.full_name_en || teacher?.full_name_ar || 'Unknown Teacher',
+        class: incidentData.subject || 'Unknown Class',
+        location: incidentData.location || 'Unknown Location',
+        period: incidentData.period_number ? `Period ${incidentData.period_number}` : 'Unknown Period',
+        time: incidentData.incident_time 
+          ? `${new Date(incidentData.incident_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`
+          : 'Unknown Time',
+        date: incidentData.incident_time 
+          ? new Date(incidentData.incident_time).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+          : 'Unknown Date',
+        context: incidentData.description || incidentData.description_ar || 'No details provided',
+        level: incidentData.severity_level || 'level_1',
+        escalated: incidentData.resolution_status === 'in_progress',
+        escalatedTo: incidentData.resolution_status === 'in_progress' ? 'Administration' : undefined,
+        adminResponse: incidentData.resolution_notes ? {
+          decision: incidentData.resolution_status || 'Pending',
+          effectiveDates: incidentData.resolved_at ? `Effective: ${new Date(incidentData.resolved_at).toLocaleDateString()}` : '',
+          assignedBy: 'Administration',
+          office: 'Office of Student Affairs',
+          notes: incidentData.resolution_notes
+        } : undefined,
+        progression,
+        studentHistory: {
+          last30Days: recentCount?.length || 0,
+          commonTag: incidentData.incident_type || 'General',
+          trendInsight: (recentCount?.length || 0) > 2 ? 'Increasing Frequency' : 'Stable'
+        },
+        recentIncidents: (recentIncidents || []).map((inc: any) => ({
+          date: new Date(inc.incident_time).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
+          type: inc.incident_type || 'Unknown',
+          outcome: inc.resolution_status || 'Pending'
+        }))
+      };
+
+      setBehaviorEvent(behaviorEvent);
+    } catch (error) {
+      console.error('Error loading behavior detail:', error);
+      setError('Failed to load behavior incident details');
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-red-200 border-t-red-600 mb-4" />
+            <p className="text-lg font-semibold text-zinc-900">Loading behavior details...</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (error || !behaviorEvent) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <p className="text-lg font-semibold text-red-900">{error || 'Behavior incident not found'}</p>
+            <Link href="/history" className="text-blue-600 hover:underline mt-4 inline-block">
+              Back to History
+            </Link>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>

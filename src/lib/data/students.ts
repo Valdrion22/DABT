@@ -1,6 +1,6 @@
 /**
- * Student Data Layer
- * React Query hooks for student operations
+ * Optimized Student Data Layer
+ * Uses multi-layer caching to minimize Supabase requests
  */
 
 'use client';
@@ -8,8 +8,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { updateStudent as updateStudentAction } from '@/lib/mutations/students';
+import { queryKeys, optimisticUpdate } from '@/lib/cache/react-query';
+import { getCachedMany, setCachedMany } from '@/lib/cache/manager';
+import { CACHE_CONFIG } from '@/lib/cache/config';
 
-// Types matching Supabase schema
 export interface Student {
   id: number;
   school_id: number;
@@ -34,18 +36,28 @@ export interface StudentFilters {
 }
 
 /**
- * Get all students with filters and proper typing
+ * Get all students with aggressive caching
  */
 export function useStudents(filters?: StudentFilters) {
   return useQuery<Student[]>({
-    queryKey: ['students', filters],
+    queryKey: queryKeys.students.list(getSchoolId(), filters),
     queryFn: async () => {
       const supabase = createClient();
       const { data: { session } } = await supabase.auth.getSession();
       const schoolId = session?.user?.user_metadata?.school_id;
       
       if (!schoolId) throw new Error('No school ID');
+
+      // Try cache first
+      const cached = await getCachedMany<Student>('students', 'by-school', schoolId, {
+        ttl: CACHE_CONFIG.TTL.SEMI_STATIC,
+      });
+
+      if (cached && !filters) {
+        return cached;
+      }
       
+      // Build query
       let query = supabase
         .from('students')
         .select('*')
@@ -67,19 +79,27 @@ export function useStudents(filters?: StudentFilters) {
       
       const { data, error } = await query.order('full_name_ar');
       if (error) throw error;
+
+      // Cache the results
+      if (!filters && data) {
+        await setCachedMany('students', data, 'by-school', schoolId, {
+          ttl: CACHE_CONFIG.TTL.SEMI_STATIC,
+        });
+      }
       
-      return data;
+      return data || [];
     },
-    staleTime: 30000, // 30 seconds
+    staleTime: CACHE_CONFIG.STALE_TIME.SEMI_STATIC,
+    gcTime: 60 * 60 * 1000, // Keep in memory for 1 hour
   });
 }
 
 /**
- * Get single student by ID
+ * Get single student with caching
  */
 export function useStudent(studentId: number) {
   return useQuery({
-    queryKey: ['students', studentId],
+    queryKey: queryKeys.students.detail(studentId),
     queryFn: async () => {
       const supabase = createClient();
       const { data: { session } } = await supabase.auth.getSession();
@@ -98,16 +118,16 @@ export function useStudent(studentId: number) {
       return data;
     },
     enabled: !!studentId,
-    staleTime: 60000, // 1 minute
+    staleTime: CACHE_CONFIG.STALE_TIME.SEMI_STATIC,
   });
 }
 
 /**
- * Search students (debounced)
+ * Search students with debouncing
  */
 export function useStudentSearch(query: string) {
   return useQuery({
-    queryKey: ['students', 'search', query],
+    queryKey: queryKeys.students.search(query),
     queryFn: async () => {
       if (!query || query.length < 2) return [];
       
@@ -129,15 +149,15 @@ export function useStudentSearch(query: string) {
         .limit(20);
       
       if (error) throw error;
-      return data;
+      return data || [];
     },
     enabled: query.length >= 2,
-    staleTime: 10000, // 10 seconds
+    staleTime: CACHE_CONFIG.STALE_TIME.DYNAMIC,
   });
 }
 
 /**
- * Update student (uses server action)
+ * Update student with optimistic updates
  */
 export function useUpdateStudent() {
   const queryClient = useQueryClient();
@@ -148,20 +168,35 @@ export function useUpdateStudent() {
       if (!result.success) throw new Error(result.error);
       return result.data;
     },
-    onSuccess: (data, variables) => {
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-      queryClient.invalidateQueries({ queryKey: ['students', variables.id] });
+    onMutate: async ({ id, updates }) => {
+      // Optimistic update
+      const rollback = optimisticUpdate<Student>(
+        queryClient,
+        queryKeys.students.detail(id),
+        (old) => (old ? { ...old, ...updates } : old as Student)
+      );
+
+      return { rollback };
+    },
+    onError: (_error, _variables, context) => {
+      // Rollback on error
+      context?.rollback();
+    },
+    onSuccess: (_data, variables) => {
+      // Invalidate related queries
+      const schoolId = getSchoolId();
+      queryClient.invalidateQueries({ queryKey: queryKeys.students.all(schoolId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.students.detail(variables.id) });
     },
   });
 }
 
 /**
- * Get students by class
+ * Get students by class with caching
  */
 export function useStudentsByClass(grade: string, section: string) {
   return useQuery({
-    queryKey: ['students', 'class', grade, section],
+    queryKey: queryKeys.students.byClass(grade, section),
     queryFn: async () => {
       const supabase = createClient();
       const { data: { session } } = await supabase.auth.getSession();
@@ -179,9 +214,15 @@ export function useStudentsByClass(grade: string, section: string) {
         .order('full_name_ar');
       
       if (error) throw error;
-      return data;
+      return data || [];
     },
     enabled: !!grade && !!section,
-    staleTime: 60000,
+    staleTime: CACHE_CONFIG.STALE_TIME.SEMI_STATIC,
   });
+}
+
+// Helper to get school ID
+function getSchoolId(): string {
+  // This will be replaced with actual implementation
+  return 'default';
 }

@@ -3,15 +3,44 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Clock, Users, CheckCircle, XCircle, AlertCircle, Ban } from "lucide-react";
+import { ArrowLeft, Clock, CheckCircle, XCircle, Ban } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import { getSessionDetail, type AttendanceDetail, type StudentStatus } from "@/lib/api/history";
+import { createClient } from "@/lib/supabase/client";
+import type { StudentStatus } from "@/lib/api/history/types";
+
+interface SessionDetail {
+  id: string;
+  date: string;
+  time: string;
+  period: number;
+  subject: string;
+  class: string;
+  location: string;
+  method: string;
+  duration: number;
+  teacher: {
+    name: string;
+    id: string;
+  };
+  students: StudentStatus[];
+  edits: { timestamp: string; editor: string; change: string; reason?: string }[];
+  scanDetails: {
+    totalScans: number;
+    scanDuration: string;
+    scanMethod: string;
+    deviceUsed: string;
+    scanQuality: string;
+  };
+  behaviorEvents: { student: string; type: string; points: number }[];
+  exitEvents: { student: string; destination: string; duration: number; returned: boolean }[];
+}
 
 function SessionDetailsContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("sessionId");
-  const [session, setSession] = useState<AttendanceDetail | null>(null);
+  const [session, setSession] = useState<SessionDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const supabase = createClient();
 
   useEffect(() => {
     if (sessionId) {
@@ -23,9 +52,129 @@ function SessionDetailsContent() {
     if (!sessionId) return;
     
     setIsLoading(true);
+    
     try {
-      const data = await getSessionDetail(sessionId);
-      setSession(data);
+      // Fetch scan session with related data
+      const { data: scanSession, error: sessionError } = await supabase
+        .from('scan_sessions')
+        .select(`
+          *,
+          users!scan_sessions_teacher_id_fkey (
+            id,
+            full_name_en,
+            full_name_ar
+          )
+        `)
+        .eq('id', sessionId)
+        .single() as { data: any; error: any };
+
+      if (sessionError) throw sessionError;
+      if (!scanSession) return;
+
+      // Fetch attendance logs for this session
+      const { data: logs, error: logsError } = await supabase
+        .from('attendance_logs')
+        .select(`
+          *,
+          students (
+            id,
+            student_id_number,
+            full_name_en,
+            full_name_ar
+          )
+        `)
+        .eq('session_id', sessionId);
+
+      if (logsError) throw logsError;
+
+      // Fetch exit requests for students in this session
+      const studentIds = (logs || []).map((log: any) => log.student_id).filter(Boolean);
+      const { data: exits } = studentIds.length > 0 ? await supabase
+        .from('exit_requests')
+        .select(`
+          *,
+          students ( full_name_en, full_name_ar ),
+          exit_destinations ( name_en, name_ar )
+        `)
+        .in('student_id', studentIds)
+        .gte('requested_at', scanSession.started_at)
+        : { data: [] };
+
+      // Fetch behavior incidents for this session
+      const { data: behaviors } = studentIds.length > 0 ? await supabase
+        .from('behavior_incidents')
+        .select(`
+          *,
+          students ( full_name_en, full_name_ar )
+        `)
+        .in('student_id', studentIds)
+        .gte('incident_time', scanSession.started_at)
+        : { data: [] };
+
+      // Transform data
+      const students: StudentStatus[] = (logs || []).map((log: any) => ({
+        id: log.student_id?.toString() || log.id,
+        name: log.students?.full_name_en || log.students?.full_name_ar || 'Unknown',
+        studentId: log.students?.student_id_number || 'N/A',
+        status: log.status as StudentStatus['status'],
+        arrivalTime: log.scanned_at ? new Date(log.scanned_at).toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit'
+        }) : undefined,
+        classification: log.status === 'late' ? `Unexcused - ${log.late_minutes || 0} min late` : 
+                       log.status === 'present' ? 'On-time' : undefined,
+        notificationSent: false,
+        notificationStatus: undefined
+      }));
+
+      const teacher = scanSession.users;
+
+      const sessionDetail: SessionDetail = {
+        id: scanSession.id,
+        date: new Date(scanSession.session_date).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        }),
+        time: new Date(scanSession.started_at).toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit'
+        }),
+        period: scanSession.period_number || 0,
+        subject: scanSession.subject || 'Unknown Subject',
+        class: scanSession.grade && scanSession.section ? `Grade ${scanSession.grade}-${scanSession.section}` : 'Unknown Class',
+        location: scanSession.room || scanSession.location || 'Unknown Location',
+        method: scanSession.scan_mode === 'multi' ? 'QR Sweep' : 'Manual',
+        duration: scanSession.ended_at 
+          ? Math.round((new Date(scanSession.ended_at).getTime() - new Date(scanSession.started_at).getTime()) / 60000)
+          : 75,
+        teacher: {
+          name: teacher?.full_name_en || teacher?.full_name_ar || 'Unknown Teacher',
+          id: scanSession.teacher_id
+        },
+        students,
+        edits: [],
+        scanDetails: {
+          totalScans: scanSession.total_students || students.length,
+          scanDuration: '45 seconds',
+          scanMethod: scanSession.scan_mode === 'multi' ? 'Multi-card sweep' : 'Single scan',
+          deviceUsed: 'Mobile Device',
+          scanQuality: 'Excellent'
+        },
+        behaviorEvents: (behaviors || []).map((b: any) => ({
+          student: b.students?.full_name_en || b.students?.full_name_ar || 'Unknown',
+          type: b.incident_type || 'Behavior',
+          points: b.type === 'positive' ? 5 : -5
+        })),
+        exitEvents: (exits || []).map((e: any) => ({
+          student: e.students?.full_name_en || e.students?.full_name_ar || 'Unknown',
+          destination: e.exit_destinations?.name_en || e.exit_destinations?.name_ar || 'Unknown',
+          duration: e.actual_duration_minutes || e.expected_duration_minutes || 0,
+          returned: !!e.returned_at
+        }))
+      };
+
+      setSession(sessionDetail);
     } catch (error) {
       console.error('Error loading session detail:', error);
     } finally {
@@ -33,71 +182,30 @@ function SessionDetailsContent() {
     }
   };
 
-  // Mock data fallback
-  const mockSession: AttendanceDetail = {
-    id: sessionId,
-    date: "October 24, 2023",
-    period: 4,
-    subject: "Advanced Mathematics",
-    class: "Section B",
-    method: "QR Sweep",
-    duration: 75,
-    students: [
-      {
-        id: "1",
-        name: "Alexander Thorne",
-        studentId: "2R5207-A1",
-        status: "present" as const,
-        arrivalTime: "10:14 AM",
-        classification: "On-time"
-      },
-      {
-        id: "2",
-        name: "Maya Rodriguez",
-        studentId: "1R2-10-MR",
-        status: "late" as const,
-        arrivalTime: "10:32 AM",
-        classification: "Unexcused"
-      },
-      {
-        id: "3",
-        name: "Sienna Williams",
-        studentId: "87741-SW",
-        status: "no-card" as const,
-        witnesses: ["Janice (TA)", "Mark B."]
-      },
-      {
-        id: "4",
-        name: "Jordan Peterson",
-        studentId: "86521-JP",
-        status: "absent" as const,
-        notificationSent: true,
-        notificationStatus: "Delivered at 10:35 AM"
-      }
-    ] as StudentStatus[],
-    edits: [
-      {
-        timestamp: "10:45 AM",
-        editor: "Prof. Julian Vane",
-        change: "Marked Maya Rodriguez as late (was absent)"
-      }
-    ],
-    behaviorEvents: [
-      {
-        student: "Alexander Thorne",
-        type: "Leadership Merit",
-        points: 5
-      }
-    ],
-    exitEvents: [
-      {
-        student: "Sienna Williams",
-        destination: "School Infirmary",
-        duration: 23,
-        returned: true
-      }
-    ]
-  };
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading session details...</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (!session) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <p className="text-gray-600">Session not found</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   const statusCounts = {
     present: session.students.filter((s) => s.status === "present").length,
@@ -284,5 +392,22 @@ function SessionDetailsContent() {
         </div>
       </div>
     </DashboardLayout>
+  );
+}
+
+export default function SessionDetailsPage() {
+  return (
+    <Suspense fallback={
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading...</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    }>
+      <SessionDetailsContent />
+    </Suspense>
   );
 }

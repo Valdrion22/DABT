@@ -1,3 +1,9 @@
+/**
+ * Principal Dashboard Loading State
+ * 
+ * Premium loading with smooth staggered animations
+ */
+
 import { DashboardHeroSkeleton, StatCardsSkeleton, ChartSkeleton, LeaderboardSkeleton } from '@/components/loading/skeletons';
 
 export default function PrincipalDashboardLoading() {
@@ -10,11 +16,14 @@ export default function PrincipalDashboardLoading() {
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ChartSkeleton />
-        <div>
+        <div className="animate-slideUp" style={{ animationDelay: '100ms' }}>
+          <ChartSkeleton />
+        </div>
+        <div className="animate-slideUp" style={{ animationDelay: '200ms' }}>
           <LeaderboardSkeleton />
         </div>
       </div>
     </div>
   );
 }
+

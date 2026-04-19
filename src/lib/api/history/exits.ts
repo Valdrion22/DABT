@@ -1,7 +1,10 @@
 /**
  * Exit History Service
  * Handles exit pass history queries
+ * @server-only
  */
+
+'use server';
 
 import { createClient } from '@/lib/supabase/server';
 import type { HistoryEvent, HistoryFilters } from './types';

@@ -4,6 +4,8 @@
  * Prevents deployment with missing or invalid configuration
  */
 
+import { logger } from './logger';
+
 interface EnvConfig {
   /** Variable name */
   key: string;
@@ -45,7 +47,7 @@ const WEB_ENV_CONFIG: EnvConfig[] = [
         return !!(config.apiKey && config.projectId && config.databaseURL);
       } catch (error) {
         if (process.env.NODE_ENV === 'development') {
-          console.warn('Failed to parse NEXT_PUBLIC_FIREBASE_CONFIG:', error);
+          logger.warn('Failed to parse NEXT_PUBLIC_FIREBASE_CONFIG:', error);
         }
         return false;
       }
@@ -237,7 +239,7 @@ export function printValidationResults(
 ): void {
   const { exitOnError = false } = options;
   
-  console.log(`\n🔍 Validating ${appName} environment variables...\n`);
+  logger.info(`\n🔍 Validating ${appName} environment variables...\n`);
 
   if (result.errors.length > 0) {
     console.error('❌ ERRORS:\n');
@@ -245,14 +247,14 @@ export function printValidationResults(
   }
 
   if (result.warnings.length > 0) {
-    console.warn('\n⚠️  WARNINGS:\n');
-    result.warnings.forEach((warning) => console.warn(`  ${warning}`));
+    logger.warn('\n⚠️  WARNINGS:\n');
+    result.warnings.forEach((warning) => logger.warn(`  ${warning}`));
   }
 
   if (result.valid) {
-    console.log('\n✅ All required environment variables are valid!\n');
+    logger.info('\n✅ All required environment variables are valid!\n');
   } else {
-    console.error('\n❌ Environment validation failed. Please fix the errors above.\n');
+    logger.error('\n❌ Environment validation failed. Please fix the errors above.\n');
     console.error('💡 Tip: Copy .env.example and fill in the values.\n');
     
     if (exitOnError) {

@@ -205,9 +205,9 @@ export default function EmergencyExitPage() {
   }
 
   return (
-    <div className="h-screen bg-gradient-to-br from-red-50 via-white to-red-50/30 overflow-hidden">
+    <div className="min-h-[100dvh] bg-gradient-to-br from-red-50 via-white to-red-50/30 overflow-x-hidden">
       {/* Floating Header */}
-      <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-4xl px-6">
+      <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-4xl px-4 sm:px-6">
         <motion.div
           initial={{ y: -100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -240,7 +240,7 @@ export default function EmergencyExitPage() {
       </div>
 
       {/* Content */}
-      <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -295,7 +295,7 @@ export default function EmergencyExitPage() {
           </div>
 
           {/* Student List */}
-          <div className="space-y-2 max-h-[50vh] overflow-y-auto">
+          <div className="space-y-2 max-h-[60vh] overflow-y-auto">
             {filteredStudents.length === 0 ? (
               <div className="text-center py-12">
                 <User className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
@@ -351,7 +351,7 @@ export default function EmergencyExitPage() {
       {/* Floating Footer */}
       <AnimatePresence>
         {selectedStudents.length > 0 && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-4xl px-6">
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-4xl px-4 sm:px-6">
             <motion.div
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}

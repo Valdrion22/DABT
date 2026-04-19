@@ -3,6 +3,8 @@
  * Provides consistent error handling across the application
  */
 
+import { logger } from '@/lib/utils/logger';
+
 export class DabtError extends Error {
   constructor(
     message: string,
@@ -71,7 +73,7 @@ export class InternalError extends DabtError {
  */
 export function handleError(error: unknown): Response {
   // Log error for monitoring
-  console.error('Error:', error);
+  logger.error('Error:', error);
 
   if (error instanceof DabtError) {
     return new Response(

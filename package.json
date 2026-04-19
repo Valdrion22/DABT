@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192 --no-deprecation\" next dev -p 2035 --turbo",
     "dev:legacy": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192 --no-deprecation\" next dev -p 2035",
-    "dev:https": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192 --no-deprecation\" NEXT_TELEMETRY_DISABLED=1 node server.js",
+    "dev:https": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192 --no-deprecation --no-warnings\" NEXT_TELEMETRY_DISABLED=1 NODE_ENV=development node server.js",
     "dev:fast": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192 --no-deprecation\" NEXT_TELEMETRY_DISABLED=1 next dev -p 2035 --turbo",
     "build": "next build",
     "build:analyze": "cross-env ANALYZE=true next build",
@@ -20,6 +20,7 @@
     "clean": "rimraf .next .turbo node_modules/.cache",
     "clean:all": "rimraf .next .turbo node_modules/.cache node_modules package-lock.json",
     "clean:temp": "node scripts/clean-temp-build.js",
+    "speed-boost": "powershell -ExecutionPolicy Bypass -File scripts/speed-boost.ps1",
     "quality:check": "node scripts/check-code-quality.js",
     "quality:scan": "python scripts/python/code_bug_scanner.py",
     "health:check": "python scripts/python/code_health_checker.py",
@@ -27,6 +28,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
+    "@jest/globals": "^30.3.0",
     "@libsql/client": "^0.17.2",
     "@supabase/ssr": "^0.10.0",
     "@supabase/supabase-js": "^2.45.4",
@@ -41,6 +43,7 @@
     "dotenv": "^16.4.5",
     "framer-motion": "^12.38.0",
     "idb": "^8.0.3",
+    "lru-cache": "^11.3.5",
     "lucide-react": "^1.6.0",
     "next": "^16.2.3",
     "qrcode-terminal": "^0.12.0",

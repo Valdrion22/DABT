@@ -1,7 +1,10 @@
 /**
  * Teacher Service
  * Handles teacher-related queries for lesson swaps
+ * @server-only
  */
+
+'use server';
 
 import { createClient } from '@/lib/supabase/server';
 import type { Teacher } from './types';

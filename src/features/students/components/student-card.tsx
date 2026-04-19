@@ -1,6 +1,6 @@
 'use client';
 
-import { Award, AlertTriangle, TrendingUp, Calendar, Clock } from 'lucide-react';
+import { Award, AlertTriangle, TrendingUp, History } from 'lucide-react';
 import type { Database } from '@/lib/supabase/types';
 
 type Student = Database['public']['Tables']['students']['Row'];
@@ -20,6 +20,7 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
       text: 'text-emerald-700',
       icon: Award,
       label: 'Low Risk',
+      labelAr: 'منخفض المخاطر',
       badgeBg: 'bg-emerald-100',
       badgeText: 'text-emerald-700',
     },
@@ -29,6 +30,7 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
       text: 'text-amber-700',
       icon: TrendingUp,
       label: 'Medium Risk',
+      labelAr: 'متوسط المخاطر',
       badgeBg: 'bg-amber-100',
       badgeText: 'text-amber-700',
     },
@@ -38,6 +40,7 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
       text: 'text-rose-700',
       icon: AlertTriangle,
       label: 'High Risk',
+      labelAr: 'عالي المخاطر',
       badgeBg: 'bg-rose-100',
       badgeText: 'text-rose-700',
     },
@@ -46,9 +49,6 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
   const config = riskConfig[riskLevel];
   const Icon = config.icon;
 
-  // Calculate age
-  const age = new Date().getFullYear() - new Date(student.date_of_birth).getFullYear();
-
   // Get initials
   const initials = student.full_name_en
     ?.split(' ')
@@ -56,6 +56,12 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
     .map((n) => n[0])
     .join('')
     .toUpperCase() || 'ST';
+
+  // Gender display
+  const genderDisplay = {
+    male: { en: 'Male', ar: 'ذكر' },
+    female: { en: 'Female', ar: 'أنثى' },
+  }[student.gender] || { en: 'N/A', ar: 'غير محدد' };
 
   return (
     <button
@@ -66,7 +72,7 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
       <div className="absolute top-3 right-3">
         <div className={`${config.badgeBg} ${config.badgeText} px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1`}>
           <Icon className="w-3 h-3" />
-          {config.label}
+          <span className="hidden sm:inline">{config.label}</span>
         </div>
       </div>
 
@@ -77,29 +83,29 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
 
       {/* Student Info */}
       <div className="space-y-2">
+        {/* Names */}
         <h3 className="font-bold text-slate-900 text-lg leading-tight pr-20" dir="rtl">
           {student.full_name_ar}
         </h3>
         <p className="text-sm text-slate-600 font-medium">{student.full_name_en}</p>
 
-        {/* Quick Stats */}
-        <div className="flex items-center gap-3 pt-2">
-          <div className="flex items-center gap-1.5 text-xs text-slate-600">
-            <div className="w-6 h-6 rounded-lg bg-violet-100 flex items-center justify-center">
-              <span className="text-violet-700 font-bold text-xs">{student.grade}</span>
-            </div>
-            <span className="font-semibold">Grade {student.grade}-{student.section}</span>
+        {/* Grade, Section, Gender */}
+        <div className="flex items-center gap-2 pt-2 flex-wrap">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-100">
+            <span className="text-violet-700 font-bold text-xs">Grade {student.grade}</span>
           </div>
-          <div className="flex items-center gap-1 text-xs text-slate-500">
-            <Calendar className="w-3.5 h-3.5" />
-            {age} years
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-100">
+            <span className="text-blue-700 font-bold text-xs">Section {student.section}</span>
+          </div>
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100">
+            <span className="text-slate-700 font-bold text-xs">{genderDisplay.en}</span>
           </div>
         </div>
 
         {/* Risk Score Bar */}
         <div className="pt-3">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-semibold text-slate-600">Risk Score</span>
+            <span className="text-xs font-semibold text-slate-600">Risk Level</span>
             <span className={`text-xs font-bold ${config.text}`}>
               {Math.round(student.risk_score * 100)}%
             </span>
@@ -112,13 +118,11 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
           </div>
         </div>
 
-        {/* Last Scan */}
-        {student.last_scan_at && (
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 pt-2">
-            <Clock className="w-3.5 h-3.5" />
-            Last seen: {new Date(student.last_scan_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-          </div>
-        )}
+        {/* History Link */}
+        <div className="flex items-center gap-1.5 text-xs text-violet-600 pt-2 font-semibold">
+          <History className="w-3.5 h-3.5" />
+          View History
+        </div>
       </div>
 
       {/* Hover Effect */}

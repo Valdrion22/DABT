@@ -1,62 +1,242 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin, Clock, User, AlertTriangle, CheckCircle, MessageSquare, XCircle } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { createClient } from "@/lib/supabase/client";
+
+interface ExitEvent {
+  id: string;
+  student: {
+    name: string;
+    id: string;
+    class: string;
+    photo: string | null;
+  };
+  releasingTeacher: {
+    name: string;
+    photo: string | null;
+  };
+  destination: string;
+  reason: string;
+  exitTime: string;
+  expectedReturn: string;
+  actualReturn: string | null;
+  duration: number;
+  expectedDuration: number;
+  status: string;
+  alertTriggered: boolean;
+  alertTime: string | null;
+  receivingConfirmation: string;
+  transitTime: string | null;
+  parentNotification: {
+    sent: boolean;
+    recipient: string;
+    deliveredAt: string;
+  };
+}
+
+interface TimelineItem {
+  time: string;
+  event: string;
+  type: 'normal' | 'warning' | 'alert';
+}
+
+interface Alert {
+  type: string;
+  title: string;
+  message: string;
+}
 
 export default function ExitDetailsPage() {
-  const exitId = "8829-X";
+  const searchParams = useSearchParams();
+  const exitId = searchParams.get("exitId");
+  const [exitEvent, setExitEvent] = useState<ExitEvent | null>(null);
+  const [timeline, setTimeline] = useState<TimelineItem[]>([]);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const supabase = createClient();
 
-  // Mock data
-  const exitEvent = {
-    id: exitId || "8829-X",
-    student: {
-      name: "Julian Vance",
-      id: "WAV-60121",
-      class: "Honors Physics • Section B",
-      photo: null
-    },
-    releasingTeacher: {
-      name: "Dr. Elena Rodriguez",
-      photo: null
-    },
-    destination: "School Infirmary",
-    reason: "Acute headache and sensitivity to classroom lighting. Requested 20-minute rest period.",
-    exitTime: "14:22 PM",
-    expectedReturn: "14:42 PM",
-    actualReturn: "15:04 PM",
-    duration: 42,
-    expectedDuration: 20,
-    status: "late_return",
-    alertTriggered: true,
-    alertTime: "14:45 PM",
-    receivingConfirmation: "Not Acknowledged",
-    transitTime: null,
-    parentNotification: {
-      sent: true,
-      recipient: "Sarah Vance (Mother)",
-      deliveredAt: "15:50 PM"
+  useEffect(() => {
+    if (exitId) {
+      loadExitDetail();
+    }
+  }, [exitId]);
+
+  const loadExitDetail = async () => {
+    if (!exitId) return;
+    
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      // Fetch exit request with related data
+      const { data: exitRequest, error: exitError } = await supabase
+        .from('exit_requests')
+        .select(`
+          *,
+          students (
+            id,
+            student_id_number,
+            full_name_en,
+            full_name_ar,
+            grade,
+            section
+          ),
+          users!exit_requests_requested_by_fkey (
+            id,
+            full_name_en,
+            full_name_ar
+          ),
+          exit_destinations (
+            id,
+            name_en,
+            name_ar
+          )
+        `)
+        .eq('id', exitId)
+        .single();
+
+      if (exitError) throw exitError;
+      if (!exitRequest) {
+        setError('Exit request not found');
+        return;
+      }
+
+      const exitData = exitRequest as any;
+      const student = exitData.students;
+      const teacher = exitData.users;
+      const destination = exitData.exit_destinations;
+
+      // Calculate duration
+      const exitTime = new Date(exitData.requested_at);
+      const returnTime = exitData.returned_at ? new Date(exitData.returned_at) : null;
+      const duration = returnTime 
+        ? Math.round((returnTime.getTime() - exitTime.getTime()) / 60000)
+        : 0;
+      
+      const expectedDuration = exitData.expected_duration_minutes || 20;
+      const isOverdue = !returnTime && exitData.expected_return_at && new Date() > new Date(exitData.expected_return_at);
+      const isLateReturn = returnTime && duration > expectedDuration;
+
+      // Build timeline
+      const timelineItems: TimelineItem[] = [
+        { 
+          time: exitTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }), 
+          event: 'Exit Recorded', 
+          type: 'normal' 
+        }
+      ];
+
+      if (isOverdue || isLateReturn) {
+        timelineItems.push({
+          time: new Date(exitData.expected_return_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+          event: 'Threshold Exceeded',
+          type: 'warning'
+        });
+      }
+
+      if (returnTime) {
+        timelineItems.push({
+          time: returnTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+          event: 'Actual Return',
+          type: isLateReturn ? 'alert' : 'normal'
+        });
+      }
+
+      // Build alerts
+      const alertItems: Alert[] = [];
+      if (isLateReturn) {
+        alertItems.push({
+          type: 'timing',
+          title: 'TIMING VIOLATION',
+          message: `Student returned ${Math.round(((duration - expectedDuration) / expectedDuration) * 100)}% later than the allocated timeframe.`
+        });
+      }
+      if (!isOverdue && !isLateReturn) {
+        alertItems.push({
+          type: 'route',
+          title: 'ROUTE DEVIATION',
+          message: 'No deviation detected. Student remained within expected areas.'
+        });
+      }
+
+      const event: ExitEvent = {
+        id: exitData.id,
+        student: {
+          name: student?.full_name_en || student?.full_name_ar || 'Unknown',
+          id: student?.student_id_number || 'N/A',
+          class: student?.grade && student?.section ? `Grade ${student.grade}-${student.section}` : 'Unknown Class',
+          photo: null
+        },
+        releasingTeacher: {
+          name: teacher?.full_name_en || teacher?.full_name_ar || 'Unknown Teacher',
+          photo: null
+        },
+        destination: destination?.name_en || destination?.name_ar || exitData.destination_id || 'Unknown Destination',
+        reason: exitData.notes || 'No reason provided',
+        exitTime: exitTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        expectedReturn: exitData.expected_return_at 
+          ? new Date(exitData.expected_return_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+          : 'N/A',
+        actualReturn: returnTime 
+          ? returnTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+          : null,
+        duration,
+        expectedDuration,
+        status: exitData.status || 'pending',
+        alertTriggered: isOverdue || isLateReturn,
+        alertTime: isOverdue ? new Date(exitData.expected_return_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : null,
+        receivingConfirmation: 'Not Acknowledged',
+        transitTime: null,
+        parentNotification: {
+          sent: false,
+          recipient: 'Parent/Guardian',
+          deliveredAt: ''
+        }
+      };
+
+      setExitEvent(event);
+      setTimeline(timelineItems);
+      setAlerts(alertItems);
+    } catch (error) {
+      console.error('Error loading exit detail:', error);
+      setError('Failed to load exit details');
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const timeline = [
-    { time: "14:22 PM", event: "Exit Recorded", type: "normal" },
-    { time: "14:45 PM", event: "Threshold Exceeded", type: "warning" },
-    { time: "15:04 PM", event: "Actual Return", type: "alert" }
-  ];
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-purple-200 border-t-purple-600 mb-4" />
+            <p className="text-lg font-semibold text-zinc-900">Loading exit details...</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
-  const alerts = [
-    {
-      type: "timing",
-      title: "TIMING VIOLATION",
-      message: "Student returned 110% later than the allocated timeframe for 'Medical Rest'."
-    },
-    {
-      type: "route",
-      title: "ROUTE DEVIATION",
-      message: "No deviation detected. Student remained within the Academic Wing corridor."
-    }
-  ];
+  if (error || !exitEvent) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <p className="text-lg font-semibold text-red-900">{error || 'Exit request not found'}</p>
+            <Link href="/history" className="text-blue-600 hover:underline mt-4 inline-block">
+              Back to History
+            </Link>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>

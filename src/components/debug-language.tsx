@@ -1,13 +1,16 @@
 'use client';
 
-import { useLanguage } from '@/hooks/use-language';
 import { useTranslation, useLanguage } from '@/lib/i18n-stub';
+
 /**
  * Debug component to show current language state
  * Add this temporarily to any page to debug language issues
  */
 export function DebugLanguage() {
-      return (
+  const { language: hookLang, isRTL } = useLanguage();
+  const { t, language: transLang, isReady: isLoaded } = useTranslation();
+
+  return (
     <div className="fixed bottom-4 right-4 z-[9999] p-4 bg-black/90 text-white rounded-lg shadow-2xl text-xs font-mono max-w-sm">
       <div className="font-bold mb-2 text-yellow-400">🐛 Language Debug</div>
       <div className="space-y-1">

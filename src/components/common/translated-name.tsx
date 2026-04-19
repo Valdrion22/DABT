@@ -6,7 +6,7 @@
 
 'use client';
 
-import { useDisplayName } from '@/hooks/use-name-translation';
+import { useTranslation } from '@/lib/i18n-stub';
 
 interface TranslatedNameProps {
   /**
@@ -31,16 +31,18 @@ interface TranslatedNameProps {
  */
 export function TranslatedName({ 
   arabicName, 
-  className,
-  fallback = '-'
+  className = '', 
+  fallback = 'Unknown' 
 }: TranslatedNameProps) {
-  const displayName = useDisplayName(arabicName);
-
-  return (
-    <span className={className}>
-      {displayName || fallback}
-    </span>
-  );
+  const { isArabic } = useTranslation();
+  
+  if (!arabicName) {
+    return <span className={className}>{fallback}</span>;
+  }
+  
+  // For now, just display the Arabic name since we don't have translation service
+  // TODO: Implement actual translation service
+  return <span className={className}>{arabicName}</span>;
 }
 
 /**
@@ -50,6 +52,13 @@ export function InlineTranslatedName({
   arabicName,
   fallback = '-'
 }: Omit<TranslatedNameProps, 'className'>) {
-  const displayName = useDisplayName(arabicName);
-  return <>{displayName || fallback}</>;
+  const { isArabic } = useTranslation();
+  
+  if (!arabicName) {
+    return <>{fallback}</>;
+  }
+  
+  // For now, just display the Arabic name since we don't have translation service
+  // TODO: Implement actual translation service
+  return <>{arabicName}</>;
 }

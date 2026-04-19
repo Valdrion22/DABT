@@ -13,18 +13,57 @@
  * - Check accessibility
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ScannerDock } from "@/features/scanner/components/dock/scanner-dock";
 import { useScannerDock } from "@/hooks/use-scanner-dock";
+import { createClient } from "@/lib/supabase/client";
 
 export default function ScannerDockDemo() {
-  // Mock student data
-  const TOTAL_STUDENTS = 30;
+  const supabase = createClient();
+  const [totalStudents, setTotalStudents] = useState(30);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  // Fetch real student count from Supabase
+  useEffect(() => {
+    loadStudentCount();
+  }, []);
+
+  const loadStudentCount = async () => {
+    try {
+      // Get the current user's school
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setIsLoading(false);
+        return;
+      }
+
+      const { data: userData } = await supabase
+        .from('users')
+        .select('school_id')
+        .eq('id', user.id)
+        .single() as { data: { school_id: string } | null; error: any };
+
+      if (userData?.school_id) {
+        // Count students in the school
+        const { count } = await supabase
+          .from('students')
+          .select('*', { count: 'exact', head: true })
+          .eq('school_id', userData.school_id)
+          .eq('is_active', true);
+
+        setTotalStudents(count || 30);
+      }
+    } catch (error) {
+      console.error('Error loading student count:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
   
   // Use the dock hook
   const dock = useScannerDock({
     initialMode: "single",
-    totalStudents: TOTAL_STUDENTS,
+    totalStudents,
     onBack: () => {
       console.log("Back pressed");
       alert("Back button pressed");
@@ -35,7 +74,7 @@ export default function ScannerDockDemo() {
     },
     onComplete: () => {
       console.log("Session completed");
-      alert(`Session completed! ${dock.scannedCount}/${TOTAL_STUDENTS} students scanned`);
+      alert(`Session completed! ${dock.scannedCount}/${totalStudents} students scanned`);
     },
     onOpenMenu: () => {
       console.log("Menu opened");
@@ -147,13 +186,13 @@ export default function ScannerDockDemo() {
                       -1
                     </button>
                     <button
-                      onClick={() => dock.setScannedCount(Math.min(TOTAL_STUDENTS, dock.scannedCount + 1))}
+                      onClick={() => dock.setScannedCount(Math.min(totalStudents, dock.scannedCount + 1))}
                       className="px-4 py-2 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 active:scale-95 transition-all"
                     >
                       +1
                     </button>
                     <button
-                      onClick={() => dock.setScannedCount(Math.min(TOTAL_STUDENTS, dock.scannedCount + 5))}
+                      onClick={() => dock.setScannedCount(Math.min(totalStudents, dock.scannedCount + 5))}
                       className="px-4 py-2 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 active:scale-95 transition-all"
                     >
                       +5
@@ -165,7 +204,7 @@ export default function ScannerDockDemo() {
                       Reset
                     </button>
                     <button
-                      onClick={() => dock.setScannedCount(TOTAL_STUDENTS)}
+                      onClick={() => dock.setScannedCount(totalStudents)}
                       className="px-4 py-2 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600 active:scale-95 transition-all"
                     >
                       Complete

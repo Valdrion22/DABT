@@ -11,8 +11,12 @@ export interface User {
   id: string;
   /** Full name (Arabic or English) */
   name: string;
+  /** Arabic name */
+  nameAr?: string;
   /** User role (e.g., Teacher, Principal, Student Affairs) */
   role: string;
+  /** Arabic role */
+  roleAr?: string;
   /** Email address */
   email: string;
   /** Optional avatar image URL */

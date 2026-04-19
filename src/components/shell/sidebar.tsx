@@ -79,15 +79,13 @@ export function Sidebar({
         ))}
       </div>
 
-      <div className="flex-1" />
-
       {!sidebarCollapsed && (
-        <div className="flex-shrink-0 pb-2">
+        <div className="pb-2">
           <CurrentClassWidget classData={currentClass} onTakeAttendance={onTakeAttendance} />
         </div>
       )}
 
-      <div className="border-t border-zinc-100 p-2 flex-shrink-0 bg-white">
+      <div className="border-t border-zinc-100 p-2 mt-auto bg-white">
         {!sidebarCollapsed ? (
           <UserMenu
             user={user}

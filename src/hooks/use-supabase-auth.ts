@@ -42,13 +42,13 @@ export function useSupabaseAuth(): AuthHook {
           setLoading(false);
         }
 
+        // Only redirect to login on sign out
         if (shouldRedirectToLogin(event)) {
           router.push('/login');
         }
 
-        if (shouldRedirectToDashboard(event)) {
-          router.push('/dashboard');
-        }
+        // Don't auto-redirect to dashboard here - let pages handle it
+        // This prevents conflicts with page-level redirects
       }
     );
 
