@@ -158,14 +158,17 @@ export async function POST(request: NextRequest) {
     }
 
     // Update scan session stats
+    const updateData: Record<string, any> = {
+      ended_at: new Date().toISOString(),
+      total_scans: scannedPersonIds.length,
+      unique_students: scannedPersonIds.length,
+      status: 'completed',
+    };
+    
+    // @ts-expect-error - Supabase type inference issue with never type
     await supabase
       .from('scan_sessions')
-      .update({
-        ended_at: new Date().toISOString(),
-        total_scans: scannedPersonIds.length,
-        unique_students: scannedPersonIds.length,
-        status: 'completed',
-      } as any)
+      .update(updateData)
       .eq('id', finalSessionId);
 
     return NextResponse.json({
