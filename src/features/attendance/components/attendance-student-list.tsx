@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, UserCheck, UserX, Search, QrCode } from 'lucide-react';
+import { X, Check, UserCheck, UserX, Search, QrCode, Clock, TrendingUp, Award, AlertCircle } from 'lucide-react';
 
 // Define AttendanceStudent type locally since it's not exported from scanner-client
 interface AttendanceStudent {
@@ -109,115 +109,150 @@ export function AttendanceStudentList({
             </div>
 
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800">
-              <div>
-                <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
-                  {isRTL ? 'قائمة الطلاب' : 'Student List'}
-                </h2>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                  {students.length} {isRTL ? 'طالب' : 'students'}
-                </p>
+            <div className="px-6 py-4 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
+                    {isRTL ? 'قائمة الطلاب' : 'Student List'}
+                  </h2>
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                    {students.length} {isRTL ? 'طالب' : 'students'}
+                  </p>
+                </div>
+                <motion.button
+                  whileTap={{ scale: 0.9 }}
+                  onClick={onClose}
+                  className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 flex items-center justify-center transition-colors"
+                >
+                  <X className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
+                </motion.button>
               </div>
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                onClick={onClose}
-                className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 flex items-center justify-center transition-colors"
-              >
-                <X className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
-              </motion.button>
+              
+              {/* Quick stats cards */}
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-xl p-3 border border-emerald-200 dark:border-emerald-800">
+                  <div className="flex items-center gap-2 mb-1">
+                    <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                      {isRTL ? 'حاضر' : 'Present'}
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">{presentCount}</p>
+                </div>
+                
+                <div className="bg-red-50 dark:bg-red-900/20 rounded-xl p-3 border border-red-200 dark:border-red-800">
+                  <div className="flex items-center gap-2 mb-1">
+                    <UserX className="w-4 h-4 text-red-600 dark:text-red-400" />
+                    <span className="text-xs text-red-600 dark:text-red-400 font-medium">
+                      {isRTL ? 'غائب' : 'Absent'}
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold text-red-700 dark:text-red-300">{absentCount}</p>
+                </div>
+                
+                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-3 border border-blue-200 dark:border-blue-800">
+                  <div className="flex items-center gap-2 mb-1">
+                    <TrendingUp className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">
+                      {isRTL ? 'النسبة' : 'Rate'}
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+                    {Math.round((presentCount / students.length) * 100)}%
+                  </p>
+                </div>
+              </div>
             </div>
 
-            {/* Stats */}
-            <div className="flex items-center gap-4 px-6 py-4 bg-zinc-50 dark:bg-zinc-800/50">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/50" />
-                <span className="text-sm font-bold text-zinc-900 dark:text-white">
-                  {presentCount}
-                </span>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {isRTL ? 'حاضر' : 'Present'}
-                </span>
-              </div>
 
-              <div className="w-px h-4 bg-zinc-300 dark:bg-zinc-700" />
-
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-red-500 shadow-lg shadow-red-500/50" />
-                <span className="text-sm font-bold text-zinc-900 dark:text-white">
-                  {absentCount}
-                </span>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {isRTL ? 'غائب' : 'Absent'}
-                </span>
-              </div>
-
-              <div className="w-px h-4 bg-zinc-300 dark:bg-zinc-700" />
-
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-zinc-900 dark:text-white">
-                  {Math.round((presentCount / students.length) * 100)}%
-                </span>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {isRTL ? 'نسبة' : 'Rate'}
-                </span>
-              </div>
-            </div>
 
             {/* Search */}
             <div className="px-6 py-3">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                <Search className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400`} />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={isRTL ? 'بحث...' : 'Search...'}
-                  className="w-full h-10 pl-10 pr-4 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  placeholder={isRTL ? 'ابحث عن طالب...' : 'Search student...'}
+                  className={`w-full h-11 ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all`}
+                  dir={isRTL ? 'rtl' : 'ltr'}
                 />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300`}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Filter Tabs */}
-            <div className="flex gap-2 px-6 pb-3">
-              <button
-                onClick={() => setFilterMode('all')}
-                className={`
-                  flex-1 h-9 rounded-lg text-sm font-medium transition-all
-                  ${
-                    filterMode === 'all'
-                      ? 'bg-purple-500 text-white shadow-lg shadow-purple-500/30'
-                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-                  }
-                `}
-              >
-                {isRTL ? 'الكل' : 'All'} ({students.length})
-              </button>
-              <button
-                onClick={() => setFilterMode('present')}
-                className={`
-                  flex-1 h-9 rounded-lg text-sm font-medium transition-all
-                  ${
-                    filterMode === 'present'
-                      ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30'
-                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-                  }
-                `}
-              >
-                {isRTL ? 'حاضر' : 'Present'} ({presentCount})
-              </button>
-              <button
-                onClick={() => setFilterMode('absent')}
-                className={`
-                  flex-1 h-9 rounded-lg text-sm font-medium transition-all
-                  ${
-                    filterMode === 'absent'
-                      ? 'bg-red-500 text-white shadow-lg shadow-red-500/30'
-                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-                  }
-                `}
-              >
-                {isRTL ? 'غائب' : 'Absent'} ({absentCount})
-              </button>
+            <div className="px-6 pb-3">
+              <div className="flex gap-2 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
+                <button
+                  onClick={() => setFilterMode('all')}
+                  className={`
+                    flex-1 h-10 rounded-lg text-sm font-semibold transition-all relative overflow-hidden
+                    ${
+                      filterMode === 'all'
+                        ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-md'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                    }
+                  `}
+                >
+                  <span className="relative z-10">{isRTL ? 'الكل' : 'All'}</span>
+                  <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${
+                    filterMode === 'all' 
+                      ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300' 
+                      : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400'
+                  }`}>
+                    {students.length}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setFilterMode('present')}
+                  className={`
+                    flex-1 h-10 rounded-lg text-sm font-semibold transition-all relative overflow-hidden
+                    ${
+                      filterMode === 'present'
+                        ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-md'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                    }
+                  `}
+                >
+                  <span className="relative z-10">{isRTL ? 'حاضر' : 'Present'}</span>
+                  <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${
+                    filterMode === 'present' 
+                      ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300' 
+                      : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400'
+                  }`}>
+                    {presentCount}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setFilterMode('absent')}
+                  className={`
+                    flex-1 h-10 rounded-lg text-sm font-semibold transition-all relative overflow-hidden
+                    ${
+                      filterMode === 'absent'
+                        ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-md'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                    }
+                  `}
+                >
+                  <span className="relative z-10">{isRTL ? 'غائب' : 'Absent'}</span>
+                  <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${
+                    filterMode === 'absent' 
+                      ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300' 
+                      : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400'
+                  }`}>
+                    {absentCount}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {/* Student List */}
@@ -244,53 +279,81 @@ export function AttendanceStudentList({
                           onClick={() => handleStudentClick(student.id)}
                           disabled={!isAbsent}
                           className={`
-                            w-full p-4 rounded-xl text-left transition-all
+                            w-full p-4 rounded-xl text-left transition-all relative overflow-hidden
                             ${
                               student.isPresent
-                                ? 'bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800'
-                                : 'bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                                ? 'bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-900/20 dark:to-emerald-900/10 border-2 border-emerald-200 dark:border-emerald-800'
+                                : 'bg-white dark:bg-zinc-800 border-2 border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-700 hover:shadow-md'
                             }
-                            ${isExpanded ? 'shadow-lg' : ''}
+                            ${isExpanded ? 'shadow-xl ring-2 ring-purple-500 ring-offset-2' : ''}
                           `}
                         >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
+                          {/* Gradient overlay for present students */}
+                          {student.isPresent && (
+                            <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/5 to-transparent pointer-events-none" />
+                          )}
+                          
+                          <div className="flex items-center justify-between relative z-10">
+                            <div className="flex items-center gap-3 flex-1">
                               {/* Status Icon */}
                               <div
                                 className={`
-                                w-10 h-10 rounded-full flex items-center justify-center
+                                w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 transition-all
                                 ${
                                   student.isPresent
-                                    ? 'bg-emerald-500 text-white'
-                                    : 'bg-zinc-300 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400'
+                                    ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30'
+                                    : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'
                                 }
                               `}
                               >
                                 {student.isPresent ? (
-                                  <UserCheck className="w-5 h-5" />
+                                  <UserCheck className="w-6 h-6" />
                                 ) : (
-                                  <UserX className="w-5 h-5" />
+                                  <UserX className="w-6 h-6" />
                                 )}
                               </div>
 
                               {/* Student Info */}
-                              <div>
-                                <p className="font-semibold text-zinc-900 dark:text-white">
+                              <div className="flex-1 min-w-0">
+                                <p className="font-bold text-zinc-900 dark:text-white truncate">
                                   {student[isRTL ? 'nameAr' : 'nameEn']}
                                 </p>
-                                <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                                  {student.studentId}
-                                </p>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                                    {student.studentId}
+                                  </span>
+                                  {student.isPresent && (
+                                    <>
+                                      <span className="text-zinc-300 dark:text-zinc-600">•</span>
+                                      <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                                        <Clock className="w-3 h-3" />
+                                        <span className="text-xs font-medium">
+                                          {student.scannedAt && new Date(student.scannedAt).toLocaleTimeString(
+                                            isRTL ? 'ar' : 'en',
+                                            { hour: '2-digit', minute: '2-digit' }
+                                          )}
+                                        </span>
+                                      </div>
+                                    </>
+                                  )}
+                                </div>
                               </div>
                             </div>
 
-                            {/* Time badge for present students */}
-                            {student.isPresent && student.scannedAt && (
-                              <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                                {new Date(student.scannedAt).toLocaleTimeString(
-                                  isRTL ? 'ar' : 'en',
-                                  { hour: '2-digit', minute: '2-digit' }
-                                )}
+                            {/* Status badge */}
+                            {student.isPresent ? (
+                              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                  {isRTL ? 'حاضر' : 'Present'}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                                <AlertCircle className="w-3 h-3 text-red-600 dark:text-red-400" />
+                                <span className="text-xs font-semibold text-red-700 dark:text-red-300">
+                                  {isRTL ? 'غائب' : 'Absent'}
+                                </span>
                               </div>
                             )}
                           </div>
@@ -306,17 +369,27 @@ export function AttendanceStudentList({
                               transition={{ duration: 0.2 }}
                               className="overflow-hidden"
                             >
-                              <div className="pt-2">
+                              <div className="pt-3 space-y-2">
                                 <motion.button
                                   whileTap={{ scale: 0.98 }}
                                   onClick={() => handleMarkPresentClick(student.id)}
-                                  className="w-full h-12 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/30 transition-all"
+                                  className="w-full h-14 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/40 transition-all relative overflow-hidden group"
                                 >
-                                  <QrCode className="w-5 h-5" />
-                                  <span>
+                                  {/* Shimmer effect */}
+                                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
+                                  
+                                  <QrCode className="w-6 h-6 relative z-10" />
+                                  <span className="relative z-10">
                                     {isRTL ? 'مسح QR لتعليم حاضر' : 'Scan QR to Mark Present'}
                                   </span>
                                 </motion.button>
+                                
+                                {/* Info text */}
+                                <p className="text-xs text-center text-zinc-500 dark:text-zinc-400 px-4">
+                                  {isRTL 
+                                    ? 'سيتم فتح الماسح الضوئي لتأكيد حضور الطالب'
+                                    : 'Scanner will open to confirm student presence'}
+                                </p>
                               </div>
                             </motion.div>
                           )}
