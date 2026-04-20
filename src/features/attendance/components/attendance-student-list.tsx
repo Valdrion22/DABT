@@ -3,7 +3,19 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Check, UserCheck, UserX, Search, QrCode } from 'lucide-react';
-import type { AttendanceStudent } from '@/app/dashboard/attendance/scanner/scanner-client';
+
+// Define AttendanceStudent type locally since it's not exported from scanner-client
+interface AttendanceStudent {
+  id: string;
+  personId: number;
+  nameEn: string;
+  nameAr: string;
+  studentId: string;
+  grade: string;
+  section: string;
+  isPresent: boolean;
+  scannedAt?: string;
+}
 
 interface AttendanceStudentListProps {
   students: AttendanceStudent[];

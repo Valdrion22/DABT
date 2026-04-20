@@ -40,7 +40,6 @@ import { useStudentRoster, type Student } from '@/features/scanner/hooks/useStud
 import { getModeConfig, type ScanMode, type ScanType } from '@/features/scanner/lib/mode-config';
 import { saveSession, clearSession } from '@/features/scanner/lib/session-storage';
 import { announce } from '@/features/scanner/lib/announce';
-import { saveAttendanceAPI } from '@/lib/api/client/scanner';
 import '@/features/scanner/tokens.css';
 
 export function ScannerClient() {

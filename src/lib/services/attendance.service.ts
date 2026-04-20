@@ -62,16 +62,24 @@ export async function getStudentsForClass(
 ): Promise<{ students: Student[]; total: number }> {
   const supabase = await createClient();
 
-  // Get current user's school
-  const { data: { session: authSession } } = await supabase.auth.getSession();
-  if (!authSession) {
+  // Get current user (secure method)
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) {
     throw new Error('Unauthorized');
   }
 
-  const schoolId = authSession.user.user_metadata?.school_id;
-  if (!schoolId) {
-    throw new Error('No school ID found');
+  // Get school_id from users table
+  const { data: userData, error: userDataError } = await supabase
+    .from('users')
+    .select('school_id')
+    .eq('id', user.id)
+    .single();
+
+  if (userDataError || !userData || !(userData as any).school_id) {
+    throw new Error('No school ID found for user');
   }
+
+  const schoolId = (userData as any).school_id;
 
   // Get students for this class
   const { data: students, error: studentsError } = await supabase
@@ -84,7 +92,6 @@ export async function getStudentsForClass(
     .order('full_name_ar');
 
   if (studentsError) {
-    console.error('Error fetching students:', studentsError);
     throw new Error('Failed to fetch students');
   }
 
@@ -98,18 +105,18 @@ export async function getStudentsForClass(
       .eq('school_id', schoolId);
 
     if (scanEvents) {
-      attendanceMap = scanEvents.reduce((acc, record) => {
+      attendanceMap = scanEvents.reduce((acc: Record<number, { scannedAt: string; isPresent: boolean }>, record: any) => {
         acc[record.person_id] = {
           scannedAt: record.timestamp,
           isPresent: true,
         };
         return acc;
-      }, {} as Record<number, { scannedAt: string; isPresent: boolean }>);
+      }, {});
     }
   }
 
   // Map students to scanner format
-  const mappedStudents: Student[] = (students || []).map((student) => ({
+  const mappedStudents: Student[] = (students || []).map((student: any) => ({
     id: String(student.person_id), // Use person_id for scanning
     studentDbId: student.id, // Keep database ID for reference
     nameEn: student.full_name_en || student.full_name_ar,
@@ -141,18 +148,26 @@ export async function createScanSession(
 ): Promise<string> {
   const supabase = await createClient();
 
-  // Get current user
-  const { data: { session: authSession } } = await supabase.auth.getSession();
-  if (!authSession) {
+  // Get current user (secure method)
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) {
     throw new Error('Unauthorized');
   }
 
-  const schoolId = authSession.user.user_metadata?.school_id;
-  const userId = authSession.user.id;
+  const userId = user.id;
 
-  if (!schoolId) {
-    throw new Error('No school ID found');
+  // Get school_id from users table
+  const { data: userData, error: userDataError } = await supabase
+    .from('users')
+    .select('school_id')
+    .eq('id', userId)
+    .single();
+
+  if (userDataError || !userData || !(userData as any).school_id) {
+    throw new Error('No school ID found for user');
   }
+
+  const schoolId = (userData as any).school_id;
 
   // Get teacher info
   const { data: teacher } = await supabase
@@ -161,7 +176,7 @@ export async function createScanSession(
     .eq('id', userId)
     .single();
 
-  if (!teacher) {
+  if (!teacher || !(teacher as any).person_id) {
     throw new Error('Teacher not found');
   }
 
@@ -170,7 +185,7 @@ export async function createScanSession(
     .from('scan_sessions')
     .insert({
       school_id: schoolId,
-      teacher_id: teacher.person_id,
+      teacher_id: (teacher as any).person_id,
       mode,
       grade: classData?.grade,
       section: classData?.section,
@@ -179,16 +194,15 @@ export async function createScanSession(
       started_at: new Date().toISOString(),
       location: classData ? `Grade ${classData.grade}-${classData.section}` : mode,
       status: 'active',
-    })
+    } as any)
     .select('id')
     .single();
 
-  if (sessionError || !newSession) {
-    console.error('Error creating session:', sessionError);
+  if (sessionError || !newSession || !(newSession as any).id) {
     throw new Error('Failed to create session');
   }
 
-  return newSession.id;
+  return (newSession as any).id;
 }
 
 /**
@@ -200,16 +214,24 @@ export async function saveScanEvents(
 ): Promise<{ saved: number }> {
   const supabase = await createClient();
 
-  // Get current user's school
-  const { data: { session: authSession } } = await supabase.auth.getSession();
-  if (!authSession) {
+  // Get current user (secure method)
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) {
     throw new Error('Unauthorized');
   }
 
-  const schoolId = authSession.user.user_metadata?.school_id;
-  if (!schoolId) {
-    throw new Error('No school ID found');
+  // Get school_id from users table
+  const { data: userData, error: userDataError } = await supabase
+    .from('users')
+    .select('school_id')
+    .eq('id', user.id)
+    .single();
+
+  if (userDataError || !userData || !(userData as any).school_id) {
+    throw new Error('No school ID found for user');
   }
+
+  const schoolId = (userData as any).school_id;
 
   // Get session info for location
   const { data: session } = await supabase
@@ -218,7 +240,7 @@ export async function saveScanEvents(
     .eq('id', sessionId)
     .single();
 
-  const location = session?.location || 'Scanner';
+  const location = session && (session as any).location ? (session as any).location : 'Scanner';
 
   // Create scan events for each scanned student
   const scanEvents = scannedPersonIds.map((personId) => ({
@@ -233,11 +255,10 @@ export async function saveScanEvents(
 
   const { data: savedEvents, error: saveError } = await supabase
     .from('scan_events')
-    .insert(scanEvents)
+    .insert(scanEvents as any)
     .select();
 
   if (saveError) {
-    console.error('Error saving scan events:', saveError);
     throw new Error('Failed to save scan events');
   }
 
@@ -261,11 +282,10 @@ export async function completeScanSession(
       total_scans: totalScans,
       unique_students: uniqueStudents,
       status: 'completed',
-    })
+    } as any)
     .eq('id', sessionId);
 
   if (error) {
-    console.error('Error completing session:', error);
     throw new Error('Failed to complete session');
   }
 }
@@ -286,8 +306,8 @@ export async function getAttendanceStats(sessionId: string): Promise<AttendanceS
     throw new Error('Session not found');
   }
 
-  const totalStudents = session.total_students || 0;
-  const presentCount = session.unique_students || 0;
+  const totalStudents = ((session as any).total_students as number) || 0;
+  const presentCount = ((session as any).unique_students as number) || 0;
   const absentCount = totalStudents - presentCount;
   const attendanceRate = totalStudents > 0 ? (presentCount / totalStudents) * 100 : 0;
 
@@ -306,16 +326,24 @@ export async function getAttendanceStats(sessionId: string): Promise<AttendanceS
 export async function getTodaysSessions(): Promise<ScanSession[]> {
   const supabase = await createClient();
 
-  // Get current user's school
-  const { data: { session: authSession } } = await supabase.auth.getSession();
-  if (!authSession) {
+  // Get current user (secure method)
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) {
     throw new Error('Unauthorized');
   }
 
-  const schoolId = authSession.user.user_metadata?.school_id;
-  if (!schoolId) {
-    throw new Error('No school ID found');
+  // Get school_id from users table
+  const { data: userData, error: userDataError } = await supabase
+    .from('users')
+    .select('school_id')
+    .eq('id', user.id)
+    .single();
+
+  if (userDataError || !userData || !(userData as any).school_id) {
+    throw new Error('No school ID found for user');
   }
+
+  const schoolId = (userData as any).school_id;
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -328,11 +356,10 @@ export async function getTodaysSessions(): Promise<ScanSession[]> {
     .order('started_at', { ascending: false });
 
   if (error) {
-    console.error('Error fetching sessions:', error);
     throw new Error('Failed to fetch sessions');
   }
 
-  return (sessions || []).map((s) => ({
+  return (sessions || []).map((s: any) => ({
     id: s.id,
     schoolId: s.school_id,
     teacherId: s.teacher_id,
@@ -356,18 +383,26 @@ export async function getTodaysSessions(): Promise<ScanSession[]> {
 export async function getTodaysSchedule(): Promise<any[]> {
   const supabase = await createClient();
 
-  // Get current user
-  const { data: { session: authSession } } = await supabase.auth.getSession();
-  if (!authSession) {
+  // Get current user (secure method)
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) {
     throw new Error('Unauthorized');
   }
 
-  const schoolId = authSession.user.user_metadata?.school_id;
-  const userId = authSession.user.id;
+  const userId = user.id;
 
-  if (!schoolId) {
-    throw new Error('No school ID found');
+  // Get school_id from users table
+  const { data: userData, error: userDataError } = await supabase
+    .from('users')
+    .select('school_id')
+    .eq('id', userId)
+    .single();
+
+  if (userDataError || !userData || !(userData as any).school_id) {
+    throw new Error('No school ID found for user');
   }
+
+  const schoolId = (userData as any).school_id;
 
   // Get teacher info
   const { data: teacher } = await supabase
@@ -376,7 +411,7 @@ export async function getTodaysSchedule(): Promise<any[]> {
     .eq('id', userId)
     .single();
 
-  if (!teacher) {
+  if (!teacher || !(teacher as any).person_id) {
     throw new Error('Teacher not found');
   }
 
@@ -391,13 +426,12 @@ export async function getTodaysSchedule(): Promise<any[]> {
     .from('schedule_templates')
     .select('*')
     .eq('school_id', schoolId)
-    .eq('teacher_id', teacher.person_id)
+    .eq('teacher_id', (teacher as any).person_id)
     .eq('day_of_week', dayName)
     .eq('is_active', true)
     .order('period_number');
 
   if (error) {
-    console.error('Error fetching schedule:', error);
     return [];
   }
 

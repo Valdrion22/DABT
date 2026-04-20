@@ -1,8 +1,8 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useState } from 'react';
 
 interface Step2BehaviorCategoryProps {
   behaviorType: 'positive' | 'negative';
@@ -16,9 +16,19 @@ interface BehaviorOption {
   name_ar: string;
   name_en: string;
   icon: string;
+  description?: string;
 }
 
-const POSITIVE_CATEGORIES = [
+interface BehaviorCategory {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  icon: string;
+  color: string;
+  behaviors: BehaviorOption[];
+}
+
+const POSITIVE_CATEGORIES: BehaviorCategory[] = [
   {
     id: 'academic',
     name_ar: 'التميز الأكاديمي',
@@ -27,22 +37,22 @@ const POSITIVE_CATEGORIES = [
     color: 'from-blue-500 to-blue-600',
     behaviors: [
       { id: 'excellent_homework', name_ar: 'واجب منزلي ممتاز', name_en: 'Excellent Homework', icon: '✍️' },
-      { id: 'class_participation', name_ar: 'مشاركة فعالة في الصف', name_en: 'Active Class Participation', icon: '🙋' },
-      { id: 'helping_others', name_ar: 'مساعدة الزملاء', name_en: 'Helping Classmates', icon: '🤝' },
+      { id: 'class_participation', name_ar: 'مشاركة فعالة', name_en: 'Active Participation', icon: '🙋' },
+      { id: 'test_improvement', name_ar: 'تحسن في الاختبارات', name_en: 'Test Improvement', icon: '📈' },
       { id: 'creative_thinking', name_ar: 'تفكير إبداعي', name_en: 'Creative Thinking', icon: '💡' },
     ]
   },
   {
     id: 'character',
-    name_ar: 'الأخلاق والسلوك',
+    name_ar: 'الشخصية والسلوك',
     name_en: 'Character & Conduct',
     icon: '⭐',
-    color: 'from-amber-500 to-amber-600',
+    color: 'from-emerald-500 to-emerald-600',
     behaviors: [
-      { id: 'respect', name_ar: 'احترام الآخرين', name_en: 'Respect for Others', icon: '🙏' },
-      { id: 'honesty', name_ar: 'الصدق والأمانة', name_en: 'Honesty & Integrity', icon: '💎' },
-      { id: 'leadership', name_ar: 'القيادة والمبادرة', name_en: 'Leadership & Initiative', icon: '👑' },
-      { id: 'responsibility', name_ar: 'المسؤولية', name_en: 'Responsibility', icon: '🎯' },
+      { id: 'helping_others', name_ar: 'مساعدة الآخرين', name_en: 'Helping Others', icon: '🤝' },
+      { id: 'respect', name_ar: 'احترام الآخرين', name_en: 'Showing Respect', icon: '🙏' },
+      { id: 'honesty', name_ar: 'الصدق والأمانة', name_en: 'Honesty', icon: '💎' },
+      { id: 'leadership', name_ar: 'القيادة', name_en: 'Leadership', icon: '👑' },
     ]
   },
   {
@@ -53,25 +63,25 @@ const POSITIVE_CATEGORIES = [
     color: 'from-purple-500 to-purple-600',
     behaviors: [
       { id: 'teamwork', name_ar: 'العمل الجماعي', name_en: 'Teamwork', icon: '👥' },
-      { id: 'kindness', name_ar: 'اللطف والتعاطف', name_en: 'Kindness & Empathy', icon: '💝' },
       { id: 'conflict_resolution', name_ar: 'حل النزاعات', name_en: 'Conflict Resolution', icon: '🕊️' },
+      { id: 'communication', name_ar: 'التواصل الفعال', name_en: 'Effective Communication', icon: '💬' },
+      { id: 'empathy', name_ar: 'التعاطف', name_en: 'Empathy', icon: '❤️' },
     ]
   },
 ];
 
-const NEGATIVE_CATEGORIES = [
+const NEGATIVE_CATEGORIES: BehaviorCategory[] = [
   {
     id: 'classroom',
-    name_ar: 'سلوكيات الصف',
+    name_ar: 'سلوك الفصل',
     name_en: 'Classroom Behavior',
-    icon: '🏫',
+    icon: '🚫',
     color: 'from-orange-500 to-orange-600',
     behaviors: [
-      { id: 'disruption', name_ar: 'إزعاج الصف', name_en: 'Class Disruption', icon: '📢' },
-      { id: 'not_listening', name_ar: 'عدم الاستماع', name_en: 'Not Listening', icon: '🙉' },
-      { id: 'talking', name_ar: 'الحديث بدون إذن', name_en: 'Talking Without Permission', icon: '🗣️' },
-      { id: 'sleeping', name_ar: 'النوم في الصف', name_en: 'Sleeping in Class', icon: '😴' },
-      { id: 'phone_use', name_ar: 'استخدام الهاتف', name_en: 'Phone Usage', icon: '📱' },
+      { id: 'disruption', name_ar: 'إزعاج الفصل', name_en: 'Class Disruption', icon: '📢' },
+      { id: 'talking', name_ar: 'التحدث بدون إذن', name_en: 'Talking Without Permission', icon: '🗣️' },
+      { id: 'sleeping', name_ar: 'النوم في الفصل', name_en: 'Sleeping in Class', icon: '😴' },
+      { id: 'phone_use', name_ar: 'استخدام الهاتف', name_en: 'Phone Use', icon: '📱' },
     ]
   },
   {
@@ -81,10 +91,10 @@ const NEGATIVE_CATEGORIES = [
     icon: '📝',
     color: 'from-red-500 to-red-600',
     behaviors: [
-      { id: 'no_homework', name_ar: 'عدم إحضار الواجب', name_en: 'Missing Homework', icon: '📋' },
-      { id: 'cheating', name_ar: 'الغش', name_en: 'Cheating', icon: '🚫' },
-      { id: 'no_materials', name_ar: 'عدم إحضار الأدوات', name_en: 'Missing Materials', icon: '📚' },
+      { id: 'no_homework', name_ar: 'عدم إحضار الواجب', name_en: 'No Homework', icon: '📋' },
+      { id: 'cheating', name_ar: 'الغش', name_en: 'Cheating', icon: '👀' },
       { id: 'late_submission', name_ar: 'تأخر في التسليم', name_en: 'Late Submission', icon: '⏰' },
+      { id: 'no_materials', name_ar: 'عدم إحضار الأدوات', name_en: 'No Materials', icon: '🎒' },
     ]
   },
   {
@@ -92,13 +102,12 @@ const NEGATIVE_CATEGORIES = [
     name_ar: 'السلوك العام',
     name_en: 'General Conduct',
     icon: '⚠️',
-    color: 'from-rose-500 to-rose-600',
+    color: 'from-amber-500 to-amber-600',
     behaviors: [
-      { id: 'disrespect', name_ar: 'عدم الاحترام', name_en: 'Disrespect', icon: '😤' },
+      { id: 'disrespect', name_ar: 'عدم الاحترام', name_en: 'Disrespect', icon: '😠' },
       { id: 'fighting', name_ar: 'الشجار', name_en: 'Fighting', icon: '🥊' },
-      { id: 'bullying', name_ar: 'التنمر', name_en: 'Bullying', icon: '😠' },
-      { id: 'vandalism', name_ar: 'إتلاف الممتلكات', name_en: 'Vandalism', icon: '🔨' },
-      { id: 'inappropriate_language', name_ar: 'لغة غير لائقة', name_en: 'Inappropriate Language', icon: '🤬' },
+      { id: 'bullying', name_ar: 'التنمر', name_en: 'Bullying', icon: '😢' },
+      { id: 'vandalism', name_ar: 'التخريب', name_en: 'Vandalism', icon: '🔨' },
     ]
   },
   {
@@ -108,9 +117,10 @@ const NEGATIVE_CATEGORIES = [
     icon: '🕐',
     color: 'from-gray-500 to-gray-600',
     behaviors: [
-      { id: 'late', name_ar: 'التأخر', name_en: 'Tardiness', icon: '⏱️' },
-      { id: 'skipping', name_ar: 'الغياب بدون عذر', name_en: 'Skipping Class', icon: '🚪' },
+      { id: 'late_arrival', name_ar: 'التأخر', name_en: 'Late Arrival', icon: '⏱️' },
+      { id: 'skipping_class', name_ar: 'الغياب عن الحصة', name_en: 'Skipping Class', icon: '🚪' },
       { id: 'leaving_without_permission', name_ar: 'المغادرة بدون إذن', name_en: 'Leaving Without Permission', icon: '🏃' },
+      { id: 'uniform_violation', name_ar: 'مخالفة الزي', name_en: 'Uniform Violation', icon: '👔' },
     ]
   },
 ];
@@ -121,8 +131,12 @@ export function Step2BehaviorCategory({
   onSelectBehavior,
   onContinue
 }: Step2BehaviorCategoryProps) {
+  const [expandedCategories, setExpandedCategories] = useState<string[]>([
+    behaviorType === 'positive' ? 'academic' : 'classroom'
+  ]);
+
   const categories = behaviorType === 'positive' ? POSITIVE_CATEGORIES : NEGATIVE_CATEGORIES;
-  const [expandedCategories, setExpandedCategories] = useState<string[]>([categories[0]?.id || '']);
+  const accentColor = behaviorType === 'positive' ? 'emerald' : 'orange';
 
   const toggleCategory = (categoryId: string) => {
     setExpandedCategories(prev =>
@@ -132,13 +146,15 @@ export function Step2BehaviorCategory({
     );
   };
 
-  const handleBehaviorSelect = (behaviorId: string) => {
+  const handleBehaviorClick = (behaviorId: string) => {
     onSelectBehavior(behaviorId);
-    setTimeout(onContinue, 150);
+    setTimeout(() => {
+      onContinue();
+    }, 400);
   };
 
   return (
-    <div className="space-y-6 flex-1 flex flex-col">
+    <div className="space-y-6 flex-1 flex flex-col pb-32">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -150,21 +166,19 @@ export function Step2BehaviorCategory({
           animate={{ scale: 1 }}
           transition={{ type: "spring", delay: 0.1 }}
           className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br ${
-            behaviorType === 'positive' ? 'from-emerald-500 to-emerald-600' : 'from-red-500 to-red-600'
+            behaviorType === 'positive' ? 'from-emerald-500 to-emerald-600' : 'from-orange-500 to-orange-600'
           } mb-4 shadow-lg`}
         >
           <span className="text-3xl">{behaviorType === 'positive' ? '⭐' : '⚠️'}</span>
         </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">
-          {behaviorType === 'positive' ? 'What did they do well?' : 'What happened?'}
-        </h2>
+        <h2 className="text-3xl font-black text-gray-900 mb-2">Pick Behavior</h2>
         <p className="text-lg text-gray-600">
           {behaviorType === 'positive' ? 'Select the positive behavior' : 'Select the violation type'}
         </p>
       </motion.div>
 
       {/* Categories */}
-      <div className="space-y-3 flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] pb-28">
+      <div className="space-y-3 flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         {categories.map((category, catIndex) => {
           const isExpanded = expandedCategories.includes(category.id);
 
@@ -218,7 +232,9 @@ export function Step2BehaviorCategory({
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ delay: behaviorIndex * 0.03 }}
-                            onClick={() => handleBehaviorSelect(behavior.id)}
+                            whileHover={{ scale: 1.05, y: -2 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => handleBehaviorClick(behavior.id)}
                             className={`w-full rounded-xl p-4 transition-all ${
                               isSelected
                                 ? `bg-gradient-to-br ${category.color} text-white shadow-lg`

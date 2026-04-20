@@ -7,12 +7,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Zap } from 'lucide-react';
 import { SharedLayout } from '@/features/exits/components/wizard/shared-layout';
 import { Step0BehaviorType } from './wizard/step-0-behavior-type';
-import { Step1Student } from './wizard/step-1-student';
-import { Step1Scanner } from './wizard/step-1-scanner';
-import { Step2BehaviorCategory } from './wizard/step-2-behavior-category';
-import { Step3Severity } from './wizard/step-3-severity';
-import { Step4Details } from './wizard/step-4-details';
-import { Step5Review } from './wizard/step-5-review';
+// Use dynamic imports to avoid module resolution issues
+import dynamic from 'next/dynamic';
+
+const Step1Student = dynamic(() => import('./wizard/step-1-student').then(m => ({ default: m.Step1Student })));
+const Step1Scanner = dynamic(() => import('./wizard/step-1-scanner').then(m => ({ default: m.Step1Scanner })));
+const Step2BehaviorCategory = dynamic(() => import('./wizard/step-2-behavior-category').then(m => ({ default: m.Step2BehaviorCategory })));
+const Step3Severity = dynamic(() => import('./wizard/step-3-severity').then(m => ({ default: m.Step3Severity })));
+const Step4Details = dynamic(() => import('./wizard/step-4-details').then(m => ({ default: m.Step4Details })));
+const Step5Review = dynamic(() => import('./wizard/step-5-review').then(m => ({ default: m.Step5Review })));
 
 interface BehaviorWizardFlowProps {
   initialStep?: number;

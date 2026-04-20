@@ -9,57 +9,62 @@ export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
 
-    // Get current user
-    const { data: { session: authSession } } = await supabase.auth.getSession();
-    if (!authSession) {
+    // Get current user (secure method)
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized' },
         { status: 401 }
       );
     }
 
-    const schoolId = authSession.user.user_metadata?.school_id;
-    const userId = authSession.user.id;
+    const userId = user.id;
 
-    if (!schoolId) {
+    // Get school_id from users table
+    const { data: userData, error: userDataError } = await supabase
+      .from('users')
+      .select('school_id')
+      .eq('id', userId)
+      .single();
+
+    if (userDataError || !userData || !(userData as any).school_id) {
       return NextResponse.json(
-        { success: false, error: 'No school ID found' },
+        { success: false, error: 'No school ID found for user' },
         { status: 403 }
       );
     }
 
-    // Get teacher info
-    const { data: teacher } = await supabase
-      .from('users')
-      .select('person_id')
-      .eq('id', userId)
-      .single();
+    const schoolId = (userData as any).school_id as string;
 
-    if (!teacher?.person_id) {
-      return NextResponse.json(
-        { success: false, error: 'Teacher not found' },
-        { status: 404 }
-      );
-    }
-
-    // Get today's day of week
+    // Get today's day of week (0 = Sunday, 6 = Saturday)
     const today = new Date();
     const dayOfWeek = today.getDay();
-    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    const dayName = dayNames[dayOfWeek];
 
-    // Get schedule templates for this teacher and day
-    const { data: schedule, error: scheduleError } = await supabase
-      .from('schedule_templates')
-      .select('*')
+    // Get class sessions for this teacher and day
+    const { data: classSessions, error: sessionsError } = await supabase
+      .from('class_sessions')
+      .select(`
+        id,
+        subject,
+        grade,
+        section,
+        room,
+        period_id,
+        day_of_week,
+        schedule_templates (
+          period_number,
+          period_name,
+          start_time,
+          end_time,
+          period_type
+        )
+      `)
       .eq('school_id', schoolId)
-      .eq('teacher_id', teacher.person_id)
-      .eq('day_of_week', dayName)
-      .eq('is_active', true)
-      .order('period_number');
+      .eq('teacher_id', userId)
+      .eq('day_of_week', dayOfWeek);
 
-    if (scheduleError) {
-      console.error('Error fetching schedule:', scheduleError);
+    if (sessionsError) {
+      console.error('Error fetching class sessions:', sessionsError);
       return NextResponse.json(
         { success: false, error: 'Failed to fetch schedule' },
         { status: 500 }
@@ -68,18 +73,18 @@ export async function GET(request: NextRequest) {
 
     // Get today's attendance sessions
     const todayDate = today.toISOString().split('T')[0];
+    
     const { data: sessions } = await supabase
       .from('scan_sessions')
       .select('id, grade, section, subject, period_number, unique_students, status')
       .eq('school_id', schoolId)
-      .eq('teacher_id', teacher.person_id)
       .eq('session_date', todayDate)
       .eq('mode', 'attendance');
 
-    // Create a map of attendance sessions by period
+    // Create a map of attendance sessions by class
     const sessionMap = new Map();
     if (sessions) {
-      sessions.forEach(session => {
+      sessions.forEach((session: any) => {
         const key = `${session.grade}-${session.section}-${session.period_number}`;
         sessionMap.set(key, session);
       });
@@ -88,9 +93,12 @@ export async function GET(request: NextRequest) {
     // Get current time for status determination
     const currentTime = today.toTimeString().slice(0, 5); // HH:MM format
 
-    // Map schedule to response format
-    const mappedSchedule = (schedule || []).map((period: any) => {
-      const key = `${period.grade}-${period.section}-${period.period_number}`;
+    // Map class sessions to response format
+    const mappedSchedule = (classSessions || []).map((classSession: any) => {
+      const period = classSession.schedule_templates;
+      if (!period) return null;
+
+      const key = `${classSession.grade}-${classSession.section}-${period.period_number}`;
       const session = sessionMap.get(key);
       
       // Determine status based on time
@@ -102,11 +110,11 @@ export async function GET(request: NextRequest) {
       }
 
       return {
-        id: period.id.toString(),
+        id: classSession.id.toString(),
         period_number: period.period_number,
-        subject: period.subject_name || 'Unknown',
-        grade: period.grade,
-        section: period.section,
+        subject: classSession.subject,
+        grade: classSession.grade,
+        section: classSession.section,
         start_time: period.start_time,
         end_time: period.end_time,
         session_id: session?.id || null,
@@ -115,7 +123,7 @@ export async function GET(request: NextRequest) {
         total_students: 0, // Will be calculated from students table
         status,
       };
-    });
+    }).filter(Boolean); // Remove nulls
 
     // Get student counts for each class
     for (const cls of mappedSchedule) {

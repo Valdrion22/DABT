@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
 import { getStudentsForClass } from '@/lib/services/attendance.service';
 
 /**
@@ -58,24 +59,32 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get current user
-    const { data: { session: authSession } } = await supabase.auth.getSession();
-    if (!authSession) {
+    // Get current user (secure method)
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized' },
         { status: 401 }
       );
     }
 
-    const schoolId = authSession.user.user_metadata?.school_id;
-    const userId = authSession.user.id;
+    const userId = user.id;
 
-    if (!schoolId) {
+    // Get school_id from users table
+    const { data: userData, error: userDataError } = await supabase
+      .from('users')
+      .select('school_id')
+      .eq('id', userId)
+      .single();
+
+    if (userDataError || !userData || !(userData as any).school_id) {
       return NextResponse.json(
-        { success: false, error: 'No school ID found' },
+        { success: false, error: 'No school ID found for user' },
         { status: 403 }
       );
     }
+
+    const schoolId = (userData as any).school_id as string;
 
     // Get teacher info (person_id may be null for some users)
     const { data: teacher } = await supabase
@@ -84,7 +93,7 @@ export async function POST(request: NextRequest) {
       .eq('id', userId)
       .single();
 
-    const teacherPersonId = teacher?.person_id || null;
+    const teacherPersonId = teacher && (teacher as any).person_id ? ((teacher as any).person_id as number) : null;
 
     // Create or get session
     let finalSessionId = sessionId;
@@ -104,19 +113,18 @@ export async function POST(request: NextRequest) {
           started_at: new Date().toISOString(),
           location: `Grade ${classData.grade}-${classData.section}`,
           status: 'active',
-        })
+        } as any)
         .select('id')
         .single();
 
-      if (sessionError || !newSession) {
-        console.error('Error creating session:', sessionError);
+      if (sessionError || !newSession || !(newSession as any).id) {
         return NextResponse.json(
           { success: false, error: 'Failed to create session' },
           { status: 500 }
         );
       }
 
-      finalSessionId = newSession.id;
+      finalSessionId = (newSession as any).id;
     }
 
     if (!finalSessionId) {
@@ -139,11 +147,10 @@ export async function POST(request: NextRequest) {
 
     const { data: savedEvents, error: saveError } = await supabase
       .from('scan_events')
-      .insert(scanEvents)
+      .insert(scanEvents as any)
       .select();
 
     if (saveError) {
-      console.error('Error saving scan events:', saveError);
       return NextResponse.json(
         { success: false, error: 'Failed to save attendance' },
         { status: 500 }
@@ -158,7 +165,7 @@ export async function POST(request: NextRequest) {
         total_scans: scannedPersonIds.length,
         unique_students: scannedPersonIds.length,
         status: 'completed',
-      })
+      } as any)
       .eq('id', finalSessionId);
 
     return NextResponse.json({

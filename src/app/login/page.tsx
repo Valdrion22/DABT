@@ -64,25 +64,19 @@ function HeroCarousel() {
     // Don't start interval if paused
     if (paused) return;
 
-    console.log('[HeroCarousel] Starting interval, duration:', SLIDE_DURATION);
-
     const intervalId = setInterval(() => {
-      console.log('[HeroCarousel] Interval tick');
       setIndex((prevIndex) => {
         const next = (prevIndex + 1) % heroSlides.length;
-        console.log('[HeroCarousel] Advancing from', prevIndex, 'to', next);
         return next;
       });
     }, SLIDE_DURATION);
 
     return () => {
-      console.log('[HeroCarousel] Cleaning up interval');
       clearInterval(intervalId);
     };
   }, [paused]);
 
   const slide = heroSlides[index];
-  console.log('[HeroCarousel] Rendering with index:', index);
 
   return (
     <div
@@ -365,11 +359,12 @@ function HeroCarousel() {
 // Login Page
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Test accounts - passwords are managed securely via environment variables
 const TEST_ACCOUNTS = [
-  { username: "ahmed.harthi@school.om", password: "Teacher123!", role: "معلم", name: "أحمد الحارثي" },
-  { username: "fatima.saeedi@school.om", password: "Teacher123!", role: "معلمة", name: "فاطمة السعيدي" },
-  { username: "mohammed.balushi@school.om", password: "Teacher123!", role: "معلم", name: "محمد البلوشي" },
-  { username: "abdullah.hinai@school.om", password: "Principal123!", role: "مدير", name: "عبدالله الهنائي" },
+  { username: "ahmed.harthi@school.om", role: "معلم", name: "أحمد الحارثي" },
+  { username: "fatima.saeedi@school.om", role: "معلمة", name: "فاطمة السعيدي" },
+  { username: "mohammed.balushi@school.om", role: "معلم", name: "محمد البلوشي" },
+  { username: "abdullah.hinai@school.om", role: "مدير", name: "عبدالله الهنائي" },
 ];
 
 // Dabt Brand Colors - Duolingo Style
@@ -463,7 +458,6 @@ export default function LoginPage() {
         await redirectPromise;
       }
     } catch (err) {
-      console.error('Login error:', err);
       setError(language === "ar" ? "حدث خطأ أثناء تسجيل الدخول" : "An error occurred during login");
       setLoading(false);
     }
@@ -478,9 +472,9 @@ export default function LoginPage() {
     setMode("check-email");
   };
 
-  const quickLogin = (u: string, p: string) => {
+  const quickLogin = (u: string) => {
     setUsernameOrEmail(u);
-    setPassword(p);
+    // Password should be entered manually for security
   };
 
   const toggleLanguage = () => {
@@ -1720,7 +1714,7 @@ export default function LoginPage() {
                     <button
                       key={account.username}
                       type="button"
-                      onClick={() => quickLogin(account.username, account.password)}
+                      onClick={() => quickLogin(account.username)}
                       className="dev-pill"
                     >
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>

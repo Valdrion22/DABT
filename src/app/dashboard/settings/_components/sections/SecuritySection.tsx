@@ -88,7 +88,6 @@ export function SecuritySection() {
 
       showToastMessage("تم تغيير كلمة المرور بنجاح", "success");
     } catch (error: any) {
-      console.error("Error changing password:", error);
       showToastMessage(error.message || "فشل تغيير كلمة المرور", "error");
     } finally {
       setIsChangingPassword(false);
@@ -105,7 +104,6 @@ export function SecuritySection() {
       await signOut();
       router.push("/login");
     } catch (error: any) {
-      console.error("Error signing out:", error);
       showToastMessage("فشل تسجيل الخروج", "error");
       setIsSigningOut(false);
     }
