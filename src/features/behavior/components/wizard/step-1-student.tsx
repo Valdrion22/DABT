@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Search, Loader2, User } from 'lucide-react';
+import { Search, Loader2, User, Check } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/types';
@@ -15,19 +15,17 @@ interface Step1StudentProps {
   onSwitchToScanner?: () => void;
 }
 
-export function Step1Student({ 
-  selectedStudentId, 
-  onSelectStudent, 
+export function Step1Student({
+  selectedStudentId,
+  onSelectStudent,
   onContinue,
-  onSwitchToScanner
+  onSwitchToScanner,
 }: Step1StudentProps) {
   const [search, setSearch] = useState('');
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentTeacherClass, setCurrentTeacherClass] = useState<{ grade: number; section: string } | null>(null);
-  
-  // Filters
   const [selectedGrade, setSelectedGrade] = useState<number | 'all'>('all');
   const [selectedSection, setSelectedSection] = useState<string | 'all'>('all');
 
@@ -35,7 +33,6 @@ export function Step1Student({
     async function fetchData() {
       try {
         const supabase = createClient();
-        
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Not authenticated');
 
@@ -46,10 +43,8 @@ export function Step1Student({
           .single<{ school_id: string; person_id: number }>();
 
         if (userError || !userData) throw new Error('User data not found');
-        const schoolId = userData.school_id;
-        if (!schoolId) throw new Error('School not found');
+        if (!userData.school_id) throw new Error('School not found');
 
-        // Fetch teacher's current class from schedule
         if (userData.person_id) {
           const now = new Date();
           const dayOfWeek = now.getDay();
@@ -65,7 +60,7 @@ export function Step1Student({
             .single<{ grade: number; section: string }>();
 
           if (scheduleData) {
-            setCurrentTeacherClass({ grade: scheduleData.grade, section: scheduleData.section });
+            setCurrentTeacherClass(scheduleData);
             setSelectedGrade(scheduleData.grade);
             setSelectedSection(scheduleData.section);
           }
@@ -74,11 +69,10 @@ export function Step1Student({
         const { data, error: studentsError } = await supabase
           .from('students')
           .select('*')
-          .eq('school_id', schoolId)
+          .eq('school_id', userData.school_id)
           .order('full_name_ar', { ascending: true });
 
         if (studentsError) throw studentsError;
-        
         setStudents(data || []);
       } catch (err) {
         console.error('Failed to fetch students:', err);
@@ -87,252 +81,198 @@ export function Step1Student({
         setIsLoading(false);
       }
     }
-
     fetchData();
   }, []);
 
-  const filteredStudents = students.filter(s => {
-    if (!search || search.length < 1) {
-      const matchesGrade = selectedGrade === 'all' || s.grade === selectedGrade;
-      const matchesSection = selectedSection === 'all' || s.section === selectedSection;
-      return matchesGrade && matchesSection;
-    }
-    
-    const searchLower = search.toLowerCase();
-    const matchesSearch = s.full_name_ar?.toLowerCase().includes(searchLower) || 
-      s.full_name_en?.toLowerCase().includes(searchLower) ||
-      s.id?.toString().includes(search);
-    
+  const filteredStudents = students.filter((s) => {
     const matchesGrade = selectedGrade === 'all' || s.grade === selectedGrade;
     const matchesSection = selectedSection === 'all' || s.section === selectedSection;
-    
+    if (!search) return matchesGrade && matchesSection;
+    const q = search.toLowerCase();
+    const matchesSearch =
+      s.full_name_ar?.toLowerCase().includes(q) ||
+      s.full_name_en?.toLowerCase().includes(q) ||
+      s.id?.toString().includes(search);
     return matchesSearch && matchesGrade && matchesSection;
   });
 
-  const availableGrades = Array.from(new Set(students.map(s => s.grade))).sort((a, b) => a - b);
-  const availableSections = Array.from(new Set(students.map(s => s.section).filter(Boolean))).sort();
+  const availableGrades = Array.from(new Set(students.map((s) => s.grade))).sort((a, b) => a - b);
+  const availableSections = Array.from(new Set(students.map((s) => s.section).filter(Boolean))).sort();
 
   const getInitials = (nameAr: string | null) => {
-    if (!nameAr) return '؟';
+    if (!nameAr) return '?';
     const parts = nameAr.split(' ');
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`;
-    }
-    return nameAr.substring(0, 2);
+    return parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : nameAr.substring(0, 2);
   };
 
   const handleStudentClick = (id: number) => {
     onSelectStudent(id);
-    setTimeout(() => {
-      onContinue();
-    }, 400);
+    setTimeout(() => onContinue(), 350);
   };
 
   return (
-    <div className="space-y-6 flex-1 flex flex-col pb-32">
-      {/* Header */}
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }}
+    <div className="flex-1 flex flex-col pb-6">
+      {/* Title */}
+      <motion.div
+        initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-center flex-shrink-0"
+        className="mb-5"
       >
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", delay: 0.1 }}
-          className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-600 mb-4 shadow-lg"
-        >
-          <User className="w-8 h-8 text-white" />
-        </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">Select Student</h2>
-        <p className="text-lg text-gray-600">Tap a student to continue</p>
+        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">Select Student</h1>
+        <p className="text-sm text-gray-500 font-medium">Tap a student to continue</p>
       </motion.div>
 
-      {/* Search with QR Scanner Button */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
+      {/* Search + Scanner */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="flex gap-3"
+        transition={{ delay: 0.1 }}
+        className="flex gap-2.5 mb-4"
       >
         <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none z-10" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or ID..."
-            className="w-full pl-12 pr-5 py-4 bg-white border-0 rounded-2xl shadow-[0_4px_0_0_#E5E5E5] focus:shadow-[0_6px_0_0_#E5E5E5] focus:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all text-lg placeholder:text-gray-400"
+            className="w-full pl-10 pr-4 py-3 bg-white border-2 border-gray-200 rounded-2xl focus:border-indigo-400 focus:outline-none transition-colors text-[15px] placeholder:text-gray-400"
             disabled={isLoading}
           />
         </div>
         {onSwitchToScanner && (
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+          <button
             onClick={onSwitchToScanner}
-            className="flex-shrink-0 w-14 h-14 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-2xl shadow-[0_4px_0_0_#4338CA] hover:shadow-[0_6px_0_0_#4338CA] hover:-translate-y-0.5 active:shadow-[0_2px_0_0_#4338CA] active:translate-y-0.5 transition-all flex items-center justify-center"
-            title="Scan QR Code"
+            className="relative group flex-shrink-0"
           >
-            <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-            </svg>
-          </motion.button>
+            <div className="absolute inset-0 rounded-2xl bg-indigo-300 translate-y-[3px]" />
+            <div className="relative w-[50px] h-[50px] bg-indigo-500 rounded-2xl flex items-center justify-center group-active:translate-y-[2px] transition-transform">
+              <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+            </div>
+          </button>
         )}
       </motion.div>
 
       {/* Filters */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25 }}
-        className="flex gap-3"
+        transition={{ delay: 0.15 }}
+        className="flex gap-2.5 mb-5"
       >
-        <div className="flex-1">
-          <select
-            value={selectedGrade}
-            onChange={(e) => setSelectedGrade(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
-            className="w-full px-4 py-3 bg-white border-0 rounded-xl shadow-[0_2px_0_0_#E5E5E5] focus:shadow-[0_4px_0_0_#E5E5E5] focus:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all text-base font-semibold text-gray-700"
-            disabled={isLoading}
-          >
-            <option value="all">All Grades</option>
-            {availableGrades.map(grade => (
-              <option key={grade} value={grade}>
-                Grade {grade}
-                {currentTeacherClass?.grade === grade ? ' (Current)' : ''}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex-1">
-          <select
-            value={selectedSection}
-            onChange={(e) => setSelectedSection(e.target.value)}
-            className="w-full px-4 py-3 bg-white border-0 rounded-xl shadow-[0_2px_0_0_#E5E5E5] focus:shadow-[0_4px_0_0_#E5E5E5] focus:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all text-base font-semibold text-gray-700"
-            disabled={isLoading}
-          >
-            <option value="all">All Sections</option>
-            {availableSections.map(section => (
-              <option key={section} value={section}>
-                Section {section}
-                {currentTeacherClass?.section === section ? ' (Current)' : ''}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          value={selectedGrade}
+          onChange={(e) => setSelectedGrade(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
+          className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-200 rounded-xl focus:border-indigo-400 focus:outline-none transition-colors text-sm font-semibold text-gray-700"
+          disabled={isLoading}
+        >
+          <option value="all">All Grades</option>
+          {availableGrades.map((g) => (
+            <option key={g} value={g}>
+              Grade {g}{currentTeacherClass?.grade === g ? ' (Current)' : ''}
+            </option>
+          ))}
+        </select>
+        <select
+          value={selectedSection}
+          onChange={(e) => setSelectedSection(e.target.value)}
+          className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-200 rounded-xl focus:border-indigo-400 focus:outline-none transition-colors text-sm font-semibold text-gray-700"
+          disabled={isLoading}
+        >
+          <option value="all">All Sections</option>
+          {availableSections.map((s) => (
+            <option key={s} value={s}>
+              Section {s}{currentTeacherClass?.section === s ? ' (Current)' : ''}
+            </option>
+          ))}
+        </select>
       </motion.div>
 
-      {/* Loading State */}
+      {/* Loading */}
       {isLoading && (
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex flex-col items-center justify-center py-16"
-        >
-          <Loader2 className="w-12 h-12 text-indigo-500 animate-spin mb-4" />
-          <p className="text-gray-600 font-semibold text-lg">Loading students...</p>
-        </motion.div>
+        <div className="flex flex-col items-center justify-center py-16">
+          <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mb-3" />
+          <p className="text-gray-500 font-semibold">Loading students...</p>
+        </div>
       )}
 
-      {/* Error State */}
+      {/* Error */}
       {error && (
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="bg-red-50 border-0 rounded-2xl p-6 text-center shadow-[0_4px_0_0_#FCA5A5]"
-        >
-          <p className="text-red-600 font-bold text-lg mb-2">Failed to load students</p>
+        <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-5 text-center">
+          <p className="text-red-600 font-bold mb-1">Failed to load students</p>
           <p className="text-sm text-red-500">{error}</p>
-        </motion.div>
+        </div>
       )}
 
-      {/* Empty State */}
+      {/* Empty */}
       {!isLoading && !error && filteredStudents.length === 0 && (
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="bg-gray-50 border-0 rounded-2xl p-12 text-center shadow-[0_4px_0_0_#E5E5E5]"
-        >
-          <div className="text-6xl mb-4">🔍</div>
-          <p className="text-gray-700 font-bold text-lg mb-2">No students found</p>
-          <p className="text-gray-500">
-            {search ? 'Try a different search term' : 'No students available'}
-          </p>
-        </motion.div>
+        <div className="bg-gray-50 border-2 border-dashed border-gray-200 rounded-2xl p-10 text-center">
+          <User className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+          <p className="text-gray-600 font-bold mb-1">No students found</p>
+          <p className="text-gray-400 text-sm">{search ? 'Try a different search term' : 'No students available'}</p>
+        </div>
       )}
 
-      {/* Student List */}
+      {/* Student Grid */}
       {!isLoading && !error && filteredStudents.length > 0 && (
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 flex-1 overflow-y-auto pr-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
-        >
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 flex-1 overflow-y-auto pb-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           <AnimatePresence mode="popLayout">
             {filteredStudents.map((student, index) => {
               const isSelected = selectedStudentId === student.id;
               const initials = getInitials(student.full_name_ar);
-              const gradeSection = `Grade ${student.grade}${student.section ? `-${student.section}` : ''}`;
-              
+
               return (
                 <motion.button
                   key={student.id}
                   layout
-                  initial={{ opacity: 0, scale: 0.9 }}
+                  initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ 
-                    delay: Math.min(index * 0.03, 0.3),
-                    layout: { type: "spring", bounce: 0.2 }
-                  }}
-                  whileHover={{ scale: 1.05, y: -4 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ delay: Math.min(index * 0.02, 0.2) }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => handleStudentClick(student.id)}
-                  className={`w-full rounded-2xl p-4 transition-all border-0 flex flex-col items-center text-center ${
-                    isSelected
-                      ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-[0_6px_0_0_#4338CA]'
-                      : 'bg-white shadow-[0_4px_0_0_#E5E5E5] hover:shadow-[0_6px_0_0_#E5E5E5]'
-                  }`}
+                  className="relative group"
                 >
-                  <div className="relative mb-3">
-                    <motion.div 
-                      className={`w-16 h-16 rounded-xl flex items-center justify-center font-bold text-lg ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-gradient-to-br from-indigo-100 to-indigo-200 text-indigo-700'
-                      }`}
-                      animate={isSelected ? { rotate: [0, -10, 10, 0] } : {}}
-                      transition={{ duration: 0.5 }}
-                    >
-                      {initials}
-                    </motion.div>
-                    <AnimatePresence>
+                  {/* 3D shadow */}
+                  <div className={`absolute inset-0 rounded-2xl translate-y-[3px] ${
+                    isSelected ? 'bg-indigo-300' : 'bg-gray-200'
+                  }`} />
+                  <div className={`relative rounded-2xl p-3.5 transition-all flex flex-col items-center text-center ${
+                    isSelected
+                      ? 'bg-indigo-500 text-white'
+                      : 'bg-white border-2 border-gray-200 group-hover:border-indigo-300'
+                  } group-active:translate-y-[2px]`}>
+                    {/* Avatar */}
+                    <div className="relative mb-2.5">
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm ${
+                        isSelected ? 'bg-white/20 text-white' : 'bg-indigo-50 text-indigo-600'
+                      }`}>
+                        {initials}
+                      </div>
                       {isSelected && (
                         <motion.div
-                          initial={{ scale: 0, rotate: -180 }}
-                          animate={{ scale: 1, rotate: 0 }}
-                          exit={{ scale: 0, rotate: 180 }}
-                          transition={{ type: "spring", bounce: 0.5 }}
-                          className="absolute -top-1 -right-1"
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          className="absolute -top-1 -right-1 w-5 h-5 bg-white rounded-full flex items-center justify-center"
                         >
-                          <CheckCircle2 className="w-6 h-6 text-white" strokeWidth={2.5} fill="currentColor" />
+                          <Check className="w-3.5 h-3.5 text-indigo-500" strokeWidth={3} />
                         </motion.div>
                       )}
-                    </AnimatePresence>
-                  </div>
-                  <div className="w-full">
-                    <p className={`font-bold text-base mb-1 line-clamp-2 ${isSelected ? 'text-white' : 'text-gray-900'}`} dir="rtl">
+                    </div>
+                    <p className={`font-bold text-[13px] leading-tight mb-0.5 line-clamp-2 ${isSelected ? 'text-white' : 'text-gray-900'}`} dir="rtl">
                       {student.full_name_ar || student.full_name_en || 'Unknown'}
                     </p>
-                    <p className={`text-xs ${isSelected ? 'text-white/90' : 'text-gray-600'}`}>
-                      {gradeSection}
+                    <p className={`text-[11px] font-medium ${isSelected ? 'text-white/80' : 'text-gray-400'}`}>
+                      {student.grade}{student.section ? `-${student.section}` : ''}
                     </p>
                   </div>
                 </motion.button>
               );
             })}
           </AnimatePresence>
-        </motion.div>
+        </div>
       )}
     </div>
   );

@@ -206,7 +206,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
 
       {/* NOW Card - Ultra Compact */}
       {currentClass && (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-600 via-purple-500 to-violet-600 animate-[breathe_4s_ease-in-out_infinite]">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-600 via-purple-500 to-violet-600">
           <div className="relative z-10 p-5">
             {/* Top Row: Info + Button */}
             <div className="flex items-start justify-between gap-4 mb-4">

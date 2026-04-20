@@ -5,17 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Zap } from 'lucide-react';
-import { SharedLayout } from '@/features/exits/components/wizard/shared-layout';
-// Use dynamic imports to avoid module resolution issues
-import dynamic from 'next/dynamic';
-
-const Step0BehaviorType = dynamic(() => import('./wizard/step-0-behavior-type'), { ssr: false });
-const Step1Student = dynamic(() => import('./wizard/step-1-student').then(m => ({ default: m.Step1Student })), { ssr: false });
-const Step1Scanner = dynamic(() => import('./wizard/step-1-scanner').then(m => ({ default: m.Step1Scanner })), { ssr: false });
-const Step2BehaviorCategory = dynamic(() => import('./wizard/step-2-behavior-category').then(m => ({ default: m.Step2BehaviorCategory })), { ssr: false });
-const Step3Severity = dynamic(() => import('./wizard/step-3-severity').then(m => ({ default: m.Step3Severity })), { ssr: false });
-const Step4Details = dynamic(() => import('./wizard/step-4-details').then(m => ({ default: m.Step4Details })), { ssr: false });
-const Step5Review = dynamic(() => import('./wizard/step-5-review').then(m => ({ default: m.Step5Review })), { ssr: false });
+import { BehaviorSharedLayout } from './wizard/shared-layout';
+import { Step0BehaviorType } from './wizard/step-0-behavior-type';
+import { Step1Student } from './wizard/step-1-student';
+import { Step1Scanner } from './wizard/step-1-scanner';
+import { Step2BehaviorCategory } from './wizard/step-2-behavior-category';
+import { Step3Severity } from './wizard/step-3-severity';
+import { Step4Details } from './wizard/step-4-details';
+import { Step5Review } from './wizard/step-5-review';
 
 interface BehaviorWizardFlowProps {
   initialStep?: number;
@@ -26,7 +23,7 @@ interface BehaviorWizardFlowProps {
 export function BehaviorWizardFlow({
   initialStep = 0,
   onComplete,
-  onCancel
+  onCancel,
 }: BehaviorWizardFlowProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -43,7 +40,6 @@ export function BehaviorWizardFlow({
   const [severityLevel, setSeverityLevel] = useState<number>(1);
   const [details, setDetails] = useState('');
 
-  // Update URL when step changes
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
     params.set('step', currentStep.toString());
@@ -51,7 +47,7 @@ export function BehaviorWizardFlow({
   }, [currentStep, router, searchParams]);
 
   const totalSteps = 6;
-  const accentColor = behaviorType === 'positive' ? 'purple' : behaviorType === 'negative' ? 'orange' : 'purple';
+  const accentColor = behaviorType === 'positive' ? 'emerald' : behaviorType === 'negative' ? 'orange' : 'purple';
 
   const handleBack = () => {
     if (currentStep === 0) {
@@ -61,39 +57,6 @@ export function BehaviorWizardFlow({
     } else {
       setCurrentStep(currentStep - 1);
     }
-  };
-
-  const handleBehaviorTypeSelect = (type: 'positive' | 'negative') => {
-    setBehaviorType(type);
-    setCurrentStep(1);
-  };
-
-  const handleStudentSelect = (studentId: number) => {
-    setSelectedStudentId(studentId);
-  };
-
-  const handleStudentContinue = () => {
-    setCurrentStep(2);
-  };
-
-  const handleBehaviorSelect = (behaviorId: string) => {
-    setSelectedBehavior(behaviorId);
-  };
-
-  const handleBehaviorContinue = () => {
-    setCurrentStep(3);
-  };
-
-  const handleSeveritySelect = (level: number) => {
-    setSeverityLevel(level);
-  };
-
-  const handleSeverityContinue = () => {
-    setCurrentStep(4);
-  };
-
-  const handleDetailsContinue = () => {
-    setCurrentStep(5);
   };
 
   const handleSubmit = async () => {
@@ -111,10 +74,34 @@ export function BehaviorWizardFlow({
 
       if (userError || !userData?.school_id) throw new Error('School not found');
 
-      // Map severity level to database format
+      // Fetch real schedule context
+      let period_number = 0;
+      let subject = '';
+      let room = '';
+
+      if (userData.person_id) {
+        const now = new Date();
+        const dayOfWeek = now.getDay();
+        const currentTime = now.toTimeString().slice(0, 5);
+
+        const { data: scheduleData } = await supabase
+          .from('schedules')
+          .select('period_number, subject, room')
+          .eq('teacher_id', userData.person_id)
+          .eq('day_of_week', dayOfWeek)
+          .lte('start_time', currentTime)
+          .gte('end_time', currentTime)
+          .single<{ period_number: number; subject: string; room: string }>();
+
+        if (scheduleData) {
+          period_number = scheduleData.period_number;
+          subject = scheduleData.subject;
+          room = scheduleData.room;
+        }
+      }
+
       const severityLevelDb = severityLevel === 1 ? 'level_1' : severityLevel === 2 ? 'level_2' : 'level_3';
 
-      // Insert behavior incident
       const { error: insertError } = await supabase
         .from('behavior_incidents')
         .insert({
@@ -126,22 +113,17 @@ export function BehaviorWizardFlow({
           violation_category: 'classroom',
           severity_level: severityLevelDb,
           details: details || null,
-          period_number: 2, // TODO: Get from context
-          subject: 'اللغة العربية', // TODO: Get from context
-          room: '207', // TODO: Get from context
+          period_number,
+          subject,
+          room,
           parent_notified: false,
           timestamp: new Date().toISOString(),
         } as any);
 
       if (insertError) throw insertError;
 
-      // Show success animation
       setShowSuccess(true);
-      
-      // Wait for animation then complete
-      setTimeout(() => {
-        onComplete();
-      }, 2500);
+      setTimeout(() => onComplete(), 2500);
     } catch (error) {
       console.error('Failed to submit behavior:', error);
       alert('Failed to submit. Please try again.');
@@ -151,21 +133,21 @@ export function BehaviorWizardFlow({
 
   return (
     <>
-      <SharedLayout
+      <BehaviorSharedLayout
         currentStep={currentStep}
         totalSteps={totalSteps}
         onBack={handleBack}
         accentColor={accentColor}
       >
         {currentStep === 0 && (
-          <Step0BehaviorType onSelect={handleBehaviorTypeSelect} />
+          <Step0BehaviorType onSelect={(type) => { setBehaviorType(type); setCurrentStep(1); }} />
         )}
 
         {currentStep === 1 && behaviorType && !useScanner && (
           <Step1Student
             selectedStudentId={selectedStudentId}
-            onSelectStudent={handleStudentSelect}
-            onContinue={handleStudentContinue}
+            onSelectStudent={setSelectedStudentId}
+            onContinue={() => setCurrentStep(2)}
             onSwitchToScanner={() => setUseScanner(true)}
           />
         )}
@@ -173,8 +155,8 @@ export function BehaviorWizardFlow({
         {currentStep === 1 && behaviorType && useScanner && (
           <Step1Scanner
             selectedStudentId={selectedStudentId}
-            onSelectStudent={handleStudentSelect}
-            onContinue={handleStudentContinue}
+            onSelectStudent={setSelectedStudentId}
+            onContinue={() => setCurrentStep(2)}
             onSwitchToList={() => setUseScanner(false)}
           />
         )}
@@ -183,8 +165,8 @@ export function BehaviorWizardFlow({
           <Step2BehaviorCategory
             behaviorType={behaviorType}
             selectedBehavior={selectedBehavior}
-            onSelectBehavior={handleBehaviorSelect}
-            onContinue={handleBehaviorContinue}
+            onSelectBehavior={setSelectedBehavior}
+            onContinue={() => setCurrentStep(3)}
           />
         )}
 
@@ -192,8 +174,8 @@ export function BehaviorWizardFlow({
           <Step3Severity
             behaviorType={behaviorType}
             selectedLevel={severityLevel}
-            onSelectLevel={handleSeveritySelect}
-            onContinue={handleSeverityContinue}
+            onSelectLevel={setSeverityLevel}
+            onContinue={() => setCurrentStep(4)}
           />
         )}
 
@@ -201,7 +183,7 @@ export function BehaviorWizardFlow({
           <Step4Details
             details={details}
             onDetailsChange={setDetails}
-            onContinue={handleDetailsContinue}
+            onContinue={() => setCurrentStep(5)}
             behaviorType={behaviorType}
           />
         )}
@@ -218,7 +200,7 @@ export function BehaviorWizardFlow({
             startTime={startTime}
           />
         )}
-      </SharedLayout>
+      </BehaviorSharedLayout>
 
       {/* Success Overlay */}
       <AnimatePresence>
@@ -227,40 +209,40 @@ export function BehaviorWizardFlow({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-sm flex items-center justify-center"
+            className="fixed inset-0 z-[10000] bg-black/40 backdrop-blur-sm flex items-center justify-center"
           >
             <motion.div
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', damping: 15, stiffness: 200 }}
-              className="bg-white rounded-[2rem] p-8 shadow-2xl max-w-md mx-4"
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+              className="bg-white rounded-3xl p-8 shadow-2xl max-w-sm mx-5 text-center"
             >
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
-                transition={{ delay: 0.2, type: 'spring', damping: 15, stiffness: 200 }}
-                className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center"
+                transition={{ delay: 0.15, type: 'spring', damping: 15 }}
+                className="w-20 h-20 mx-auto mb-5 rounded-full bg-emerald-500 flex items-center justify-center"
               >
-                <CheckCircle2 className="w-12 h-12 text-white" strokeWidth={3} />
+                <CheckCircle2 className="w-10 h-10 text-white" strokeWidth={2.5} />
               </motion.div>
-              
+
               <motion.h3
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                className="text-2xl font-bold text-center text-gray-900 mb-2"
+                transition={{ delay: 0.25 }}
+                className="text-2xl font-extrabold text-gray-900 mb-2"
               >
-                Successfully Recorded!
+                Recorded!
               </motion.h3>
-              
+
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
-                className="flex items-center justify-center gap-2 text-gray-600"
+                transition={{ delay: 0.35 }}
+                className="flex items-center justify-center gap-1.5 text-gray-500"
               >
                 <Zap className="w-4 h-4 text-amber-500" />
-                <span>Completed in {Math.floor((Date.now() - startTime) / 1000)}s</span>
+                <span className="text-sm font-medium">Done in {Math.floor((Date.now() - startTime) / 1000)}s</span>
               </motion.div>
             </motion.div>
           </motion.div>

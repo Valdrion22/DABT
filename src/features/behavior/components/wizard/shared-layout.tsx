@@ -1,63 +1,90 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, Sparkles } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 
 interface SharedLayoutProps {
   children: React.ReactNode;
   currentStep: number;
   totalSteps: number;
   onBack: () => void;
-  accentColor?: 'purple' | 'green' | 'red';
+  accentColor?: 'emerald' | 'orange' | 'purple';
 }
 
-export function SharedLayout({ children, currentStep, totalSteps, onBack, accentColor = 'purple' }: SharedLayoutProps) {
-  const progress = ((currentStep + 1) / totalSteps) * 100;
-  
-  const colors = {
-    purple: { bg: 'from-purple-50', bar: 'from-purple-500 to-purple-600', text: 'text-purple-600' },
-    green: { bg: 'from-green-50', bar: 'from-green-500 to-emerald-600', text: 'text-green-600' },
-    red: { bg: 'from-red-50', bar: 'from-red-500 to-rose-600', text: 'text-red-600' },
+export function BehaviorSharedLayout({
+  children,
+  currentStep,
+  totalSteps,
+  onBack,
+  accentColor = 'purple',
+}: SharedLayoutProps) {
+  const progress = ((currentStep) / (totalSteps - 1)) * 100;
+
+  const barColors = {
+    emerald: 'bg-emerald-500',
+    orange: 'bg-orange-500',
+    purple: 'bg-purple-500',
   };
 
-  const theme = colors[accentColor];
-
   return (
-    <div className={`min-h-[100dvh] flex flex-col bg-gradient-to-b ${theme.bg} to-white`}>
-      {/* Header */}
-      <div className="sticky top-0 z-50 bg-white border-b border-gray-200">
-        <div className="w-full max-w-2xl mx-auto px-4 py-3">
+    <div className="fixed inset-0 z-[9999] flex flex-col bg-[#FAFAFA] overflow-y-auto">
+      {/* Minimal Header */}
+      <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-gray-100 safe-area-top">
+        <div className="w-full max-w-xl mx-auto px-5 pt-3 pb-3">
           <div className="flex items-center justify-between mb-3">
             <button
               onClick={onBack}
-              className="flex items-center gap-2 text-gray-700 hover:text-gray-900 transition-colors"
+              className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-gray-100 active:bg-gray-200 transition-colors"
             >
-              <ArrowLeft className="w-5 h-5" />
-              <span className="font-medium">Back</span>
+              {currentStep === 0 ? (
+                <X className="w-5 h-5 text-gray-500" />
+              ) : (
+                <ArrowLeft className="w-5 h-5 text-gray-700" />
+              )}
             </button>
 
-            <div className={`flex items-center gap-2 text-sm font-semibold ${theme.text}`}>
-              <Sparkles className="w-4 h-4" />
-              <span>Step {currentStep + 1} of {totalSteps}</span>
-            </div>
+            <span className="text-sm font-semibold text-gray-400 tabular-nums">
+              {currentStep + 1} / {totalSteps}
+            </span>
           </div>
 
-          {/* Progress Bar */}
-          <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-            <motion.div
-              className={`h-full bg-gradient-to-r ${theme.bar}`}
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-            />
+          {/* Segmented Progress Bar - Duolingo style */}
+          <div className="flex gap-1.5">
+            {Array.from({ length: totalSteps }).map((_, i) => (
+              <div key={i} className="flex-1 h-[5px] rounded-full bg-gray-200 overflow-hidden">
+                <motion.div
+                  className={`h-full rounded-full ${barColors[accentColor]}`}
+                  initial={{ width: 0 }}
+                  animate={{ width: i < currentStep ? '100%' : i === currentStep ? '50%' : '0%' }}
+                  transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
+                />
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
       {/* Content */}
-      <div className="w-full max-w-2xl mx-auto px-4 py-6 flex-1 flex flex-col">
-        {children}
+      <div className="w-full max-w-xl mx-auto px-5 py-6 flex-1 flex flex-col pb-safe">
+        <motion.div
+          key={currentStep}
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+          className="flex-1 flex flex-col"
+        >
+          {children}
+        </motion.div>
       </div>
+
+      <style jsx global>{`
+        .safe-area-top {
+          padding-top: max(12px, env(safe-area-inset-top));
+        }
+        .pb-safe {
+          padding-bottom: max(24px, env(safe-area-inset-bottom));
+        }
+      `}</style>
     </div>
   );
 }

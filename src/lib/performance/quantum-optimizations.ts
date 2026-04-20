@@ -331,7 +331,7 @@ class CacheObliviousProcessor {
  * Used by: V8, Java HotSpot, PyPy
  */
 class JITOptimizer {
-  private hotFunctions = new Map<string, { calls: number; optimized: Function | null }>();
+  private hotFunctions = new Map<string, { calls: number; optimized: ((...args: any[]) => any) | null }>();
   private hotThreshold = 100;
 
   /**
@@ -359,7 +359,7 @@ class JITOptimizer {
     };
   }
 
-  private optimize<T extends any[], R>(fn: (...args: T) => R): Function {
+  private optimize<T extends any[], R>(fn: (...args: T) => R): (...args: T) => R {
     // In production: Generate specialized code
     // For now: Return memoized version
     const cache = new Map<string, R>();

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { FileText, Clock, BookOpen, MapPin, Lightbulb } from 'lucide-react';
+import { Clock, BookOpen, MapPin, Lightbulb } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
@@ -30,13 +30,13 @@ export function Step4Details({
   details,
   onDetailsChange,
   onContinue,
-  behaviorType
+  behaviorType,
 }: Step4DetailsProps) {
   const [contextInfo, setContextInfo] = useState({
     period: 0,
     subject: '',
     room: '',
-    time: ''
+    time: '',
   });
 
   useEffect(() => {
@@ -72,179 +72,116 @@ export function Step4Details({
             period: scheduleData.period_number,
             subject: scheduleData.subject,
             room: scheduleData.room,
-            time: currentTime
+            time: currentTime,
           });
         }
       } catch (err) {
         console.error('Failed to fetch context:', err);
       }
     }
-
     fetchContext();
   }, []);
 
   const suggestions = behaviorType === 'positive' ? QUICK_SUGGESTIONS_POSITIVE : QUICK_SUGGESTIONS_NEGATIVE;
-
-  const handleSuggestionClick = (suggestion: string) => {
-    const newDetails = details ? `${details} ${suggestion}` : suggestion;
-    onDetailsChange(newDetails);
-  };
-
-  const canContinue = true; // Details are optional
+  const accent = behaviorType === 'positive' ? 'emerald' : 'orange';
 
   return (
-    <div className="space-y-6 flex-1 flex flex-col pb-32">
-      {/* Header */}
+    <div className="flex-1 flex flex-col pb-28">
+      {/* Title */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-center flex-shrink-0"
+        className="mb-5"
       >
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", delay: 0.1 }}
-          className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br ${
-            behaviorType === 'positive' ? 'from-emerald-500 to-emerald-600' : 'from-orange-500 to-orange-600'
-          } mb-4 shadow-lg`}
-        >
-          <FileText className="w-8 h-8 text-white" />
-        </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">Add Context</h2>
-        <p className="text-lg text-gray-600">Provide additional details (optional)</p>
+        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">Add Context</h1>
+        <p className="text-sm text-gray-500 font-medium">Optional details about this incident</p>
       </motion.div>
 
       {/* Auto-detected Context */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl p-5 shadow-[0_4px_0_0_#E5E5E5]"
+        transition={{ delay: 0.1 }}
+        className="mb-5"
       >
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center">
-            <Lightbulb className="w-5 h-5 text-white" />
-          </div>
-          <h3 className="font-bold text-gray-900">Auto-Detected Context</h3>
+        <div className="flex items-center gap-2 mb-3">
+          <Lightbulb className="w-4 h-4 text-indigo-500" />
+          <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">Auto-detected</span>
         </div>
-        
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-1">
-              <Clock className="w-4 h-4 text-indigo-600" />
-              <span className="text-xs font-semibold text-gray-600">Period</span>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { icon: Clock, label: 'Period', value: contextInfo.period || '—' },
+            { icon: BookOpen, label: 'Subject', value: contextInfo.subject || '—', rtl: true },
+            { icon: MapPin, label: 'Room', value: contextInfo.room || '—' },
+            { icon: Clock, label: 'Time', value: contextInfo.time || new Date().toTimeString().slice(0, 5) },
+          ].map(({ icon: Icon, label, value, rtl }) => (
+            <div key={label} className="bg-white border-2 border-gray-100 rounded-xl p-3">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Icon className="w-3.5 h-3.5 text-gray-400" />
+                <span className="text-[11px] font-semibold text-gray-400 uppercase">{label}</span>
+              </div>
+              <p className={`text-sm font-bold text-gray-800 truncate ${rtl ? '' : ''}`} dir={rtl ? 'rtl' : undefined}>
+                {value}
+              </p>
             </div>
-            <p className="text-lg font-bold text-gray-900">
-              {contextInfo.period || 'N/A'}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-1">
-              <BookOpen className="w-4 h-4 text-indigo-600" />
-              <span className="text-xs font-semibold text-gray-600">Subject</span>
-            </div>
-            <p className="text-sm font-bold text-gray-900 truncate" dir="rtl">
-              {contextInfo.subject || 'N/A'}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-1">
-              <MapPin className="w-4 h-4 text-indigo-600" />
-              <span className="text-xs font-semibold text-gray-600">Room</span>
-            </div>
-            <p className="text-lg font-bold text-gray-900">
-              {contextInfo.room || 'N/A'}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-1">
-              <Clock className="w-4 h-4 text-indigo-600" />
-              <span className="text-xs font-semibold text-gray-600">Time</span>
-            </div>
-            <p className="text-lg font-bold text-gray-900">
-              {contextInfo.time || new Date().toTimeString().slice(0, 5)}
-            </p>
-          </div>
+          ))}
         </div>
       </motion.div>
 
-      {/* Notes Input */}
+      {/* Notes */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="flex-1"
+        transition={{ delay: 0.2 }}
+        className="mb-4"
       >
-        <label className="block text-sm font-bold text-gray-700 mb-3">
+        <label className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2 block">
           Additional Notes
         </label>
         <textarea
           value={details}
           onChange={(e) => onDetailsChange(e.target.value)}
-          placeholder="Add any additional context or details..."
+          placeholder="Add any additional context..."
           dir="rtl"
-          className="w-full h-40 px-5 py-4 bg-white border-0 rounded-2xl shadow-[0_4px_0_0_#E5E5E5] focus:shadow-[0_6px_0_0_#E5E5E5] focus:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all text-base resize-none placeholder:text-gray-400"
+          className="w-full h-32 px-4 py-3.5 bg-white border-2 border-gray-200 rounded-2xl focus:border-indigo-400 focus:outline-none transition-colors text-[15px] resize-none placeholder:text-gray-400"
         />
       </motion.div>
 
       {/* Quick Suggestions */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
+        transition={{ delay: 0.3 }}
       >
-        <p className="text-sm font-bold text-gray-700 mb-3">Quick Suggestions</p>
+        <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Quick Add</p>
         <div className="flex flex-wrap gap-2">
-          {suggestions.map((suggestion, index) => (
-            <motion.button
-              key={index}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.4 + index * 0.05 }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => handleSuggestionClick(suggestion)}
-              className="px-4 py-2 bg-white rounded-xl shadow-[0_2px_0_0_#E5E5E5] hover:shadow-[0_4px_0_0_#E5E5E5] hover:-translate-y-0.5 transition-all text-sm font-semibold text-gray-700"
+          {suggestions.map((suggestion) => (
+            <button
+              key={suggestion}
+              onClick={() => onDetailsChange(details ? `${details} ${suggestion}` : suggestion)}
+              className="px-3.5 py-2 bg-white border-2 border-gray-200 rounded-xl hover:border-gray-300 active:bg-gray-50 transition-all text-sm font-semibold text-gray-700"
             >
               {suggestion}
-            </motion.button>
+            </button>
           ))}
         </div>
       </motion.div>
 
       {/* Continue Button */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="fixed bottom-0 left-0 right-0 px-4 z-50 bg-gradient-to-t from-white via-white to-transparent pt-4"
-        style={{
-          paddingBottom: 'max(env(safe-area-inset-bottom), 1.5rem)',
-        }}
-      >
-        <div className="max-w-3xl mx-auto">
+      <div className="fixed bottom-0 left-0 right-0 px-5 z-50 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA] to-transparent pt-6" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 1.25rem)' }}>
+        <div className="max-w-xl mx-auto relative">
+          <div className={`absolute inset-0 rounded-2xl translate-y-[4px] ${accent === 'emerald' ? 'bg-emerald-300' : 'bg-orange-300'}`} />
           <motion.button
-            whileHover={canContinue ? { scale: 1.02, y: -2 } : {}}
-            whileTap={canContinue ? { scale: 0.98 } : {}}
+            whileTap={{ scale: 0.98, y: 2 }}
             onClick={onContinue}
-            disabled={!canContinue}
-            className={`w-full py-5 rounded-2xl font-bold text-lg transition-all border-0 ${
-              canContinue
-                ? `bg-gradient-to-r ${
-                    behaviorType === 'positive' 
-                      ? 'from-emerald-500 to-emerald-600 shadow-[0_6px_0_0_#059669]' 
-                      : 'from-orange-500 to-orange-600 shadow-[0_6px_0_0_#EA580C]'
-                  } text-white hover:shadow-[0_8px_0_0_rgba(0,0,0,0.15)] hover:-translate-y-0.5 active:shadow-[0_3px_0_0_rgba(0,0,0,0.15)] active:translate-y-0.5`
-                : 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-[0_4px_0_0_#D1D5DB]'
+            className={`relative w-full py-4 rounded-2xl font-bold text-base text-white transition-all active:translate-y-[2px] ${
+              accent === 'emerald' ? 'bg-emerald-500' : 'bg-orange-500'
             }`}
           >
             Continue to Review
           </motion.button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

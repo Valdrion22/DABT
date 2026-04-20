@@ -19,6 +19,7 @@ export async function fetchClassSessions(
   teacherId: string,
   dayOfWeek: DayOfWeek
 ): Promise<ClassSession[]> {
+  const startTime = performance.now();
   const serviceClient = createServiceClient();
   
   const { data, error } = await serviceClient
@@ -46,6 +47,9 @@ export async function fetchClassSessions(
     .eq('is_active', true)
     .order('period_id', { ascending: true });
 
+  const queryTime = performance.now() - startTime;
+  console.log(`[PERF] fetchClassSessions query: ${queryTime.toFixed(2)}ms (rows: ${data?.length || 0})`);
+
   if (error) {
     console.error('❌ Error fetching class sessions:', error);
     return [];
@@ -54,7 +58,8 @@ export async function fetchClassSessions(
   if (!data || data.length === 0) return [];
 
   // Transform to domain model (no filter needed with !inner)
-  return data.map((row: any) => ({
+  const transformStart = performance.now();
+  const result = data.map((row: any) => ({
     id: row.id,
     period: {
       id: row.schedule_templates.id,
@@ -74,18 +79,23 @@ export async function fetchClassSessions(
     dayOfWeek: row.day_of_week,
     isActive: true,
   }));
+  const transformTime = performance.now() - transformStart;
+  console.log(`[PERF] fetchClassSessions transform: ${transformTime.toFixed(2)}ms`);
+  
+  return result;
 }
 
 /**
  * Fetch attendance snapshots for a specific date
  * Returns map of session key to attendance data
- * OPTIMIZED: Select only needed fields, use composite index
+ * OPTIMIZED: Select only needed fields, use composite index, use service client
  */
 export async function fetchAttendanceSnapshots(
   teacherId: string,
   date: Date
 ): Promise<Map<string, AttendanceSnapshot>> {
-  const supabase = await createClient();
+  const startTime = performance.now();
+  const supabase = createServiceClient();
   const dateStr = date.toISOString().split('T')[0];
   
   const { data, error } = await supabase
@@ -95,6 +105,9 @@ export async function fetchAttendanceSnapshots(
     .eq('session_date', dateStr)
     .in('status', ['active', 'completed']);
 
+  const queryTime = performance.now() - startTime;
+  console.log(`[PERF] fetchAttendanceSnapshots query: ${queryTime.toFixed(2)}ms (rows: ${data?.length || 0})`);
+
   if (error) {
     console.error('❌ Error fetching attendance:', error);
     return new Map();
@@ -103,6 +116,7 @@ export async function fetchAttendanceSnapshots(
   if (!data || data.length === 0) return new Map();
 
   // Build map with composite key: grade-section-subject-period
+  const mapStart = performance.now();
   const map = new Map<string, AttendanceSnapshot>();
   
   for (const row of data as any[]) {
@@ -116,6 +130,8 @@ export async function fetchAttendanceSnapshots(
       takenAt: new Date(row.created_at),
     });
   }
+  const mapTime = performance.now() - mapStart;
+  console.log(`[PERF] fetchAttendanceSnapshots map build: ${mapTime.toFixed(2)}ms`);
   
   return map;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Star, AlertCircle, AlertTriangle, AlertOctagon } from 'lucide-react';
+import { Star, Check } from 'lucide-react';
 
 interface Step3SeverityProps {
   behaviorType: 'positive' | 'negative';
@@ -14,33 +14,33 @@ const POSITIVE_LEVELS = [
   {
     level: 1,
     name_ar: 'سلوك جيد',
-    name_en: 'Good Behavior',
-    icon: '⭐',
+    name_en: 'Good',
     stars: 1,
-    color: 'from-emerald-400 to-emerald-500',
-    description_ar: 'سلوك إيجابي يستحق التقدير',
-    description_en: 'Positive behavior worth recognition'
+    color: 'bg-emerald-500',
+    shadowColor: 'bg-emerald-300',
+    borderColor: 'border-emerald-200',
+    description: 'Positive behavior worth recognition',
   },
   {
     level: 2,
     name_ar: 'سلوك ممتاز',
-    name_en: 'Excellent Behavior',
-    icon: '⭐⭐',
+    name_en: 'Excellent',
     stars: 2,
-    color: 'from-emerald-500 to-emerald-600',
-    description_ar: 'سلوك متميز يستحق الإشادة',
-    description_en: 'Outstanding behavior deserving praise'
+    color: 'bg-emerald-600',
+    shadowColor: 'bg-emerald-400',
+    borderColor: 'border-emerald-200',
+    description: 'Outstanding behavior deserving praise',
   },
   {
     level: 3,
     name_ar: 'سلوك استثنائي',
-    name_en: 'Outstanding Behavior',
-    icon: '⭐⭐⭐',
+    name_en: 'Outstanding',
     stars: 3,
-    color: 'from-emerald-600 to-emerald-700',
-    description_ar: 'سلوك استثنائي يستحق التكريم',
-    description_en: 'Exceptional behavior deserving honor'
-  }
+    color: 'bg-emerald-700',
+    shadowColor: 'bg-emerald-500',
+    borderColor: 'border-emerald-200',
+    description: 'Exceptional behavior deserving honor',
+  },
 ];
 
 const NEGATIVE_LEVELS = [
@@ -48,195 +48,156 @@ const NEGATIVE_LEVELS = [
     level: 1,
     name_ar: 'خاص',
     name_en: 'Private',
-    icon: AlertCircle,
-    color: 'from-yellow-400 to-yellow-500',
     badge: '🟡',
-    description_ar: 'للمعلم فقط - تنبيه بسيط',
-    description_en: 'Teacher only - Minor warning',
-    visibility: 'المعلم فقط'
+    color: 'bg-yellow-500',
+    shadowColor: 'bg-yellow-300',
+    borderColor: 'border-yellow-200',
+    description: 'Teacher only - Minor warning',
+    visibility: 'المعلم فقط',
   },
   {
     level: 2,
     name_ar: 'مشترك',
     name_en: 'Shared',
-    icon: AlertTriangle,
-    color: 'from-orange-500 to-orange-600',
     badge: '🟠',
-    description_ar: 'المعلمون والإدارة - يتطلب المتابعة',
-    description_en: 'Teachers & Admin - Requires follow-up',
-    visibility: 'المعلمون + الإدارة'
+    color: 'bg-orange-500',
+    shadowColor: 'bg-orange-300',
+    borderColor: 'border-orange-200',
+    description: 'Teachers & Admin - Follow-up required',
+    visibility: 'المعلمون + الإدارة',
   },
   {
     level: 3,
     name_ar: 'يتطلب إجراء',
     name_en: 'Action Required',
-    icon: AlertOctagon,
-    color: 'from-red-500 to-red-600',
     badge: '🔴',
-    description_ar: 'الجميع - يتطلب تدخل فوري',
-    description_en: 'Everyone - Requires immediate intervention',
-    visibility: 'الجميع + ولي الأمر'
-  }
+    color: 'bg-red-500',
+    shadowColor: 'bg-red-300',
+    borderColor: 'border-red-200',
+    description: 'Immediate intervention required',
+    visibility: 'الجميع + ولي الأمر',
+  },
 ];
 
 export function Step3Severity({
   behaviorType,
   selectedLevel,
   onSelectLevel,
-  onContinue
+  onContinue,
 }: Step3SeverityProps) {
   const levels = behaviorType === 'positive' ? POSITIVE_LEVELS : NEGATIVE_LEVELS;
 
-  const handleLevelClick = (level: number) => {
+  const handleClick = (level: number) => {
     onSelectLevel(level);
-    setTimeout(() => {
-      onContinue();
-    }, 400);
+    setTimeout(() => onContinue(), 350);
   };
 
   return (
-    <div className="space-y-8 flex-1 flex flex-col items-center justify-center min-h-[60vh] pb-32">
-      {/* Header */}
+    <div className="flex-1 flex flex-col justify-center py-8">
+      {/* Title */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-center"
+        className="text-center mb-8"
       >
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", delay: 0.1 }}
-          className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br ${
-            behaviorType === 'positive' ? 'from-emerald-500 to-emerald-600' : 'from-orange-500 to-orange-600'
-          } mb-4 shadow-lg`}
-        >
-          {behaviorType === 'positive' ? (
-            <Star className="w-8 h-8 text-white" fill="white" />
-          ) : (
-            <AlertTriangle className="w-8 h-8 text-white" />
-          )}
-        </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">
+        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">
           {behaviorType === 'positive' ? 'Reward Level' : 'Severity Level'}
-        </h2>
-        <p className="text-lg text-gray-600">
-          {behaviorType === 'positive' 
-            ? 'How many stars does this deserve?' 
-            : 'How serious is this violation?'
-          }
+        </h1>
+        <p className="text-sm text-gray-500 font-medium">
+          {behaviorType === 'positive' ? 'How many stars?' : 'How serious is this?'}
         </p>
       </motion.div>
 
       {/* Level Cards */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="w-full max-w-2xl space-y-4"
-      >
+      <div className="space-y-3.5">
         {levels.map((levelData, index) => {
           const isSelected = selectedLevel === levelData.level;
-          const Icon = behaviorType === 'negative' ? levelData.icon as any : null;
 
           return (
             <motion.button
               key={levelData.level}
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.1 }}
-              whileHover={{ scale: 1.03, x: 8 }}
+              transition={{ delay: index * 0.08 }}
               whileTap={{ scale: 0.97 }}
-              onClick={() => handleLevelClick(levelData.level)}
-              className={`w-full rounded-2xl p-6 transition-all border-0 ${
-                isSelected
-                  ? `bg-gradient-to-br ${levelData.color} text-white shadow-[0_8px_0_0_rgba(0,0,0,0.15)]`
-                  : 'bg-white shadow-[0_4px_0_0_#E5E5E5] hover:shadow-[0_6px_0_0_#E5E5E5]'
-              }`}
+              onClick={() => handleClick(levelData.level)}
+              className="w-full relative group"
             >
-              <div className="flex items-center gap-5">
-                {/* Icon/Badge */}
-                <div className={`flex-shrink-0 w-16 h-16 rounded-xl flex items-center justify-center ${
-                  isSelected ? 'bg-white/20' : `bg-gradient-to-br ${levelData.color}`
+              {/* 3D shadow */}
+              <div className={`absolute inset-0 rounded-2xl translate-y-[4px] ${
+                isSelected ? levelData.shadowColor : 'bg-gray-200'
+              }`} />
+              <div className={`relative rounded-2xl p-5 transition-all flex items-center gap-4 ${
+                isSelected
+                  ? `${levelData.color} text-white`
+                  : `bg-white border-2 ${levelData.borderColor} group-hover:border-gray-300`
+              } group-active:translate-y-[2px]`}>
+                {/* Icon/Stars */}
+                <div className={`w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                  isSelected ? 'bg-white/20' : `${levelData.color}`
                 }`}>
                   {behaviorType === 'positive' ? (
-                    <span className="text-3xl">{levelData.icon}</span>
+                    <div className="flex items-center gap-0.5">
+                      {Array.from({ length: (levelData as any).stars }).map((_, i) => (
+                        <Star key={i} className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-white'}`} fill="currentColor" />
+                      ))}
+                    </div>
                   ) : (
-                    Icon && <Icon className={`w-8 h-8 ${isSelected ? 'text-white' : 'text-white'}`} strokeWidth={2.5} />
+                    <span className="text-2xl">{(levelData as any).badge}</span>
                   )}
                 </div>
 
                 {/* Content */}
                 <div className="flex-1 text-left">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className={`text-xl font-black ${isSelected ? 'text-white' : 'text-gray-900'}`} dir="rtl">
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <h3 className={`text-lg font-bold ${isSelected ? 'text-white' : 'text-gray-900'}`} dir="rtl">
                       {levelData.name_ar}
                     </h3>
-                    {behaviorType === 'negative' && (
-                      <span className="text-2xl">{(levelData as any).badge}</span>
-                    )}
                   </div>
-                  <p className={`text-sm font-semibold mb-1 ${isSelected ? 'text-white/90' : 'text-gray-700'}`}>
+                  <p className={`text-sm font-semibold mb-0.5 ${isSelected ? 'text-white/90' : 'text-gray-600'}`}>
                     {levelData.name_en}
                   </p>
-                  <p className={`text-sm ${isSelected ? 'text-white/80' : 'text-gray-600'}`} dir="rtl">
-                    {levelData.description_ar}
+                  <p className={`text-xs ${isSelected ? 'text-white/70' : 'text-gray-400'}`}>
+                    {levelData.description}
                   </p>
                   {behaviorType === 'negative' && (
-                    <p className={`text-xs mt-2 ${isSelected ? 'text-white/70' : 'text-gray-500'}`}>
+                    <p className={`text-xs mt-1 ${isSelected ? 'text-white/70' : 'text-gray-400'}`}>
                       👁️ {(levelData as any).visibility}
                     </p>
                   )}
                 </div>
 
-                {/* Stars for positive */}
-                {behaviorType === 'positive' && (
-                  <div className="flex-shrink-0 flex gap-1">
-                    {Array.from({ length: levelData.stars }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`w-6 h-6 ${isSelected ? 'text-white' : 'text-emerald-500'}`}
-                        fill={isSelected ? 'white' : '#10b981'}
-                      />
-                    ))}
-                  </div>
+                {/* Check */}
+                {isSelected && (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0"
+                  >
+                    <Check className="w-5 h-5 text-white" strokeWidth={3} />
+                  </motion.div>
                 )}
 
-                {/* Arrow indicator */}
-                <motion.div
-                  animate={isSelected ? { x: [0, 5, 0] } : {}}
-                  transition={{ repeat: Infinity, duration: 1.5 }}
-                  className="flex-shrink-0"
-                >
-                  <svg 
-                    className={`w-6 h-6 ${isSelected ? 'text-white' : 'text-gray-400'}`} 
-                    fill="none" 
-                    viewBox="0 0 24 24" 
-                    stroke="currentColor" 
-                    strokeWidth={2.5}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </motion.div>
+                {!isSelected && (
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-200 flex-shrink-0" />
+                )}
               </div>
             </motion.button>
           );
         })}
-      </motion.div>
+      </div>
 
-      {/* Helper Text */}
-      <motion.div
+      {/* Hint */}
+      <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="text-center max-w-md"
+        transition={{ delay: 0.4 }}
+        className="text-center text-xs text-gray-400 mt-6 font-medium"
       >
-        <p className="text-sm text-gray-500">
-          {behaviorType === 'positive' 
-            ? 'Higher stars = Greater recognition and rewards'
-            : 'Higher levels = More serious consequences and notifications'
-          }
-        </p>
-      </motion.div>
+        {behaviorType === 'positive'
+          ? 'Higher stars = Greater recognition'
+          : 'Higher levels = More visibility & consequences'}
+      </motion.p>
     </div>
   );
 }

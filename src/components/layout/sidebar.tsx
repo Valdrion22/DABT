@@ -93,7 +93,7 @@ export const Sidebar = memo(function Sidebar() {
       <aside 
         className={cn(
           // Base layout - hidden on mobile, visible on tablet+
-          "hidden md:flex flex-col fixed inset-y-0 top-0 start-0 z-40",
+          "hidden md:flex flex-col fixed inset-y-0 top-0 start-0 z-40 h-screen overflow-y-auto",
           // Smooth transitions with GPU acceleration
           "transition-all duration-300 ease-out will-change-transform",
           // Desktop: Traditional sidebar with border

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { CheckCircle2, User, Tag, Star, AlertTriangle, FileText, Clock, Loader2 } from 'lucide-react';
+import { Check, User, Tag, Star, AlertTriangle, FileText, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/types';
@@ -20,29 +20,54 @@ interface Step5ReviewProps {
 }
 
 const BEHAVIOR_MAP: Record<string, { name_ar: string; name_en: string; icon: string }> = {
-  // Positive
+  // Positive - Academic
   excellent_homework: { name_ar: 'واجب منزلي ممتاز', name_en: 'Excellent Homework', icon: '✍️' },
   class_participation: { name_ar: 'مشاركة فعالة', name_en: 'Active Participation', icon: '🙋' },
+  test_improvement: { name_ar: 'تحسن في الاختبارات', name_en: 'Test Improvement', icon: '📈' },
+  creative_thinking: { name_ar: 'تفكير إبداعي', name_en: 'Creative Thinking', icon: '💡' },
+  // Positive - Character
   helping_others: { name_ar: 'مساعدة الآخرين', name_en: 'Helping Others', icon: '🤝' },
+  respect: { name_ar: 'احترام الآخرين', name_en: 'Showing Respect', icon: '🙏' },
+  honesty: { name_ar: 'الصدق والأمانة', name_en: 'Honesty', icon: '💎' },
+  leadership: { name_ar: 'القيادة', name_en: 'Leadership', icon: '👑' },
+  // Positive - Social
   teamwork: { name_ar: 'العمل الجماعي', name_en: 'Teamwork', icon: '👥' },
-  // Negative
+  conflict_resolution: { name_ar: 'حل النزاعات', name_en: 'Conflict Resolution', icon: '🕊️' },
+  communication: { name_ar: 'التواصل الفعال', name_en: 'Communication', icon: '💬' },
+  empathy: { name_ar: 'التعاطف', name_en: 'Empathy', icon: '❤️' },
+  // Negative - Classroom
   disruption: { name_ar: 'إزعاج الفصل', name_en: 'Class Disruption', icon: '📢' },
+  talking: { name_ar: 'التحدث بدون إذن', name_en: 'Talking Without Permission', icon: '🗣️' },
+  sleeping: { name_ar: 'النوم في الفصل', name_en: 'Sleeping in Class', icon: '😴' },
+  phone_use: { name_ar: 'استخدام الهاتف', name_en: 'Phone Use', icon: '📱' },
+  // Negative - Academic
   no_homework: { name_ar: 'عدم إحضار الواجب', name_en: 'No Homework', icon: '📋' },
+  cheating: { name_ar: 'الغش', name_en: 'Cheating', icon: '👀' },
+  late_submission: { name_ar: 'تأخر في التسليم', name_en: 'Late Submission', icon: '⏰' },
+  no_materials: { name_ar: 'عدم إحضار الأدوات', name_en: 'No Materials', icon: '🎒' },
+  // Negative - Conduct
   disrespect: { name_ar: 'عدم الاحترام', name_en: 'Disrespect', icon: '😠' },
+  fighting: { name_ar: 'الشجار', name_en: 'Fighting', icon: '🥊' },
+  bullying: { name_ar: 'التنمر', name_en: 'Bullying', icon: '😢' },
+  vandalism: { name_ar: 'التخريب', name_en: 'Vandalism', icon: '🔨' },
+  // Negative - Attendance
   late_arrival: { name_ar: 'التأخر', name_en: 'Late Arrival', icon: '⏱️' },
+  skipping_class: { name_ar: 'الغياب عن الحصة', name_en: 'Skipping Class', icon: '🚪' },
+  leaving_without_permission: { name_ar: 'المغادرة بدون إذن', name_en: 'Leaving Without Permission', icon: '🏃' },
+  uniform_violation: { name_ar: 'مخالفة الزي', name_en: 'Uniform Violation', icon: '👔' },
 };
 
 const SEVERITY_MAP = {
   positive: {
-    1: { name_ar: 'سلوك جيد', name_en: 'Good', stars: 1, icon: '⭐' },
-    2: { name_ar: 'سلوك ممتاز', name_en: 'Excellent', stars: 2, icon: '⭐⭐' },
-    3: { name_ar: 'سلوك استثنائي', name_en: 'Outstanding', stars: 3, icon: '⭐⭐⭐' },
+    1: { name_ar: 'سلوك جيد', name_en: 'Good', stars: 1 },
+    2: { name_ar: 'سلوك ممتاز', name_en: 'Excellent', stars: 2 },
+    3: { name_ar: 'سلوك استثنائي', name_en: 'Outstanding', stars: 3 },
   },
   negative: {
-    1: { name_ar: 'خاص', name_en: 'Private', badge: '🟡', icon: '⚠️' },
-    2: { name_ar: 'مشترك', name_en: 'Shared', badge: '🟠', icon: '⚠️' },
-    3: { name_ar: 'يتطلب إجراء', name_en: 'Action Required', badge: '🔴', icon: '⚠️' },
-  }
+    1: { name_ar: 'خاص', name_en: 'Private', badge: '🟡' },
+    2: { name_ar: 'مشترك', name_en: 'Shared', badge: '🟠' },
+    3: { name_ar: 'يتطلب إجراء', name_en: 'Action Required', badge: '🔴' },
+  },
 };
 
 export function Step5Review({
@@ -53,24 +78,17 @@ export function Step5Review({
   details,
   isSubmitting,
   onSubmit,
-  startTime
+  startTime,
 }: Step5ReviewProps) {
   const [student, setStudent] = useState<Student | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     async function fetchStudent() {
-      if (!studentId) return;
-      
+      if (!studentId) { setIsLoading(false); return; }
       try {
         const supabase = createClient();
-        const { data, error } = await supabase
-          .from('students')
-          .select('*')
-          .eq('id', studentId)
-          .single();
-
-        if (error) throw error;
+        const { data } = await supabase.from('students').select('*').eq('id', studentId).single();
         setStudent(data);
       } catch (err) {
         console.error('Failed to fetch student:', err);
@@ -78,77 +96,63 @@ export function Step5Review({
         setIsLoading(false);
       }
     }
-
     fetchStudent();
   }, [studentId]);
 
   const behaviorInfo = behaviorId ? BEHAVIOR_MAP[behaviorId] : null;
   const severityInfo = SEVERITY_MAP[behaviorType][severityLevel as 1 | 2 | 3];
+  const accent = behaviorType === 'positive' ? 'emerald' : 'orange';
+  const elapsedTime = Math.floor((Date.now() - startTime) / 1000);
 
   const getInitials = (nameAr: string | null) => {
-    if (!nameAr) return '؟';
+    if (!nameAr) return '?';
     const parts = nameAr.split(' ');
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`;
-    }
-    return nameAr.substring(0, 2);
+    return parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : nameAr.substring(0, 2);
   };
-
-  const elapsedTime = Math.floor((Date.now() - startTime) / 1000);
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-12 h-12 text-indigo-500 animate-spin" />
+        <Loader2 className="w-10 h-10 text-gray-300 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 flex-1 flex flex-col pb-32">
-      {/* Header */}
+    <div className="flex-1 flex flex-col pb-28">
+      {/* Title */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-center flex-shrink-0"
+        className="text-center mb-6"
       >
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", delay: 0.1 }}
-          className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br ${
-            behaviorType === 'positive' ? 'from-emerald-500 to-emerald-600' : 'from-orange-500 to-orange-600'
-          } mb-4 shadow-lg`}
-        >
-          <CheckCircle2 className="w-8 h-8 text-white" />
-        </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">Review & Submit</h2>
-        <p className="text-lg text-gray-600">Confirm all details before submitting</p>
+        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">Review & Submit</h1>
+        <p className="text-sm text-gray-500 font-medium">Confirm details before submitting</p>
       </motion.div>
 
       {/* Summary Cards */}
-      <div className="space-y-4 flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-        {/* Student Card */}
+      <div className="space-y-3 flex-1">
+        {/* Student */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white rounded-2xl p-5 shadow-[0_4px_0_0_#E5E5E5]"
+          transition={{ delay: 0.1 }}
+          className="bg-white border-2 border-gray-100 rounded-2xl p-4"
         >
-          <div className="flex items-center gap-2 mb-4">
-            <User className="w-5 h-5 text-indigo-600" />
-            <h3 className="font-bold text-gray-900">Student</h3>
+          <div className="flex items-center gap-1.5 mb-3">
+            <User className="w-4 h-4 text-gray-400" />
+            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Student</span>
           </div>
           {student && (
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-xl bg-indigo-500 flex items-center justify-center text-white font-bold text-sm">
                 {getInitials(student.full_name_ar)}
               </div>
               <div>
-                <p className="font-bold text-gray-900 text-lg" dir="rtl">
+                <p className="font-bold text-gray-900" dir="rtl">
                   {student.full_name_ar || student.full_name_en}
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-xs text-gray-500">
                   Grade {student.grade}{student.section ? `-${student.section}` : ''}
                 </p>
               </div>
@@ -156,146 +160,124 @@ export function Step5Review({
           )}
         </motion.div>
 
-        {/* Behavior Card */}
+        {/* Behavior */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="bg-white rounded-2xl p-5 shadow-[0_4px_0_0_#E5E5E5]"
+          transition={{ delay: 0.15 }}
+          className="bg-white border-2 border-gray-100 rounded-2xl p-4"
         >
-          <div className="flex items-center gap-2 mb-4">
-            <Tag className="w-5 h-5 text-indigo-600" />
-            <h3 className="font-bold text-gray-900">Behavior</h3>
+          <div className="flex items-center gap-1.5 mb-3">
+            <Tag className="w-4 h-4 text-gray-400" />
+            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Behavior</span>
           </div>
           {behaviorInfo && (
-            <div className="flex items-center gap-4">
-              <div className="text-4xl">{behaviorInfo.icon}</div>
+            <div className="flex items-center gap-3.5">
+              <div className="text-3xl">{behaviorInfo.icon}</div>
               <div>
-                <p className="font-bold text-gray-900 text-lg" dir="rtl">
-                  {behaviorInfo.name_ar}
-                </p>
-                <p className="text-sm text-gray-600">{behaviorInfo.name_en}</p>
+                <p className="font-bold text-gray-900" dir="rtl">{behaviorInfo.name_ar}</p>
+                <p className="text-xs text-gray-500">{behaviorInfo.name_en}</p>
               </div>
             </div>
           )}
         </motion.div>
 
-        {/* Severity/Reward Card */}
+        {/* Severity */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className={`bg-gradient-to-br ${
-            behaviorType === 'positive' 
-              ? 'from-emerald-500 to-emerald-600' 
-              : 'from-orange-500 to-orange-600'
-          } rounded-2xl p-5 shadow-[0_4px_0_0_rgba(0,0,0,0.15)] text-white`}
+          transition={{ delay: 0.2 }}
+          className={`rounded-2xl p-4 ${
+            accent === 'emerald' ? 'bg-emerald-500' : 'bg-orange-500'
+          } text-white`}
         >
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex items-center gap-1.5 mb-3">
             {behaviorType === 'positive' ? (
-              <Star className="w-5 h-5 text-white" fill="white" />
+              <Star className="w-4 h-4 text-white/70" fill="currentColor" />
             ) : (
-              <AlertTriangle className="w-5 h-5 text-white" />
+              <AlertTriangle className="w-4 h-4 text-white/70" />
             )}
-            <h3 className="font-bold text-white">
-              {behaviorType === 'positive' ? 'Reward Level' : 'Severity Level'}
-            </h3>
+            <span className="text-[11px] font-bold text-white/70 uppercase tracking-wide">
+              {behaviorType === 'positive' ? 'Reward' : 'Severity'}
+            </span>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="text-4xl">{severityInfo.icon}</div>
+          <div className="flex items-center justify-between">
             <div>
-              <p className="font-bold text-white text-lg" dir="rtl">
-                {severityInfo.name_ar}
-              </p>
-              <p className="text-sm text-white/90">{severityInfo.name_en}</p>
-              {behaviorType === 'positive' && (
-                <div className="flex gap-1 mt-2">
-                  {Array.from({ length: (severityInfo as any).stars }).map((_, i) => (
-                    <Star key={i} className="w-5 h-5 text-white" fill="white" />
-                  ))}
-                </div>
-              )}
-              {behaviorType === 'negative' && (
-                <p className="text-sm text-white/80 mt-1">
-                  {(severityInfo as any).badge} Level {severityLevel}
-                </p>
-              )}
+              <p className="font-bold text-white text-lg" dir="rtl">{severityInfo.name_ar}</p>
+              <p className="text-sm text-white/80">{severityInfo.name_en}</p>
             </div>
+            {behaviorType === 'positive' && (
+              <div className="flex gap-1">
+                {Array.from({ length: (severityInfo as any).stars }).map((_, i) => (
+                  <Star key={i} className="w-5 h-5 text-white" fill="white" />
+                ))}
+              </div>
+            )}
+            {behaviorType === 'negative' && (
+              <span className="text-2xl">{(severityInfo as any).badge}</span>
+            )}
           </div>
         </motion.div>
 
-        {/* Details Card */}
+        {/* Notes */}
         {details && (
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="bg-white rounded-2xl p-5 shadow-[0_4px_0_0_#E5E5E5]"
+            transition={{ delay: 0.25 }}
+            className="bg-white border-2 border-gray-100 rounded-2xl p-4"
           >
-            <div className="flex items-center gap-2 mb-3">
-              <FileText className="w-5 h-5 text-indigo-600" />
-              <h3 className="font-bold text-gray-900">Additional Notes</h3>
+            <div className="flex items-center gap-1.5 mb-2">
+              <FileText className="w-4 h-4 text-gray-400" />
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Notes</span>
             </div>
-            <p className="text-gray-700 leading-relaxed" dir="rtl">
-              {details}
-            </p>
+            <p className="text-sm text-gray-700 leading-relaxed" dir="rtl">{details}</p>
           </motion.div>
         )}
 
-        {/* Time Tracker */}
+        {/* Time */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl p-4 flex items-center justify-center gap-3"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="text-center py-2"
         >
-          <Clock className="w-5 h-5 text-indigo-600" />
-          <p className="text-sm font-semibold text-gray-700">
+          <span className="text-xs text-gray-400 font-medium">
             Completed in {elapsedTime}s
-          </p>
+          </span>
         </motion.div>
       </div>
 
       {/* Submit Button */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.7 }}
-        className="fixed bottom-0 left-0 right-0 px-4 z-50 bg-gradient-to-t from-white via-white to-transparent pt-4"
-        style={{
-          paddingBottom: 'max(env(safe-area-inset-bottom), 1.5rem)',
-        }}
-      >
-        <div className="max-w-3xl mx-auto">
+      <div className="fixed bottom-0 left-0 right-0 px-5 z-50 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA] to-transparent pt-6" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 1.25rem)' }}>
+        <div className="max-w-xl mx-auto relative">
+          <div className={`absolute inset-0 rounded-2xl translate-y-[4px] ${
+            isSubmitting ? 'bg-gray-300' : accent === 'emerald' ? 'bg-emerald-300' : 'bg-orange-300'
+          }`} />
           <motion.button
-            whileHover={!isSubmitting ? { scale: 1.02, y: -2 } : {}}
-            whileTap={!isSubmitting ? { scale: 0.98 } : {}}
+            whileTap={!isSubmitting ? { scale: 0.98, y: 2 } : {}}
             onClick={onSubmit}
             disabled={isSubmitting}
-            className={`w-full py-5 rounded-2xl font-bold text-lg transition-all border-0 flex items-center justify-center gap-3 ${
-              !isSubmitting
-                ? `bg-gradient-to-r ${
-                    behaviorType === 'positive'
-                      ? 'from-emerald-500 to-emerald-600 shadow-[0_6px_0_0_#059669]'
-                      : 'from-orange-500 to-orange-600 shadow-[0_6px_0_0_#EA580C]'
-                  } text-white hover:shadow-[0_8px_0_0_rgba(0,0,0,0.15)] hover:-translate-y-0.5 active:shadow-[0_3px_0_0_rgba(0,0,0,0.15)] active:translate-y-0.5`
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed shadow-[0_4px_0_0_#D1D5DB]'
+            className={`relative w-full py-4 rounded-2xl font-bold text-base transition-all flex items-center justify-center gap-2.5 active:translate-y-[2px] ${
+              isSubmitting
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                : `${accent === 'emerald' ? 'bg-emerald-500' : 'bg-orange-500'} text-white`
             }`}
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-6 h-6 animate-spin" />
+                <Loader2 className="w-5 h-5 animate-spin" />
                 <span>Submitting...</span>
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-6 h-6" />
-                <span>Submit Behavior Record</span>
+                <Check className="w-5 h-5" strokeWidth={3} />
+                <span>Submit Record</span>
               </>
             )}
           </motion.button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

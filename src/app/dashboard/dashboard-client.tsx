@@ -147,20 +147,7 @@ export function DashboardClient({
     refetchInterval: 60000, // Auto-refresh every minute
   });
   
-  // If principal or vice principal, show dedicated principal dashboard
-  if (role === 'principal' || role === 'vice_principal') {
-    return (
-      <PrincipalDashboardContent
-        userName={userName}
-        initialStats={initialStats}
-        schoolId={schoolId}
-      />
-    );
-  }
-  
-  // Teachers use the unified dashboard (not a separate component)
-
-  // Recent activity query - optimized
+  // Recent activity query - optimized (must be called before any conditional returns)
   const { data: activity = initialActivity, error: activityError } = useQuery({
     queryKey: ['dashboard-activity', schoolId],
     queryFn: async () => {
@@ -191,13 +178,13 @@ export function DashboardClient({
         return initialActivity;
       }
     },
-    enabled: !!schoolId,
+    enabled: !!schoolId && role !== 'principal' && role !== 'vice_principal',
     initialData: initialActivity,
     staleTime: PERFORMANCE_BUDGETS.STALE_TIME,
     retry: 2,
   });
 
-  // Manual refresh function
+  // Manual refresh function (must be called before any conditional returns)
   const handleRefresh = useCallback(async () => {
     if (isRefreshing) return;
     setIsRefreshing(true);
@@ -212,6 +199,19 @@ export function DashboardClient({
       setIsRefreshing(false);
     }
   }, [isRefreshing, queryClient, router]);
+  
+  // If principal or vice principal, show dedicated principal dashboard
+  if (role === 'principal' || role === 'vice_principal') {
+    return (
+      <PrincipalDashboardContent
+        userName={userName}
+        initialStats={initialStats}
+        schoolId={schoolId}
+      />
+    );
+  }
+  
+  // Teachers use the unified dashboard (not a separate component)
 
   // Generate time-based greeting
   const getGreeting = () => {

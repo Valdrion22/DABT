@@ -53,33 +53,36 @@ function AppShellContent({
         notificationCount={notificationCount}
       />
 
-      <div
-        className="grid w-full max-w-full min-h-[100dvh] lg:min-h-[100dvh]"
-        style={{ gridTemplateColumns: isRTL ? '1fr auto' : 'auto 1fr', gridTemplateRows: 'auto 1fr' }}
-      >
-        <div style={{ gridColumn: '1 / -1' }} className="w-full max-w-full overflow-hidden">
-          <Topbar
-            user={user}
-            currentClass={currentClass}
-            notificationCount={notificationCount}
-            onSettingsOpen={onSettingsOpen}
-          />
-        </div>
+      {/* Fixed Sidebar */}
+      <Sidebar
+        sections={sections}
+        user={user}
+        currentClass={currentClass}
+        onTakeAttendance={onTakeAttendance}
+        onSettingsOpen={onSettingsOpen}
+        onProfileOpen={onProfileOpen}
+        onLogout={onLogout}
+        onHelpOpen={onHelpOpen}
+        logo={logo}
+      />
 
-        <Sidebar
-          sections={sections}
+      {/* Main content wrapper with margin for sidebar */}
+      <div className={`min-h-[100dvh] transition-all duration-300 ${
+        state.sidebarCollapsed ? 'lg:ms-[64px]' : 'lg:ms-[240px]'
+      }`}>
+        {/* Desktop Topbar */}
+        <Topbar
           user={user}
           currentClass={currentClass}
-          onTakeAttendance={onTakeAttendance}
+          notificationCount={notificationCount}
           onSettingsOpen={onSettingsOpen}
-          onProfileOpen={onProfileOpen}
-          onLogout={onLogout}
-          onHelpOpen={onHelpOpen}
-          logo={logo}
         />
 
         {/* Main content area - pt-14/pb-24 on mobile for fixed topbar and bottom nav */}
-        <main className="w-full max-w-full overflow-x-hidden overflow-y-auto pt-14 pb-24 lg:pt-0 lg:pb-0" aria-hidden={state.overlayOpen}>
+        <main 
+          className="w-full max-w-full overflow-x-hidden overflow-y-auto pt-14 pb-24 lg:pt-0 lg:pb-0"
+          aria-hidden={state.overlayOpen}
+        >
           {children}
         </main>
       </div>

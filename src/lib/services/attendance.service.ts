@@ -275,16 +275,16 @@ export async function completeScanSession(
 ): Promise<void> {
   const supabase = await createClient();
 
-  const updateData: Record<string, any> = {
+  const updateData = {
     ended_at: new Date().toISOString(),
     total_scans: totalScans,
     unique_students: uniqueStudents,
-    status: 'completed',
+    status: 'completed' as const,
   };
 
-  // @ts-expect-error - Supabase type inference issue with never type
   const { error } = await supabase
     .from('scan_sessions')
+    // @ts-ignore - Supabase type inference issue
     .update(updateData)
     .eq('id', sessionId);
 

@@ -43,7 +43,7 @@ export function Sidebar({
       initial={false}
       animate={{ width: sidebarCollapsed ? 64 : 240 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      className={`hidden lg:flex flex-col h-screen bg-white ${isRTL ? 'border-s' : 'border-e'} border-zinc-200/60 sticky top-0`}
+      className={`hidden lg:flex flex-col fixed top-0 h-screen overflow-y-auto bg-white ${isRTL ? 'border-s' : 'border-e'} border-zinc-200/60`}
       style={{ zIndex: 40 }}
       aria-label={locale === 'ar' ? 'القائمة الرئيسية' : 'Main navigation'}
       aria-hidden={state.overlayOpen}
@@ -80,7 +80,7 @@ export function Sidebar({
       </div>
 
       {!sidebarCollapsed && (
-        <div className="pb-2">
+        <div className="pb-2 mt-[140px]">
           <CurrentClassWidget classData={currentClass} onTakeAttendance={onTakeAttendance} />
         </div>
       )}
