@@ -774,7 +774,7 @@ export default function LoginPage() {
           .form-panel { 
             max-width: 100% !important; 
             width: 100% !important;
-            padding: 20px 24px !important;
+            padding: 16px 20px 20px !important;
             background: ${PAPER} !important;
             overflow-y: auto !important;
             overflow-x: hidden !important;
@@ -790,62 +790,64 @@ export default function LoginPage() {
             right: 0 !important;
             bottom: 0 !important;
             margin: 0 !important;
+            min-height: 100vh !important;
+            min-height: 100dvh !important;
           }
           
           /* Mobile-specific adjustments */
           .mobile-title {
-            font-size: clamp(28px, 7vw, 36px) !important;
-            margin-bottom: 8px !important;
+            font-size: clamp(24px, 6vw, 32px) !important;
+            margin-bottom: 6px !important;
             line-height: 1.2 !important;
           }
           
           .mobile-subtitle {
-            font-size: 14px !important;
-            margin-bottom: 16px !important;
+            font-size: 13px !important;
+            margin-bottom: 12px !important;
             line-height: 1.5 !important;
           }
           
           .mobile-kicker {
-            margin-bottom: 12px !important;
+            margin-bottom: 8px !important;
           }
           
           .mobile-kicker-number {
-            font-size: 18px !important;
+            font-size: 16px !important;
           }
           
           .mobile-kicker-text {
-            font-size: 13px !important;
+            font-size: 12px !important;
           }
           
           .mobile-form-gap {
-            gap: 14px !important;
+            gap: 12px !important;
           }
           
           .mobile-brand-logo {
-            width: 36px !important;
-            height: 36px !important;
-            font-size: 20px !important;
+            width: 32px !important;
+            height: 32px !important;
+            font-size: 18px !important;
           }
           
           .mobile-brand-text {
-            font-size: 10px !important;
+            font-size: 9px !important;
           }
           
           .mobile-lang-btn {
-            padding: 6px 12px !important;
-            font-size: 10px !important;
+            padding: 5px 10px !important;
+            font-size: 9px !important;
           }
           
           .form-input {
-            padding: 14px 40px 14px 14px !important;
-            font-size: 15px !important;
-            border-radius: 10px !important;
+            padding: 12px 36px 12px 12px !important;
+            font-size: 14px !important;
+            border-radius: 8px !important;
           }
           
           .cta-btn {
-            padding: 16px 20px !important;
-            font-size: 15px !important;
-            border-radius: 10px !important;
+            padding: 14px 18px !important;
+            font-size: 14px !important;
+            border-radius: 8px !important;
           }
           
           /* Hide floating shapes on mobile for cleaner look */
@@ -856,12 +858,14 @@ export default function LoginPage() {
           /* Adjust spacing for mobile - CRITICAL FIX */
           .mobile-content-wrapper {
             padding: 0 !important;
-            flex: 1 !important;
+            flex: 0 1 auto !important;
             display: flex !important;
             flex-direction: column !important;
-            justify-content: center !important;
+            justify-content: flex-start !important;
             min-height: 0 !important;
-            margin: 0 !important;
+            margin: 0 auto !important;
+            width: 100% !important;
+            max-width: 100% !important;
           }
           
           /* Compact form labels on mobile */
@@ -878,42 +882,69 @@ export default function LoginPage() {
           /* Make dev accounts section more compact on mobile */
           .dev-accounts-wrapper {
             grid-template-columns: 1fr !important;
-            max-height: 180px !important;
+            max-height: 150px !important;
             overflow-y: auto !important;
-            gap: 8px !important;
-            margin-top: 14px !important;
+            gap: 6px !important;
+            margin-top: 10px !important;
           }
           
           .dev-pill {
-            padding: 10px 12px !important;
-            font-size: 12px !important;
+            padding: 8px 10px !important;
+            font-size: 11px !important;
           }
           
           .dev-pill > div > div:first-child {
-            font-size: 12px !important;
+            font-size: 11px !important;
           }
           
           .dev-pill > div > div:last-child {
-            font-size: 10px !important;
+            font-size: 9px !important;
           }
           
           /* Compact footer on mobile */
           .mobile-footer {
-            font-size: 10px !important;
-            padding-top: 14px !important;
-            gap: 8px !important;
-            margin-top: 20px !important;
+            font-size: 9px !important;
+            padding-top: 12px !important;
+            gap: 6px !important;
+            margin-top: 16px !important;
           }
           
           .mobile-footer a {
-            font-size: 11px !important;
+            font-size: 10px !important;
           }
           
           /* Top bar spacing fix */
           .form-panel > div:first-child {
             flex-shrink: 0 !important;
             margin-bottom: 0 !important;
-            padding-bottom: 12px !important;
+            padding-bottom: 8px !important;
+          }
+          
+          /* Form labels more compact */
+          .form-input-wrap label {
+            font-size: 10px !important;
+            margin-bottom: 5px !important;
+          }
+          
+          /* Reduce icon sizes on mobile */
+          .form-input-wrap svg {
+            width: 16px !important;
+            height: 16px !important;
+          }
+          
+          /* Checkbox smaller on mobile */
+          .ck-box {
+            width: 18px !important;
+            height: 18px !important;
+          }
+          
+          .ck-wrap span {
+            font-size: 12px !important;
+          }
+          
+          /* Links smaller on mobile */
+          .link-primary, .link-subtle {
+            font-size: 12px !important;
           }
         }
 
@@ -1115,7 +1146,7 @@ export default function LoginPage() {
             width: "100%",
             position: "relative",
             zIndex: 3,
-            padding: "0",
+            padding: "20px 0",
             minHeight: "0", // Allow flex shrinking on mobile
           }}
         >
