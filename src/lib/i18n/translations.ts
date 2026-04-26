@@ -129,7 +129,6 @@ export interface Translations {
     viewRules: string;
     studentsNeedReview: string;
     studentsNearLateLimit: string;
-    allEvents: string;
   };
 
   // Greetings
@@ -716,7 +715,6 @@ export const translations: Record<Language, Translations> = {
       behaviorIncident: 'Behavior Incident',
       noEventsFound: 'No events found',
       noActivityRecorded: 'No activity recorded for today',
-      allEvents: 'All Events',
     },
     absences: {
       title: 'Absences',
@@ -1290,7 +1288,6 @@ export const translations: Record<Language, Translations> = {
       behaviorIncident: 'حادثة سلوكية',
       noEventsFound: 'لم يتم العثور على أحداث',
       noActivityRecorded: 'لم يتم تسجيل نشاط لليوم',
-      allEvents: 'جميع الأحداث',
     },
     absences: {
       title: 'الغياب',

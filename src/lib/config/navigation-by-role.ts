@@ -27,28 +27,33 @@ export const teacherNavigation: NavigationConfig = {
     {
       id: 'main-menu',
       title: 'Main Menu',
+      titleAr: 'القائمة الرئيسية',
       items: [
         {
           icon: LayoutDashboard,
           label: 'Dashboard',
+          labelAr: 'لوحة التحكم',
           href: '/dashboard',
           ariaLabel: 'Navigate to Dashboard'
         },
         {
           icon: LogOut,
           label: 'Exit Management',
+          labelAr: 'إدارة الخروج',
           href: '/dashboard/exits',
           ariaLabel: 'Navigate to Exit Management'
         },
         {
           icon: History,
           label: 'History',
-          href: '/history',
+          labelAr: 'السجل',
+          href: '/dashboard/history',
           ariaLabel: 'Navigate to History'
         },
         {
           icon: ScanLine,
           label: 'Scanner',
+          labelAr: 'الماسح الضوئي',
           href: '/dashboard/scanner',
           ariaLabel: 'Navigate to Scanner'
         },
@@ -57,17 +62,20 @@ export const teacherNavigation: NavigationConfig = {
     {
       id: 'system',
       title: 'System',
+      titleAr: 'النظام',
       items: [
         {
           icon: Settings,
           label: 'Settings',
-          href: '/settings',
+          labelAr: 'الإعدادات',
+          href: '/dashboard/settings',
           ariaLabel: 'Navigate to Settings'
         },
         {
           icon: HelpCircle,
           label: 'Help & Support',
-          href: '/support',
+          labelAr: 'المساعدة والدعم',
+          href: '/dashboard/support',
           ariaLabel: 'Navigate to Help and Support'
         },
       ]
@@ -145,13 +153,13 @@ export const principalNavigation: NavigationConfig = {
         {
           icon: Settings,
           label: 'School Settings',
-          href: '/settings',
+          href: '/dashboard/settings',
           ariaLabel: 'Navigate to School Settings'
         },
         {
           icon: HelpCircle,
           label: 'Help & Support',
-          href: '/support',
+          href: '/dashboard/support',
           ariaLabel: 'Navigate to Help and Support'
         },
       ]
@@ -187,13 +195,13 @@ export const studentAffairsNavigation: NavigationConfig = {
         {
           icon: Settings,
           label: 'Settings',
-          href: '/settings',
+          href: '/dashboard/settings',
           ariaLabel: 'Navigate to Settings'
         },
         {
           icon: HelpCircle,
           label: 'Help & Support',
-          href: '/support',
+          href: '/dashboard/support',
           ariaLabel: 'Navigate to Help and Support'
         },
       ]
@@ -259,16 +267,13 @@ export const attendanceOfficerNavigation: NavigationConfig = {
         {
           icon: HelpCircle,
           label: 'Help & Support',
-          href: '/support',
+          href: '/dashboard/support',
           ariaLabel: 'Navigate to Help and Support'
         },
       ]
     },
   ]
 };
-
-
-
 
 /**
  * Get navigation configuration based on user role

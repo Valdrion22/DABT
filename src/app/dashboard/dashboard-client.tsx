@@ -382,35 +382,18 @@ export function DashboardClient({
     }
   }, [isRefreshing, queryClient, router]);
   
-  // If principal or vice principal, show placeholder (will remake later)
-  if (role === 'principal' || role === 'vice_principal') {
-    return (
-      <div className="p-8">
-        <h1 className="text-2xl font-bold mb-4">Principal Dashboard</h1>
-        <p className="text-gray-600">Principal dashboard will be remade with optimized architecture.</p>
-      </div>
-    );
-  }
-  
-  // Student Affairs - has own dashboard (no redirect)
-  if (role === 'student_affairs') {
-    // Render student affairs dashboard inline (imported from student-affairs-client)
-    const StudentAffairsDashboard = require('@/app/dashboard/student-affairs/student-affairs-client').StudentAffairsDashboard;
-    return (
-      <ErrorBoundary>
-        <StudentAffairsDashboard />
-      </ErrorBoundary>
-    );
-  }
-  
-  // Attendance Officer - redirect to absences overview
+  // Redirect to role-specific dashboards
   React.useEffect(() => {
-    if (role === 'attendance_officer') {
+    if (role === 'principal' || role === 'vice_principal') {
+      router.push('/dashboard/principal');
+    } else if (role === 'student_affairs') {
+      router.push('/dashboard/student-affairs');
+    } else if (role === 'attendance_officer') {
       router.push('/dashboard/absences');
     }
   }, [role, router]);
 
-  if (role === 'attendance_officer') {
+  if (role === 'principal' || role === 'vice_principal' || role === 'student_affairs' || role === 'attendance_officer') {
     return <DashboardLoading />;
   }
   
