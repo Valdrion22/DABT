@@ -359,14 +359,14 @@ function HeroCarousel() {
 // Login Page
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Test accounts - passwords are managed securely via environment variables
+// Test accounts with passwords
 const TEST_ACCOUNTS = [
-  { username: "ahmed.harthi@school.om", role: "معلم", name: "أحمد الحارثي" },
-  { username: "fatima.saeedi@school.om", role: "معلمة", name: "فاطمة السعيدي" },
-  { username: "mohammed.balushi@school.om", role: "معلم", name: "محمد البلوشي" },
-  { username: "abdullah.hinai@school.om", role: "مدير", name: "عبدالله الهنائي" },
-  { username: "salim.rashidi@school.om", role: "ضابط غياب", name: "سالم الراشدي" },
-  { username: "maryam.balushi@school.om", role: "شؤون طلاب", name: "مريم البلوشي" },
+  { username: "ahmed.harthi@school.om", password: "Teacher123!", role: "معلم", name: "أحمد الحارثي" },
+  { username: "fatima.saeedi@school.om", password: "Teacher123!", role: "معلمة", name: "فاطمة السعيدي" },
+  { username: "mohammed.balushi@school.om", password: "Teacher123!", role: "معلم", name: "محمد البلوشي" },
+  { username: "abdullah.hinai@school.om", password: "teacher123", role: "مدير", name: "عبدالله الهنائي" },
+  { username: "salim.rashidi@school.om", password: "teacher123", role: "ضابط غياب", name: "سالم الراشدي" },
+  { username: "maryam.balushi@school.om", password: "teacher123", role: "شؤون طلاب", name: "مريم البلوشي" },
 ];
 
 // Dabt Brand Colors - Duolingo Style
@@ -485,9 +485,9 @@ export default function LoginPage() {
     setMode("check-email");
   };
 
-  const quickLogin = (u: string) => {
+  const quickLogin = (u: string, p: string) => {
     setUsernameOrEmail(u);
-    // Password should be entered manually for security
+    setPassword(p);
   };
 
   const toggleLanguage = () => {
@@ -1933,7 +1933,7 @@ export default function LoginPage() {
                     <button
                       key={account.username}
                       type="button"
-                      onClick={() => quickLogin(account.username)}
+                      onClick={() => quickLogin(account.username, account.password)}
                       className="dev-pill"
                     >
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
