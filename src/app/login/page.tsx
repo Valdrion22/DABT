@@ -537,6 +537,8 @@ export default function LoginPage() {
         right: 0,
         bottom: 0,
         overflow: "hidden",
+        margin: 0,
+        padding: 0,
       }}
     >
       <style>{`
@@ -544,9 +546,16 @@ export default function LoginPage() {
 
         /* Global mobile fix */
         @media (max-width: 1023px) {
-          html, body, #__next {
-            height: 100% !important;
-            width: 100% !important;
+          * {
+            margin: 0 !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+          }
+          
+          html, body, #__next, body > div {
+            height: 100vh !important;
+            height: 100dvh !important;
+            width: 100vw !important;
             margin: 0 !important;
             padding: 0 !important;
             overflow: hidden !important;
@@ -772,9 +781,9 @@ export default function LoginPage() {
           }
           
           .form-panel { 
-            max-width: 100% !important; 
-            width: 100% !important;
-            padding: 12px 18px 16px !important;
+            max-width: 100vw !important; 
+            width: 100vw !important;
+            padding: 0 !important;
             background: ${PAPER} !important;
             overflow-y: auto !important;
             overflow-x: hidden !important;
@@ -927,8 +936,19 @@ export default function LoginPage() {
           /* Top bar spacing fix */
           .form-panel > div:first-child {
             flex-shrink: 0 !important;
-            margin-bottom: 0 !important;
-            padding-bottom: 6px !important;
+            margin: 0 !important;
+            padding: 12px 18px 6px !important;
+          }
+          
+          /* Add padding to content wrapper on mobile */
+          .mobile-content-wrapper {
+            padding: 0 18px !important;
+          }
+          
+          /* Add padding to bottom section on mobile */
+          .form-panel > div:last-child {
+            padding: 0 18px 16px !important;
+            margin: 0 !important;
           }
           
           /* Form labels more compact */
@@ -1018,6 +1038,7 @@ export default function LoginPage() {
           padding: "32px 6%",
           display: "flex",
           flexDirection: "column",
+          margin: 0,
         }}
       >
         {/* Playful Duolingo-style floating shapes */}
