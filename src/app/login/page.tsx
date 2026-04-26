@@ -546,13 +546,7 @@ export default function LoginPage() {
 
         /* Global mobile fix */
         @media (max-width: 1023px) {
-          * {
-            margin: 0 !important;
-            padding: 0 !important;
-            box-sizing: border-box !important;
-          }
-          
-          html, body, #__next, body > div {
+          html, body {
             height: 100vh !important;
             height: 100dvh !important;
             width: 100vw !important;
@@ -792,7 +786,7 @@ export default function LoginPage() {
             display: flex !important;
             flex-direction: column !important;
             -webkit-overflow-scrolling: touch !important;
-            justify-content: flex-start !important;
+            justify-content: space-between !important;
             position: fixed !important;
             top: 0 !important;
             left: 0 !important;
@@ -805,61 +799,67 @@ export default function LoginPage() {
           
           /* Mobile-specific adjustments */
           .mobile-title {
-            font-size: clamp(22px, 5.5vw, 28px) !important;
-            margin-bottom: 4px !important;
-            line-height: 1.15 !important;
+            font-size: clamp(28px, 7vw, 34px) !important;
+            margin-bottom: 8px !important;
+            line-height: 1.2 !important;
+            font-weight: 900 !important;
           }
           
           .mobile-subtitle {
-            font-size: 12px !important;
-            margin-bottom: 10px !important;
-            line-height: 1.4 !important;
+            font-size: 13px !important;
+            margin-bottom: 20px !important;
+            line-height: 1.5 !important;
+            font-weight: 400 !important;
           }
           
           .mobile-kicker {
-            margin-bottom: 6px !important;
+            margin-bottom: 12px !important;
           }
           
           .mobile-kicker-number {
-            font-size: 14px !important;
+            font-size: 20px !important;
           }
           
           .mobile-kicker-text {
-            font-size: 11px !important;
+            font-size: 13px !important;
           }
           
           .mobile-form-gap {
-            gap: 10px !important;
+            gap: 14px !important;
           }
           
           .mobile-brand-logo {
-            width: 28px !important;
-            height: 28px !important;
-            font-size: 16px !important;
+            width: 36px !important;
+            height: 36px !important;
+            font-size: 20px !important;
           }
           
           .mobile-brand-text {
-            font-size: 8px !important;
+            font-size: 10px !important;
+            letter-spacing: 0.2em !important;
           }
           
           .mobile-lang-btn {
-            padding: 4px 8px !important;
-            font-size: 8px !important;
+            padding: 6px 12px !important;
+            font-size: 9px !important;
           }
           
           .form-input {
-            padding: 10px 34px 10px 10px !important;
-            font-size: 13px !important;
-            border-radius: 8px !important;
-            border-width: 1.5px !important;
+            padding: 14px 40px 14px 14px !important;
+            font-size: 15px !important;
+            border-radius: 10px !important;
+            border-width: 2px !important;
             border-bottom-width: 3px !important;
+            min-height: 52px !important;
           }
           
           .cta-btn {
-            padding: 12px 16px !important;
-            font-size: 13px !important;
-            border-radius: 8px !important;
-            border-bottom-width: 3px !important;
+            padding: 16px 20px !important;
+            font-size: 15px !important;
+            border-radius: 10px !important;
+            border-bottom-width: 4px !important;
+            min-height: 56px !important;
+            font-weight: 700 !important;
           }
           
           /* Hide floating shapes on mobile for cleaner look */
@@ -869,135 +869,140 @@ export default function LoginPage() {
           
           /* Adjust spacing for mobile - CRITICAL FIX */
           .mobile-content-wrapper {
-            padding: 0 !important;
-            flex: 0 1 auto !important;
+            padding: 0 20px !important;
+            flex: 1 1 auto !important;
             display: flex !important;
             flex-direction: column !important;
-            justify-content: flex-start !important;
+            justify-content: center !important;
             min-height: 0 !important;
             margin: 0 auto !important;
             width: 100% !important;
             max-width: 100% !important;
-            gap: 0 !important;
-          }
-          
-          /* Reduce all vertical spacing on mobile */
-          .mobile-content-wrapper > div {
-            margin-bottom: 0 !important;
           }
           
           /* Compact form labels on mobile */
           .form-input-wrap label {
-            font-size: 11px !important;
-            margin-bottom: 6px !important;
-          }
-          
-          /* Reduce vertical spacing in forms */
-          .mobile-form-gap > * {
-            margin-bottom: 0 !important;
+            font-size: 12px !important;
+            margin-bottom: 8px !important;
+            font-weight: 600 !important;
           }
           
           /* Make dev accounts section more compact on mobile */
           .dev-accounts-wrapper {
             grid-template-columns: 1fr !important;
-            max-height: 120px !important;
+            max-height: 160px !important;
             overflow-y: auto !important;
-            gap: 5px !important;
-            margin-top: 8px !important;
+            gap: 8px !important;
+            margin-top: 12px !important;
           }
           
           .dev-pill {
-            padding: 6px 8px !important;
-            font-size: 10px !important;
-            border-width: 1.5px !important;
-            border-bottom-width: 2px !important;
+            padding: 10px 12px !important;
+            font-size: 11px !important;
+            border-width: 2px !important;
+            border-bottom-width: 3px !important;
           }
           
           .dev-pill > div > div:first-child {
-            font-size: 10px !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
           }
           
           .dev-pill > div > div:last-child {
-            font-size: 8px !important;
+            font-size: 10px !important;
           }
           
           /* Compact footer on mobile */
           .mobile-footer {
-            font-size: 8px !important;
-            padding-top: 10px !important;
-            gap: 5px !important;
-            margin-top: 12px !important;
+            font-size: 10px !important;
+            padding: 16px 20px !important;
+            gap: 8px !important;
+            margin-top: 0 !important;
+            flex-wrap: wrap !important;
+            justify-content: center !important;
+            border-top: 1px solid rgba(0, 0, 0, 0.08) !important;
+          }
+          
+          .mobile-footer > div:first-child {
+            width: 100% !important;
+            text-align: center !important;
+            margin-bottom: 8px !important;
+          }
+          
+          .mobile-footer > div:last-child {
+            width: 100% !important;
+            justify-content: center !important;
           }
           
           .mobile-footer a {
-            font-size: 9px !important;
+            font-size: 11px !important;
           }
           
           /* Top bar spacing fix */
           .form-panel > div:first-child {
             flex-shrink: 0 !important;
             margin: 0 !important;
-            padding: 12px 18px 6px !important;
-          }
-          
-          /* Add padding to content wrapper on mobile */
-          .mobile-content-wrapper {
-            padding: 0 18px !important;
+            padding: 16px 20px !important;
           }
           
           /* Add padding to bottom section on mobile */
           .form-panel > div:last-child {
-            padding: 0 18px 16px !important;
+            padding: 0 !important;
             margin: 0 !important;
-          }
-          
-          /* Form labels more compact */
-          .form-input-wrap label {
-            font-size: 9px !important;
-            margin-bottom: 4px !important;
+            flex-shrink: 0 !important;
           }
           
           /* Reduce icon sizes on mobile */
           .form-input-wrap svg {
-            width: 14px !important;
-            height: 14px !important;
+            width: 18px !important;
+            height: 18px !important;
           }
           
-          /* Checkbox smaller on mobile */
+          /* Checkbox on mobile */
           .ck-box {
+            width: 20px !important;
+            height: 20px !important;
+          }
+          
+          .ck-wrap span {
+            font-size: 13px !important;
+          }
+          
+          /* Links on mobile */
+          .link-primary, .link-subtle {
+            font-size: 13px !important;
+          }
+          
+          /* Remember/Forgot row */
+          .mobile-remember-row {
+            padding-top: 4px !important;
+            margin-bottom: 4px !important;
+          }
+          
+          /* No account text */
+          .mobile-no-account {
+            padding-top: 8px !important;
+            font-size: 13px !important;
+          }
+          
+          /* Error/success messages */
+          .hc-fade-up {
+            padding: 12px 14px !important;
+            font-size: 13px !important;
+          }
+          
+          .hc-fade-up svg {
             width: 16px !important;
             height: 16px !important;
           }
           
-          .ck-wrap span {
+          /* Dev accounts toggle button */
+          .mobile-dev-toggle {
             font-size: 11px !important;
-          }
-          
-          /* Links smaller on mobile */
-          .link-primary, .link-subtle {
-            font-size: 11px !important;
-          }
-          
-          /* Remember/Forgot row more compact */
-          .mobile-remember-row {
-            padding-top: 2px !important;
-          }
-          
-          /* No account text smaller */
-          .mobile-no-account {
-            padding-top: 2px !important;
-            font-size: 11px !important;
-          }
-          
-          /* Error/success messages more compact */
-          .hc-fade-up {
-            padding: 8px 10px !important;
-            font-size: 11px !important;
-          }
-          
-          .hc-fade-up svg {
-            width: 13px !important;
-            height: 13px !important;
+            padding: 12px 20px !important;
+            text-align: center !important;
+            display: block !important;
+            width: 100% !important;
           }
         }
 
@@ -1894,9 +1899,10 @@ export default function LoginPage() {
         <div style={{ position: "relative", zIndex: 3, marginTop: "auto" }}>
           {/* Dev accounts disclosure — tiny, no more amber panel */}
           {mode === "login" && (
-            <div style={{ marginBottom: "24px" }}>
+            <div style={{ marginBottom: "20px", padding: "0 20px" }}>
               <button
                 onClick={() => setShowTestAccounts(!showTestAccounts)}
+                className="mobile-dev-toggle"
                 style={{
                   background: "none",
                   border: "none",
@@ -1987,6 +1993,7 @@ export default function LoginPage() {
               color: INK_MUTED,
               flexWrap: "wrap",
               gap: "12px",
+              padding: "20px",
             }}
           >
             <div
