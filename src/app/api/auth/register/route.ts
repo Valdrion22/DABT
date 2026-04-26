@@ -128,23 +128,20 @@ export async function POST(request: NextRequest) {
     }
 
     // Create user record in users table
-    // For teachers, person_id is the same as auth user id (UUID)
     const { error: dbError } = await supabaseAdmin
       .from('users')
       .insert({
         id: authData.user.id,
         school_id: schoolId,
         role: 'teacher',
-        person_id: null, // Teachers don't need person_id initially
+        person_id: null,
         email: email,
         full_name_ar: fullNameAr,
         full_name_en: fullNameEn,
         phone: phone || null,
         preferred_language: preferredLanguage,
-        is_active: true,
-        is_locked: false,
-        failed_login_attempts: 0
-      });
+        active: true,
+      } as any);
 
     if (dbError) {
       console.error('Database insert error:', dbError);
