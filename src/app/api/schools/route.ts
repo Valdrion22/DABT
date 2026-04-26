@@ -5,22 +5,12 @@
  */
 
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-// Use service role for public school list (no auth required)
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_KEY!,
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false
-    }
-  }
-);
+import { createServiceClient } from '@/lib/supabase/service';
 
 export async function GET() {
   try {
+    const supabaseAdmin = createServiceClient();
+    
     const { data: schools, error } = await supabaseAdmin
       .from('schools')
       .select('id, name_ar, name_en, logo_url')
