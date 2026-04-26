@@ -8,9 +8,6 @@ import {
   getFirstPeriodAbsences
 } from '@/lib/api/server/queries/attendance-officer';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
-
 export default async function AbsencesOverviewPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

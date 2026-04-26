@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/client';
 import { AttendanceModeSwitcher } from '@/features/attendance/components/attendance-mode-switcher';
 import { AttendanceStudentList } from '@/features/attendance/components/attendance-student-list';
 import { AttendanceDoneButton } from '@/features/attendance/components/attendance-done-button';
+import { OfflineIndicator } from '@/features/attendance/components/offline-indicator';
+import { useAttendanceSession } from '@/features/attendance/hooks/use-attendance-session';
 import type { ScanType } from '@/features/scanner/lib/mode-config';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Users, UserCheck, UserX, VideoOff } from 'lucide-react';
@@ -243,6 +245,45 @@ function AttendanceScannerContent() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  // Session management
+  const { 
+    session, 
+    startSession, 
+    addScan: addSessionScan, 
+    closeSession,
+    isOnline,
+    pendingCount 
+  } = useAttendanceSession();
+
+  // Auto-start session when component mounts
+  useEffect(() => {
+    if (!session && grade && section && period) {
+      // Get user data for teacherId/schoolId
+      (async () => {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        
+        const { data: userData } = await supabase
+          .from('users')
+          .select('school_id')
+          .eq('id', user.id)
+          .single();
+        
+        if (userData) {
+          startSession({
+            grade,
+            section,
+            periodNumber: parseInt(period),
+            subject: subject ? decodeURIComponent(subject) : undefined,
+            teacherId: user.id,
+            schoolId: (userData as any).school_id,
+          });
+        }
+      })();
+    }
+  }, [session, grade, section, period, subject, startSession]);
+
   // Fetch students from Supabase
   useEffect(() => {
     async function fetchStudents() {
@@ -312,7 +353,7 @@ function AttendanceScannerContent() {
   const rate = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
 
   // Handle scan result (from QR code)
-  const handleScan = useCallback((personId: number, position?: { x: number; y: number }) => {
+  const handleScan = useCallback(async (personId: number, position?: { x: number; y: number }) => {
     setStudents(prev => {
       const student = prev.find(s => s.personId === personId);
       if (!student || student.isPresent) return prev;
@@ -322,6 +363,19 @@ function AttendanceScannerContent() {
       setLastScannedName(studentName);
       setShowScanFlash(true);
       setTimeout(() => setShowScanFlash(false), 1200);
+
+      // Add to session (offline-first)
+      if (session) {
+        addSessionScan({
+          studentId: student.id,
+          studentName,
+          studentGrade: student.grade,
+          studentSection: student.section,
+          classStartTime: new Date(), // TODO: get from schedule
+        }).catch(err => {
+          console.error('Failed to add scan to session:', err);
+        });
+      }
 
       // In multi mode, add scan position indicator
       if (scanMode === 'multi' && position) {
@@ -365,7 +419,7 @@ function AttendanceScannerContent() {
           : s
       );
     });
-  }, [locale, scanMode]);
+  }, [locale, scanMode, session, addSessionScan]);
 
   // Process QR data - extract person_id
   const handleQRData = useCallback((data: string, position?: { x: number; y: number }) => {
@@ -404,39 +458,8 @@ function AttendanceScannerContent() {
     try {
       setIsSaving(true);
       
-      // Use Server Actions instead of API route
-      const { createScanSession, saveScanEvents, completeScanSession } = await import('@/lib/actions/attendance');
-      
-      const classData = grade && section
-        ? {
-            mode: 'attendance' as const,
-            grade: parseInt(grade),
-            section,
-            subject: subject ? decodeURIComponent(subject) : undefined,
-            period: period ? parseInt(period) : undefined,
-          }
-        : { mode: 'attendance' as const };
-
-      const scannedPersonIds = students.filter(s => s.isPresent).map(s => s.personId);
-
-      // Create or use existing session
-      let currentSessionId = sessionId;
-      if (!currentSessionId) {
-        currentSessionId = await createScanSession(classData);
-      }
-
-      // Save scan events
-      await saveScanEvents({
-        sessionId: currentSessionId!,
-        personIds: scannedPersonIds,
-      });
-
-      // Complete session
-      await completeScanSession(
-        currentSessionId!,
-        scannedPersonIds.length,
-        scannedPersonIds.length
-      );
+      // Close session (auto-syncs if online, queues if offline)
+      await closeSession();
 
       setShowSuccess(true);
       setTimeout(() => router.back(), 1500);
@@ -828,6 +851,9 @@ function AttendanceScannerContent() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* ── Offline Indicator ──────────────────────────────────── */}
+      <OfflineIndicator />
     </div>
   );
 }
