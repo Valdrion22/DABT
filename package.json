@@ -21,7 +21,6 @@
     "clean:all": "rimraf .next .turbo node_modules/.cache node_modules package-lock.json",
     "clean:temp": "node scripts/clean-temp-build.js",
     "speed-boost": "powershell -ExecutionPolicy Bypass -File scripts/speed-boost.ps1",
-
     "vercel:scan": "python scripts/python/vercel_pre_deploy_scan.py",
     "vercel:check": "python scripts/python/vercel_deployment_checker.py --skip-build",
     "vercel:full": "python scripts/python/vercel_deployment_checker.py",
@@ -35,6 +34,7 @@
     "@supabase/supabase-js": "^2.45.4",
     "@tanstack/react-query": "^5.59.0",
     "@tanstack/react-virtual": "^3.13.23",
+    "@types/uuid": "^10.0.0",
     "@zxing/library": "^0.21.3",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
@@ -53,6 +53,7 @@
     "react-dom": "19.2.4",
     "react-hook-form": "^7.72.1",
     "tailwind-merge": "^3.5.0",
+    "uuid": "^14.0.0",
     "zod": "^4.3.6",
     "zustand": "^5.0.12"
   },

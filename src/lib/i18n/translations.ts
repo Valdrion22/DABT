@@ -98,6 +98,37 @@ export interface Translations {
     behaviorIncident: string;
     noEventsFound: string;
     noActivityRecorded: string;
+  };
+
+  // Absences (Attendance Officer)
+  absences: {
+    title: string;
+    controlCenter: string;
+    absentToday: string;
+    lateToday: string;
+    firstPeriodAbsent: string;
+    needsReview: string;
+    dailyAbsences: string;
+    firstPeriodLate: string;
+    studentSearch: string;
+    classView: string;
+    auditLog: string;
+    absencePolicy: string;
+    urgentAttention: string;
+    reviewNow: string;
+    teacherScanStatus: string;
+    attendanceByGrade: string;
+    noScansToday: string;
+    classesWithoutAttendance: string;
+    noDataAvailable: string;
+    manageTodayAbsences: string;
+    reviewFirstPeriod: string;
+    searchStudentRecord: string;
+    reviewByClass: string;
+    trackAllEdits: string;
+    viewRules: string;
+    studentsNeedReview: string;
+    studentsNearLateLimit: string;
     allEvents: string;
   };
 
@@ -687,6 +718,35 @@ export const translations: Record<Language, Translations> = {
       noActivityRecorded: 'No activity recorded for today',
       allEvents: 'All Events',
     },
+    absences: {
+      title: 'Absences',
+      controlCenter: 'Absence Control Center',
+      absentToday: 'Absent Today',
+      lateToday: 'Late Today',
+      firstPeriodAbsent: 'First Period Absent',
+      needsReview: 'Needs Review',
+      dailyAbsences: 'Daily Absences',
+      firstPeriodLate: 'First Period & Late',
+      studentSearch: 'Student Search',
+      classView: 'Class View',
+      auditLog: 'Audit Log',
+      absencePolicy: 'Absence Policy',
+      urgentAttention: 'Needs Urgent Attention',
+      reviewNow: 'Review Now',
+      teacherScanStatus: 'Teacher Scan Status',
+      attendanceByGrade: 'Attendance by Grade',
+      noScansToday: 'No scans today',
+      classesWithoutAttendance: 'classes without attendance',
+      noDataAvailable: 'No data available',
+      manageTodayAbsences: "Manage today's absences by class and period",
+      reviewFirstPeriod: 'Review first period absences and late calculations',
+      searchStudentRecord: "Search for a specific student's absence record",
+      reviewByClass: 'Review absences by class and section',
+      trackAllEdits: 'Track all edits to attendance records',
+      viewRules: 'View late and absence rules',
+      studentsNeedReview: 'students need attendance status review',
+      studentsNearLateLimit: 'students near late limit (5 lates = 1 absence)',
+    },
     greeting: {
       morning: 'Good morning',
       afternoon: 'Good afternoon',
@@ -1231,6 +1291,35 @@ export const translations: Record<Language, Translations> = {
       noEventsFound: 'لم يتم العثور على أحداث',
       noActivityRecorded: 'لم يتم تسجيل نشاط لليوم',
       allEvents: 'جميع الأحداث',
+    },
+    absences: {
+      title: 'الغياب',
+      controlCenter: 'مركز التحكم في الغياب',
+      absentToday: 'غائب اليوم',
+      lateToday: 'متأخر اليوم',
+      firstPeriodAbsent: 'غياب الحصة الأولى',
+      needsReview: 'يحتاج مراجعة',
+      dailyAbsences: 'الغياب اليومي',
+      firstPeriodLate: 'الحصة الأولى والتأخير',
+      studentSearch: 'بحث عن طالب',
+      classView: 'عرض حسب الفصل',
+      auditLog: 'سجل التعديلات',
+      absencePolicy: 'سياسة الغياب',
+      urgentAttention: 'يحتاج انتباه عاجل',
+      reviewNow: 'مراجعة الآن',
+      teacherScanStatus: 'حالة تسجيل المعلمين',
+      attendanceByGrade: 'معدل الحضور حسب الصف',
+      noScansToday: 'لا توجد عمليات مسح اليوم',
+      classesWithoutAttendance: 'فصل بدون حضور',
+      noDataAvailable: 'لا توجد بيانات',
+      manageTodayAbsences: 'إدارة غياب اليوم حسب الفصل والحصة',
+      reviewFirstPeriod: 'مراجعة غياب الحصة الأولى وحساب التأخير',
+      searchStudentRecord: 'البحث عن سجل غياب طالب معين',
+      reviewByClass: 'مراجعة الغياب حسب الفصل والشعبة',
+      trackAllEdits: 'تتبع جميع التعديلات على سجلات الحضور',
+      viewRules: 'عرض قواعد التأخير والغياب',
+      studentsNeedReview: 'طالب بحاجة لمراجعة حالة الحضور',
+      studentsNearLateLimit: 'طالب قريب من حد التأخير (5 تأخيرات = 1 غياب)',
     },
     greeting: {
       morning: 'صباح الخير',

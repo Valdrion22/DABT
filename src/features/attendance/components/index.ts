@@ -1,3 +1,6 @@
-export { AttendanceModeSwitcher } from './attendance-mode-switcher';
-export { AttendanceDoneButton } from './attendance-done-button';
-export { AttendanceStudentList } from './attendance-student-list';
+export * from './session-controls';
+export * from './scan-feedback';
+export * from './offline-indicator';
+export * from './attendance-student-list';
+export * from './attendance-mode-switcher';
+export * from './attendance-done-button';

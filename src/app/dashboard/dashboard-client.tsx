@@ -9,7 +9,7 @@
 
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -404,8 +404,13 @@ export function DashboardClient({
   }
   
   // Attendance Officer - redirect to absences overview
+  React.useEffect(() => {
+    if (role === 'attendance_officer') {
+      router.push('/dashboard/absences');
+    }
+  }, [role, router]);
+
   if (role === 'attendance_officer') {
-    router.push('/dashboard/absences');
     return <DashboardLoading />;
   }
   
