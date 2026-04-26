@@ -74,9 +74,17 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isLive, setIsLive] = useState(true);
 
-  // Check overdue exits on mount (replaces cron)
+  // Check overdue exits on mount + poll every 30 seconds (replaces Vercel cron)
   useEffect(() => {
+    // Initial check
     checkOverdueExitsClient();
+    
+    // Poll every 30 seconds while page is open
+    const interval = setInterval(() => {
+      checkOverdueExitsClient();
+    }, 30000); // 30 seconds
+    
+    return () => clearInterval(interval);
   }, []);
 
   // Real-time Supabase subscription for exit requests
