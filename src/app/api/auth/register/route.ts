@@ -55,7 +55,10 @@ export async function POST(request: NextRequest) {
       .from('schools')
       .select('id, name_ar, name_en, is_active')
       .eq('id', schoolId)
-      .single();
+      .single() as { 
+        data: { id: string; name_ar: string; name_en: string; is_active: boolean } | null; 
+        error: any 
+      };
 
     if (schoolError || !school) {
       return NextResponse.json(
