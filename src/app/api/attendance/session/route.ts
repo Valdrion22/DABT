@@ -181,17 +181,14 @@ export async function POST(request: NextRequest) {
     }
 
     // Update scan session stats
-    const updateData = {
-      ended_at: new Date().toISOString(),
-      total_scans: scannedPersonIds.length,
-      unique_students: scannedPersonIds.length,
-      status: 'completed' as const,
-    };
-    
     await supabase
       .from('scan_sessions')
-      // @ts-ignore - Supabase type inference issue
-      .update(updateData)
+      .update({
+        ended_at: new Date().toISOString(),
+        total_scans: scannedPersonIds.length,
+        unique_students: scannedPersonIds.length,
+        status: 'completed' as const,
+      } as any)
       .eq('id', finalSessionId);
 
     return NextResponse.json({

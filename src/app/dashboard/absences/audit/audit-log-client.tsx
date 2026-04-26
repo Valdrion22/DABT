@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useLanguage } from '@/contexts/language-context';
+import { useLanguageContext } from '@/contexts/language-context';
 import { createClient } from '@/lib/supabase/client';
 import { FileText, Calendar, User, Clock, Filter } from 'lucide-react';
 

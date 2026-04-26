@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useLanguage } from '@/contexts/language-context';
+import { useLanguageContext } from '@/contexts/language-context';
 import { createClient } from '@/lib/supabase/client';
 import { Calendar, Users, AlertCircle, Clock, BookOpen } from 'lucide-react';
 import { useRouter } from 'next/navigation';
