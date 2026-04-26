@@ -669,3 +669,78 @@ export const getAttendanceAuditLog = cache(async (attendanceRecordId: string) =>
     };
   }
 });
+
+
+/**
+ * Get all audit log entries with filters
+ */
+export const getAllAuditEntries = cache(async (filters: {
+  startDate: string;
+  endDate: string;
+  studentSearch?: string;
+  oldStatus?: string;
+  newStatus?: string;
+  page?: number;
+  pageSize?: number;
+}) => {
+  try {
+    const supabase = await createClient();
+    const schoolId = await getUserSchoolId();
+    
+    if (!schoolId) {
+      return { data: null, error: 'Unauthorized', count: 0 };
+    }
+    
+    const page = filters.page || 1;
+    const pageSize = filters.pageSize || 20;
+    const start = (page - 1) * pageSize;
+    const end = start + pageSize - 1;
+    
+    let query = supabase
+      .from('attendance_audit_log')
+      .select(
+        `
+        *,
+        students!inner (
+          full_name_ar,
+          full_name_en,
+          grade,
+          section
+        ),
+        users!attendance_audit_log_changed_by_fkey (
+          full_name_ar,
+          full_name_en
+        )
+      `,
+        { count: 'exact' }
+      )
+      .eq('school_id', schoolId)
+      .gte('date', filters.startDate)
+      .lte('date', filters.endDate)
+      .order('changed_at', { ascending: false });
+    
+    if (filters.oldStatus) {
+      query = query.eq('old_status', filters.oldStatus);
+    }
+    
+    if (filters.newStatus) {
+      query = query.eq('new_status', filters.newStatus);
+    }
+    
+    query = query.range(start, end);
+    
+    const { data, error, count } = await query;
+    
+    if (error) {
+      return { data: null, error: error.message, count: 0 };
+    }
+    
+    return { data: data || [], error: null, count: count || 0 };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Unknown error',
+      count: 0,
+    };
+  }
+});

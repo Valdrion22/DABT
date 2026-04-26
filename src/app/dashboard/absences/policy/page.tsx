@@ -14,9 +14,14 @@ export default async function PolicyPage() {
     .from('users')
     .select('school_id, role')
     .eq('id', user.id)
-    .single();
+    .single() as { 
+      data: { 
+        role: string; 
+        school_id: string | null; 
+      } | null 
+    };
   
-  if (!userData || userData.role !== 'attendance_officer') {
+  if (!userData || userData.role !== 'attendance_officer' || !userData.school_id) {
     redirect('/dashboard');
   }
   
