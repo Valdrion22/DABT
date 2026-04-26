@@ -42,6 +42,7 @@ export function Sidebar({
 
   return (
     <motion.aside
+      key={`sidebar-${locale}`}
       initial={false}
       animate={{ width: sidebarCollapsed ? 64 : 240 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
