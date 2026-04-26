@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { ErrorBoundary } from '@/lib/error-handling/error-boundary';
 import { useTranslation } from '@/lib/i18n';
 import { ReturnButton } from '@/features/exits/components/return-button';
+import { checkOverdueExitsClient } from '@/lib/exits/check-overdue';
 import { 
   Users, 
   QrCode, 
@@ -72,6 +73,11 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isLive, setIsLive] = useState(true);
+
+  // Check overdue exits on mount (replaces cron)
+  useEffect(() => {
+    checkOverdueExitsClient();
+  }, []);
 
   // Real-time Supabase subscription for exit requests
   useEffect(() => {
@@ -224,7 +230,7 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
           id: req.id,
           studentName: student?.full_name_ar || 'غير معروف',
           initials,
-          destination: DESTINATION_MAP[String(req.destination_id)] || req.destination_id,
+          destination: DESTINATION_MAP[String(req.destination_id)] || req.destination_id || 'غير محدد',
           time: timeStr,
           status,
           grade: student?.grade || 0,

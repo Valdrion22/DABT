@@ -14,12 +14,7 @@
       "NODE_OPTIONS": "--max-old-space-size=4096"
     }
   },
-  "crons": [
-    {
-      "path": "/api/cron/check-overdue-exits",
-      "schedule": "*/5 * * * *"
-    }
-  ],
+
   "headers": [
     {
       "source": "/(.*)",
