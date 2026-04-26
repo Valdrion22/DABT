@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Home, LogOut, History, ScanLine, Settings, HelpCircle, Users, Shield, Calendar, FileText, Search, BarChart3, Flag } from 'lucide-react';
+import { Home, LogOut, History, ScanLine, Settings, Users, Search, BarChart3, Flag } from 'lucide-react';
 import { AppShell } from '@/components/shell';
 import type { NavSection, UserProfile, CurrentClass } from '@/components/shell';
 import { useUser } from '@/lib/contexts/user-context';
@@ -59,35 +59,17 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   // Map navigation config to NavSection format for AppShell
   const sections: NavSection[] = useMemo(() => {
-    const iconMap: Record<string, any> = {
-      'LayoutDashboard': Home,
-      'LogOut': LogOut,
-      'History': History,
-      'ScanLine': ScanLine,
-      'Settings': Settings,
-      'HelpCircle': HelpCircle,
-      'Users': Users,
-      'Search': Search,
-      'Calendar': Calendar,
-      'Flag': Flag,
-      'BarChart3': BarChart3,
-      'FileText': FileText,
-    };
-
     return navigationConfig.sections.map(section => ({
       id: section.id,
       label: section.title,
-      labelAr: section.title, // TODO: Add Arabic translations
-      items: section.items.map(item => {
-        const iconName = item.icon.name || 'Home';
-        return {
-          id: item.href.split('/').pop() || item.label.toLowerCase().replace(/\s+/g, '-'),
-          label: item.label,
-          labelAr: item.label, // TODO: Add Arabic translations
-          icon: iconMap[iconName] || Home,
-          href: item.href,
-        };
-      }),
+      labelAr: section.titleAr,
+      items: section.items.map(item => ({
+        id: item.href.split('/').pop() || item.label.toLowerCase().replace(/\s+/g, '-'),
+        label: item.label,
+        labelAr: item.labelAr,
+        icon: item.icon,
+        href: item.href,
+      })),
     }));
   }, [navigationConfig]);
 
