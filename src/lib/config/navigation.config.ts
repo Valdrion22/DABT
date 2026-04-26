@@ -13,12 +13,14 @@ import {
  * Represents a single navigation item with icon, label, and route
  * @property icon - LucideIcon component for the navigation item
  * @property label - Display text for the navigation item (non-empty, trimmed)
+ * @property labelAr - Arabic display text for the navigation item
  * @property href - Route path (must start with '/')
  * @property ariaLabel - Optional custom ARIA label for accessibility (non-empty if provided)
  */
 export interface NavigationItem {
   readonly icon: LucideIcon;
   readonly label: string;
+  readonly labelAr: string;
   readonly href: string;
   readonly ariaLabel?: string;
 }
@@ -27,11 +29,13 @@ export interface NavigationItem {
  * Represents a group of navigation items under a section title
  * @property id - Unique identifier for the section (must be unique across all sections)
  * @property title - Section heading displayed in the UI (non-empty, trimmed)
+ * @property titleAr - Arabic section heading
  * @property items - Array of navigation items in this section (must be non-empty)
  */
 export interface NavigationSection {
   readonly id: string;
   readonly title: string;
+  readonly titleAr: string;
   readonly items: readonly NavigationItem[];
 }
 
