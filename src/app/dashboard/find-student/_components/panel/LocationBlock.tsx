@@ -74,7 +74,7 @@ export function LocationBlock({ snapshot }: LocationBlockProps) {
             {snapshot.exitExpectedBack && (
               <div className="flex items-center gap-2 text-xs text-amber-600 mt-1">
                 <Clock className="w-3.5 h-3.5" />
-                <span>العودة المتوقعة: {new Date(snapshot.exitExpectedBack).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>العودة المتوقعة: {new Date(String(snapshot.exitExpectedBack)).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
             )}
           </div>
@@ -115,7 +115,7 @@ export function LocationBlock({ snapshot }: LocationBlockProps) {
             {snapshot.exitExpectedBack && (
               <div className="flex items-center gap-2 text-xs text-red-600 mt-1">
                 <Clock className="w-3.5 h-3.5" />
-                <span>كان من المفترض العودة: {new Date(snapshot.exitExpectedBack).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>كان من المفترض العودة: {new Date(String(snapshot.exitExpectedBack)).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
             )}
           </div>

@@ -185,9 +185,9 @@ export async function getAllFromCache<T>(
     }
 
     const db = await getDB();
-    const data = await db.getAllFromIndex(store as any, indexName as any, indexValue);
+    const data = await (db as IDBPDatabase).getAllFromIndex(store as string, indexName, indexValue);
     
-    return data || null;
+    return (data as T[]) || null;
   } catch (error) {
     console.error(`Failed to get all from cache (${store}):`, error);
     return null;

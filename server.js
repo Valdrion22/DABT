@@ -16,7 +16,7 @@ const hostname = '0.0.0.0';
 const port = process.env.PORT || 2035;
 
 // 🔥 Ultra-optimized Next.js initialization
-// Use default .next directory to avoid path joining issues with Turbopack
+// Supports symlinked .next directory for network drive speed optimization
 const app = next({ 
   dev, 
   hostname, 
@@ -27,7 +27,7 @@ const app = next({
     generateEtags: false, // Skip ETag generation
     poweredByHeader: false,
     reactStrictMode: false, // Faster renders in dev
-    // Use default distDir to avoid Turbopack path issues
+    // Use .next (supports symlinks for network drive optimization)
     distDir: '.next',
   }
 });

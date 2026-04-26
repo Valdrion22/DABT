@@ -4,10 +4,12 @@
  * Apple-inspired dark mode loading with smooth animations
  */
 
-import { Skeleton } from '@/components/loading/skeletons';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingTimeout } from '@/components/ui/loading-timeout';
 
 export default function ScannerLoading() {
   return (
+    <LoadingTimeout>
     <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md space-y-6">
         {/* Camera preview skeleton with breathing animation */}
@@ -51,6 +53,7 @@ export default function ScannerLoading() {
         </div>
       </div>
     </div>
+    </LoadingTimeout>
   );
 }
 

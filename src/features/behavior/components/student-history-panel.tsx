@@ -3,6 +3,7 @@
 import { AlertTriangle, Clock, User, TrendingUp } from 'lucide-react';
 import type { StudentBehaviorSummary, BehaviorIncident } from '@/lib/types/behavior';
 import { getViolationLabel,  getPatternSeverityColor } from '@/lib/types/behavior';
+import { useTranslation } from '@/lib/i18n';
 
 // ─── PROPS ───────────────────────────────────────────────────────────────────
 
@@ -19,6 +20,8 @@ export function StudentHistoryPanel({
   summary,
   isLoading
 }: StudentHistoryPanelProps) {
+  const { t } = useTranslation();
+  
   // ── Empty State ────────────────────────────────────────────────────────────
 
   if (!studentId) {
@@ -27,9 +30,9 @@ export function StudentHistoryPanel({
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 mb-4">
           <User className="h-8 w-8 text-slate-400" />
         </div>
-        <h3 className="text-lg font-bold text-slate-900 mb-2">No Student Selected</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-2">{t.dashboard.noStudentSelected}</h3>
         <p className="text-sm text-slate-600">
-          Select a student to view their behavior history and patterns
+          {t.dashboard.selectStudentToViewHistory}
         </p>
       </div>
     );
@@ -75,8 +78,8 @@ export function StudentHistoryPanel({
     <div className="h-full rounded-[22px] bg-white border border-slate-200 overflow-hidden flex flex-col">
       {/* Header */}
       <div className="p-6 border-b border-slate-200">
-        <h3 className="text-lg font-bold text-slate-900 mb-1">Behavior History</h3>
-        <p className="text-sm text-slate-600">Recent incidents and patterns</p>
+        <h3 className="text-lg font-bold text-slate-900 mb-1">{t.dashboard.behaviorHistory}</h3>
+        <p className="text-sm text-slate-600">{t.dashboard.recentIncidentsAndPatterns}</p>
       </div>
 
       {/* Scrollable Content */}
@@ -194,10 +197,10 @@ export function StudentHistoryPanel({
 
         {/* Recent Incidents */}
         <div className="space-y-3">
-          <h4 className="text-sm font-semibold text-slate-700">Recent Incidents (Last 5)</h4>
+          <h4 className="text-sm font-semibold text-slate-700">{t.dashboard.recentIncidents} ({t.time.lastMonth})</h4>
           {summary.recent_incidents.length === 0 ? (
             <div className="p-4 rounded-[14px] bg-green-50 border border-green-200 text-center">
-              <p className="text-sm text-green-700 font-medium">No recent incidents</p>
+              <p className="text-sm text-green-700 font-medium">{t.dashboard.noRecentIncidents}</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -231,7 +234,7 @@ function IncidentCard({ incident }: { incident: BehaviorIncident }) {
     3: { bg: '#FEE2E2', border: '#FECACA', text: '#991B1B' }
   };
 
-  const colors = severityColors[incident.severity_level];
+  const colors = severityColors[String(incident.severity_level)];
 
   return (
     <div

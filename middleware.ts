@@ -6,12 +6,14 @@ export async function middleware(request: NextRequest) {
   try {
     const pathname = request.nextUrl.pathname;
 
-    // OPTIMIZED: Early return for static assets and API routes
+    // OPTIMIZED: Early return for static assets, API routes, and images
     if (
       pathname.startsWith('/_next') ||
       pathname.startsWith('/api') ||
-      pathname.includes('.') ||
-      pathname.startsWith('/favicon')
+      pathname.startsWith('/favicon') ||
+      pathname.startsWith('/images') ||
+      pathname.startsWith('/public') ||
+      pathname.match(/\.(ico|png|jpg|jpeg|svg|gif|webp|css|js|woff|woff2|ttf|eot)$/)
     ) {
       return NextResponse.next();
     }
@@ -84,15 +86,21 @@ export async function middleware(request: NextRequest) {
 
     // OPTIMIZATION: Only check auth for protected/public routes
     if (isProtectedRoute || isPublicRoute) {
-      // OPTIMIZED: Use getUser() instead of getSession() - faster
-      // getUser() validates the JWT without a database call
+      // PERFORMANCE FIX: Use getUser() instead of getSession() - it's faster
+      // getUser() validates the JWT without making a network request
       const {
         data: { user },
+        error: userError,
       } = await supabase.auth.getUser();
 
-      // Redirect to login if accessing protected route without auth
-      if (isProtectedRoute && !user) {
-        return NextResponse.redirect(new URL('/login', request.url));
+      // Redirect to login if accessing protected route without valid user
+      if (isProtectedRoute && (!user || userError)) {
+        const loginUrl = new URL('/login', request.url);
+        response = NextResponse.redirect(loginUrl);
+        // Clear any stale auth cookies
+        response.cookies.delete('sb-access-token');
+        response.cookies.delete('sb-refresh-token');
+        return response;
       }
 
       // Redirect to dashboard if accessing login while authenticated

@@ -19,14 +19,22 @@ type ProvidersProps = {
  * - window.__dabt console helpers
  */
 export function Providers({ children }: ProvidersProps) {
-  // Create QueryClient instance inside component to avoid sharing between requests
+  // Create QueryClient instance with OPTIMIZED settings for instant loading
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 60 * 1000, // 1 minute
-            refetchOnWindowFocus: false,
+            staleTime: 60 * 60 * 1000,        // 60 minutes - extreme cache
+            gcTime: 4 * 60 * 60 * 1000,       // 4 hours - keep in cache very long
+            retry: 1,                          // Only retry once (faster failures)
+            refetchOnWindowFocus: false,       // Don't refetch on window focus
+            refetchOnReconnect: false,         // Don't refetch on reconnect
+            refetchOnMount: false,             // Don't refetch on mount
+            placeholderData: (previousData) => previousData, // Show old data while fetching
+          },
+          mutations: {
+            retry: 1,
           },
         },
       })

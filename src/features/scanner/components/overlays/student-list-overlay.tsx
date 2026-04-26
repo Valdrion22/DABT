@@ -102,7 +102,7 @@ export function StudentListOverlay({
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(
         (s) =>
-          s.full_name_ar.includes(searchQuery) ||
+          s?.full_name_ar.includes(searchQuery) ||
           (s.full_name_en ?? "").toLowerCase().includes(query)
       );
     }
@@ -126,11 +126,11 @@ export function StudentListOverlay({
     // Only select from present students
     const candidates = students
       .filter((s) => s.id !== student.id && s.attendance_status === "present")
-      .sort((a, b) => (a.risk_score || 0) - (b.risk_score || 0));
+      .sort((a, b) => (Number(a.risk_score ?? 0) || 0) - (Number(b.risk_score ?? 0) || 0));
 
     // High absence (risk_score > 0.15) requires 2 verifiers
     // Low absence requires 1 verifier
-    const requiresTwoVerifiers = (student.risk_score || 0) > 0.15;
+    const requiresTwoVerifiers = (Number(student.risk_score ?? 0) || 0) > 0.15;
     const count = requiresTwoVerifiers ? 2 : 1;
 
     return candidates.slice(0, count);
@@ -410,7 +410,7 @@ const StudentCard = memo(function StudentCard({
   const isAbsent = student.attendance_status === "absent" || !student.attendance_status;
 
   // Calculate attendance percentage (inverse of risk score)
-  const attendanceRate = useMemo(() => Math.round((1 - (student.risk_score || 0)) * 100), [student.risk_score]);
+  const attendanceRate = useMemo(() => Math.round((1 - (Number(student.risk_score ?? 0) || 0)) * 100), [Number(student.risk_score ?? 0)]);
 
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -468,7 +468,7 @@ const StudentCard = memo(function StudentCard({
               {/* Name */}
               <motion.div layout className="flex-1 min-w-0">
                 <h3 className="text-sm sm:text-base font-semibold text-zinc-900 truncate">
-                  {student.full_name_en ?? student.full_name_ar}
+                  {student.full_name_en ?? student?.full_name_ar}
                 </h3>
                 <p className="text-xs text-zinc-500 mt-0.5 font-medium">
                   Grade {student.grade} • Section {student.section}
@@ -533,7 +533,7 @@ const StudentCard = memo(function StudentCard({
             {/* Name */}
             <div className="flex-1 min-w-0">
               <h3 className="text-sm sm:text-base font-semibold text-zinc-900 truncate">
-                {student.full_name_en ?? student.full_name_ar}
+                {student.full_name_en ?? student?.full_name_ar}
               </h3>
               <p className="text-xs text-zinc-500 mt-0.5 font-medium">
                 Grade {student.grade} • Section {student.section}
@@ -568,8 +568,8 @@ function VerificationChoice({
   onSelectPeerVerification,
   onCancel,
 }: VerificationChoiceProps) {
-  const displayName = student.full_name_en || student.full_name_ar;
-  const firstInitial = (displayName.split(" ")[0] || "?").charAt(0);
+  const displayName = student.full_name_en || student?.full_name_ar;
+  const firstInitial = (String(displayName).split(" ")[0] || "?").charAt(0);
 
   return (
     <div className="relative w-full h-full flex flex-col bg-gradient-to-br from-zinc-50 to-white">
@@ -640,7 +640,7 @@ function VerificationChoice({
                     Scan Student&apos;s Card
                   </h4>
                   <p className="text-white/90 text-sm leading-relaxed mb-3">
-                    Scan {displayName.split(" ")[0] || displayName}&apos;s personal QR card to verify their presence directly.
+                    Scan {String(displayName).split(" ")[0] || displayName}&apos;s personal QR card to verify their presence directly.
                   </p>
                   <div className="flex items-center gap-2">
                     <div className="px-3 py-1 bg-white/20 backdrop-blur-xl rounded-lg">
@@ -693,7 +693,7 @@ function VerificationChoice({
                     hasPresentStudents ? "text-zinc-700" : "text-zinc-500"
                   )}>
                     {hasPresentStudents
-                      ? `Other students verify ${(displayName.split(" ")[0] || displayName)}'s presence. Useful when student forgot their card.`
+                      ? `Other students verify ${(String(displayName).split(" ")[0] || displayName)}'s presence. Useful when student forgot their card.`
                       : "No present students available. Mark some students as present first, or use the student card option above."
                     }
                   </p>
@@ -702,7 +702,7 @@ function VerificationChoice({
                       <>
                         <div className="px-3 py-1 bg-white/60 backdrop-blur-xl rounded-lg border border-zinc-300">
                           <span className="text-zinc-700 text-xs font-semibold">
-                            {(student.risk_score || 0) > 0.15 ? "2" : "1"} Verifiers Required
+                            {(Number(student.risk_score ?? 0) || 0) > 0.15 ? "2" : "1"} Verifiers Required
                           </span>
                         </div>
                         <div className="px-3 py-1 bg-orange-100 backdrop-blur-xl rounded-lg border border-orange-300">
@@ -772,7 +772,7 @@ function ScannerView({ action, onComplete, onCancel }: ScannerViewProps) {
       : action.verificationStudents?.[scannedCount];
 
   const currentDisplayName = currentStudent?.full_name_en || currentStudent?.full_name_ar || '';
-  const currentInitial = (currentDisplayName.split(" ")[0] || "?").charAt(0);
+  const currentInitial = (String(currentDisplayName).split(" ")[0] || "?").charAt(0);
 
   const qrData = currentStudent
     ? generateStudentQrData({
@@ -788,23 +788,23 @@ function ScannerView({ action, onComplete, onCancel }: ScannerViewProps) {
     if (action.type === "absent") {
       const verifiers = action.verificationStudents || [];
       if (verifiers.length === 2) {
-        return `Scan ${verifiers[0].full_name_en ?? verifiers[0].full_name_ar} and ${verifiers[1].full_name_en ?? verifiers[1].full_name_ar} to verify ${action.student.full_name_en ?? action.student.full_name_ar} is absent`;
+        return `Scan ${verifiers[0].full_name_en ?? verifiers[0].full_name_ar} and ${verifiers[1].full_name_en ?? verifiers[1].full_name_ar} to verify ${action.student.full_name_en ?? action.student?.full_name_ar} is absent`;
       } else if (verifiers.length === 1) {
-        return `Scan ${verifiers[0].full_name_en ?? verifiers[0].full_name_ar} to verify ${action.student.full_name_en ?? action.student.full_name_ar} is absent`;
+        return `Scan ${verifiers[0].full_name_en ?? verifiers[0].full_name_ar} to verify ${action.student.full_name_en ?? action.student?.full_name_ar} is absent`;
       }
-      return `Verification required for ${action.student.full_name_en ?? action.student.full_name_ar}`;
+      return `Verification required for ${action.student.full_name_en ?? action.student?.full_name_ar}`;
     } else {
       // Present
       if (action.verificationMethod === "student_card") {
-        return `Scan ${(action.student.full_name_en ?? action.student.full_name_ar)}'s QR card`;
+        return `Scan ${(action.student.full_name_en ?? action.student?.full_name_ar)}'s QR card`;
       } else {
         const verifiers = action.verificationStudents || [];
         if (verifiers.length === 2) {
-          return `Scan ${verifiers[0].full_name_en ?? verifiers[0].full_name_ar} and ${verifiers[1].full_name_en ?? verifiers[1].full_name_ar} to verify ${action.student.full_name_en ?? action.student.full_name_ar} is present`;
+          return `Scan ${verifiers[0].full_name_en ?? verifiers[0].full_name_ar} and ${verifiers[1].full_name_en ?? verifiers[1].full_name_ar} to verify ${action.student.full_name_en ?? action.student?.full_name_ar} is present`;
         } else if (verifiers.length === 1) {
-          return `Scan ${verifiers[0].full_name_en ?? verifiers[0].full_name_ar} to verify ${action.student.full_name_en ?? action.student.full_name_ar} is present`;
+          return `Scan ${verifiers[0].full_name_en ?? verifiers[0].full_name_ar} to verify ${action.student.full_name_en ?? action.student?.full_name_ar} is present`;
         }
-        return `Peer verification for ${action.student.full_name_en ?? action.student.full_name_ar}`;
+        return `Peer verification for ${action.student.full_name_en ?? action.student?.full_name_ar}`;
       }
     }
   };

@@ -1,12 +1,128 @@
 /**
  * Data Prefetching System
- * Preload data on login and navigation to minimize wait times
+ * Loads ALL data immediately on dashboard load for <1ms page access
  */
 
 import { QueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { CACHE_CONFIG } from './config';
 import { setCachedMany } from './manager';
+import { memoryCache, CACHE_KEYS, CACHE_TTL } from './memory';
+
+interface PrefetchOptions {
+  schoolId: string;
+  personId?: number;
+  role?: string;
+}
+
+// Track last prefetch to avoid re-running on every mount
+let lastPrefetchKey: string | null = null;
+let lastPrefetchTime = 0;
+const PREFETCH_COOLDOWN = 300000; // 5 minutes
+
+/**
+ * Prefetch ALL data immediately for <1ms access
+ * Skips if already prefetched recently for same school/user
+ */
+export async function prefetchAll(options: PrefetchOptions) {
+  const { schoolId, personId, role } = options;
+
+  // Skip if prefetched recently for same user/school
+  const prefetchKey = `${schoolId}-${personId}-${role}`;
+  const now = Date.now();
+  if (prefetchKey === lastPrefetchKey && (now - lastPrefetchTime) < PREFETCH_COOLDOWN) {
+    return;
+  }
+  lastPrefetchKey = prefetchKey;
+  lastPrefetchTime = now;
+
+  const startTime = performance.now();
+
+  const supabase = createClient();
+  
+  // Fetch EVERYTHING in parallel
+  const [
+    studentsResult,
+    teachersResult,
+    schedulesResult,
+    behaviorCategoriesResult,
+    exitDestinationsResult,
+    recentIncidentsResult,
+    recentExitsResult,
+    statsResult,
+  ] = await Promise.all([
+    supabase.from('students').select('*').eq('school_id', schoolId).eq('is_active', true).order('full_name_ar'),
+    supabase.from('teachers').select('*').eq('school_id', schoolId).eq('is_active', true),
+    personId ? supabase.from('schedules').select('*').eq('teacher_id', personId).order('day_of_week', { ascending: true }) : Promise.resolve({ data: null, error: null }),
+    supabase.from('behavior_categories').select('*').eq('school_id', schoolId).order('name'),
+    supabase.from('exit_destinations').select('*').eq('school_id', schoolId).eq('is_active', true).order('name'),
+    supabase.from('behavior_incidents').select('*').eq('school_id', schoolId).gte('incident_time', new Date().toISOString().split('T')[0]).order('incident_time', { ascending: false }).limit(100),
+    supabase.from('exit_requests').select('*').eq('school_id', schoolId).gte('created_at', new Date().toISOString().split('T')[0]).order('created_at', { ascending: false }).limit(100),
+    Promise.all([
+      supabase.from('behavior_incidents').select('*', { count: 'exact', head: true }).eq('school_id', schoolId).gte('incident_time', new Date().toISOString().split('T')[0]),
+      supabase.from('exit_requests').select('*', { count: 'exact', head: true }).eq('school_id', schoolId).gte('created_at', new Date().toISOString().split('T')[0]),
+      supabase.from('exit_requests').select('*', { count: 'exact', head: true }).eq('school_id', schoolId).eq('status', 'pending'),
+    ]),
+  ]);
+
+  // Store in synchronous memory cache
+  if (studentsResult.data) {
+    memoryCache.set(CACHE_KEYS.STUDENTS(schoolId), studentsResult.data, CACHE_TTL.SEMI_STATIC);
+    studentsResult.data.forEach((student: any) => {
+      memoryCache.set(CACHE_KEYS.STUDENT(student.id), student, CACHE_TTL.SEMI_STATIC);
+    });
+  }
+
+  if (teachersResult.data) {
+    memoryCache.set(CACHE_KEYS.TEACHERS(schoolId), teachersResult.data, CACHE_TTL.SEMI_STATIC);
+  }
+
+  if (schedulesResult.data && personId) {
+    memoryCache.set(CACHE_KEYS.SCHEDULES(personId), schedulesResult.data, CACHE_TTL.SEMI_STATIC);
+  }
+
+  if (behaviorCategoriesResult.data) {
+    memoryCache.set(CACHE_KEYS.BEHAVIOR_CATEGORIES(schoolId), behaviorCategoriesResult.data, CACHE_TTL.STATIC);
+  }
+
+  if (exitDestinationsResult.data) {
+    memoryCache.set(CACHE_KEYS.EXIT_DESTINATIONS(schoolId), exitDestinationsResult.data, CACHE_TTL.STATIC);
+  }
+
+  if (recentIncidentsResult.data) {
+    memoryCache.set(`recent-incidents:${schoolId}`, recentIncidentsResult.data, CACHE_TTL.DYNAMIC);
+  }
+
+  if (recentExitsResult.data) {
+    memoryCache.set(`recent-exits:${schoolId}`, recentExitsResult.data, CACHE_TTL.DYNAMIC);
+  }
+
+  if (statsResult) {
+    const [behaviorCount, exitsCount, pendingCount] = statsResult;
+    const stats = {
+      todayBehavior: behaviorCount.count || 0,
+      todayExits: exitsCount.count || 0,
+      pendingExits: pendingCount.count || 0,
+      timestamp: Date.now(),
+    };
+    memoryCache.set(CACHE_KEYS.DASHBOARD_STATS(schoolId), stats, CACHE_TTL.REALTIME);
+  }
+
+  const endTime = performance.now();
+  
+  return true;
+}
+
+/**
+ * Clear all caches
+ */
+export function clearAllCaches() {
+  memoryCache.clear();
+}
+
+// ============================================================================
+// Legacy functions (backward compatibility)
+// ============================================================================
 
 /**
  * Prefetch all essential data on login

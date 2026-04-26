@@ -5,10 +5,19 @@ import { Search, Menu, Bell, Settings, Command, X, Clock, BookOpen, Coffee } fro
 import { Button } from '@/components/ui/button';
 import { useKeyboardShortcut } from '@/hooks/use-keyboard-shortcut';
 import { useUser } from '@/lib/contexts/user-context';
-import { apiService, type Student } from '@/lib/services/api.service';
 import { createClient } from '@/lib/supabase/client';
 import { LanguageChooser } from '@/components/language-chooser';
-import { useTranslation, useLanguage } from '@/lib/i18n-stub';
+import { useTranslation } from '@/lib/i18n';
+import { useLanguageContext } from '@/contexts/language-context';
+
+// Type definition
+type Student = {
+  id: number;
+  full_name_en: string;
+  full_name_ar: string;
+  grade: string;
+  section: string;
+};
 interface TopbarProps {
   /** Callback when mobile menu button is clicked */
   onMenuClick?: () => void;
@@ -36,7 +45,7 @@ interface SearchFilter {
  * - Glassmorphism design
  */
 export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
-  const { language } = useLanguage();
+  const { language  } = useLanguageContext();
   const { t } = useTranslation();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -138,22 +147,22 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
       if (activeFilter?.type === 'grade' && activeFilter.value) {
         filtered = filtered.filter(s => s.grade === parseInt(activeFilter.value));
       } else if (activeFilter?.type === 'class' && activeFilter.value) {
-        const [grade, section] = activeFilter.value.split('-');
+        const [grade, section] = activeFilter.String(value).split('-');
         filtered = filtered.filter(s => s.grade === parseInt(grade) && s.section === section);
       }
       
       // Then apply search term
       if (searchTerm) {
         filtered = filtered.filter(student =>
-          student.full_name_ar.toLowerCase().includes(searchTerm) ||
+          student?.full_name_ar.toLowerCase().includes(searchTerm) ||
           (student.full_name_en || '').toLowerCase().includes(searchTerm)
         );
         
         // Sort: matches at start first (check both Arabic and English)
         filtered.sort((a, b) => {
-          const aArStarts = a.full_name_ar.toLowerCase().startsWith(searchTerm);
+          const aArStarts = a?.full_name_ar.toLowerCase().startsWith(searchTerm);
           const aEnStarts = (a.full_name_en || '').toLowerCase().startsWith(searchTerm);
-          const bArStarts = b.full_name_ar.toLowerCase().startsWith(searchTerm);
+          const bArStarts = b?.full_name_ar.toLowerCase().startsWith(searchTerm);
           const bEnStarts = (b.full_name_en || '').toLowerCase().startsWith(searchTerm);
           
           const aStarts = aArStarts || aEnStarts;
@@ -178,22 +187,22 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
       if (activeFilter?.type === 'grade' && activeFilter.value) {
         filtered = filtered.filter(s => s.grade === parseInt(activeFilter.value));
       } else if (activeFilter?.type === 'class' && activeFilter.value) {
-        const [grade, section] = activeFilter.value.split('-');
+        const [grade, section] = activeFilter.String(value).split('-');
         filtered = filtered.filter(s => s.grade === parseInt(grade) && s.section === section);
       }
       
       // Then apply search term
       if (searchTerm) {
         filtered = filtered.filter(student =>
-          student.full_name_ar.toLowerCase().includes(searchTerm) ||
+          student?.full_name_ar.toLowerCase().includes(searchTerm) ||
           (student.full_name_en || '').toLowerCase().includes(searchTerm)
         );
         
         // Sort: matches at start first (check both Arabic and English)
         filtered.sort((a, b) => {
-          const aArStarts = a.full_name_ar.toLowerCase().startsWith(searchTerm);
+          const aArStarts = a?.full_name_ar.toLowerCase().startsWith(searchTerm);
           const aEnStarts = (a.full_name_en || '').toLowerCase().startsWith(searchTerm);
-          const bArStarts = b.full_name_ar.toLowerCase().startsWith(searchTerm);
+          const bArStarts = b?.full_name_ar.toLowerCase().startsWith(searchTerm);
           const bEnStarts = (b.full_name_en || '').toLowerCase().startsWith(searchTerm);
           
           const aStarts = aArStarts || aEnStarts;
@@ -522,19 +531,18 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
                       key={student.id}
                       className="w-full px-4 py-3 flex items-center gap-3 hover:bg-purple-50/80 transition-colors duration-150 border-b border-zinc-100/60 last:border-0 group"
                       onClick={() => {
-                        console.log(`Selected student: ${student.full_name_ar} (${student.full_name_en})`);
                         // Handle student selection
                       }}
                     >
                       {/* Avatar */}
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 group-hover:scale-110 transition-transform duration-200">
-                        {student.full_name_ar.split(' ')[0][0]}{student.full_name_ar.split(' ')[1]?.[0] || ''}
+                        {student?.String(full_name_ar).split(' ')[0][0]}{student?.String(full_name_ar).split(' ')[1]?.[0] || ''}
                       </div>
                       
                       {/* Student Info */}
                       <div className="flex-1 text-left">
                         <p className="text-[13px] font-semibold text-zinc-900 group-hover:text-purple-700 transition-colors">
-                          {student.full_name_ar}
+                          {student?.full_name_ar}
                         </p>
                         <p className="text-[11px] text-zinc-500">
                           {student.full_name_en}
@@ -628,7 +636,7 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
                 <div className="relative w-8 h-8 flex-shrink-0">
                   <div className="w-full h-full rounded-full bg-gradient-to-br from-purple-600 via-purple-500 to-purple-400 shadow-lg ring-2 ring-purple-100/50 flex items-center justify-center">
                     <span className="text-xs font-bold text-white">
-                      {user?.name ? user.name.split(' ')[0][0] + (user.name.split(' ')[1]?.[0] || '') : 'U'}
+                      {user?.name ? user.String(name).split(' ')[0][0] + (user.String(name).split(' ')[1]?.[0] || '') : 'U'}
                     </span>
                   </div>
                   <div className="absolute bottom-0 end-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white shadow-md" />

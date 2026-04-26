@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { Star, Check } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 
 interface Step3SeverityProps {
   behaviorType: 'positive' | 'negative';
@@ -19,7 +20,7 @@ const POSITIVE_LEVELS = [
     color: 'bg-emerald-500',
     shadowColor: 'bg-emerald-300',
     borderColor: 'border-emerald-200',
-    description: 'Positive behavior worth recognition',
+    descriptionKey: 'positiveBehaviorRecognition' as const,
   },
   {
     level: 2,
@@ -29,7 +30,7 @@ const POSITIVE_LEVELS = [
     color: 'bg-emerald-600',
     shadowColor: 'bg-emerald-400',
     borderColor: 'border-emerald-200',
-    description: 'Outstanding behavior deserving praise',
+    descriptionKey: 'outstandingBehaviorPraise' as const,
   },
   {
     level: 3,
@@ -39,7 +40,7 @@ const POSITIVE_LEVELS = [
     color: 'bg-emerald-700',
     shadowColor: 'bg-emerald-500',
     borderColor: 'border-emerald-200',
-    description: 'Exceptional behavior deserving honor',
+    descriptionKey: 'exceptionalBehaviorHonor' as const,
   },
 ];
 
@@ -52,8 +53,8 @@ const NEGATIVE_LEVELS = [
     color: 'bg-yellow-500',
     shadowColor: 'bg-yellow-300',
     borderColor: 'border-yellow-200',
-    description: 'Teacher only - Minor warning',
-    visibility: 'المعلم فقط',
+    descriptionKey: 'teacherOnlyMinorWarning' as const,
+    visibilityKey: 'teacherOnly' as const,
   },
   {
     level: 2,
@@ -63,8 +64,8 @@ const NEGATIVE_LEVELS = [
     color: 'bg-orange-500',
     shadowColor: 'bg-orange-300',
     borderColor: 'border-orange-200',
-    description: 'Teachers & Admin - Follow-up required',
-    visibility: 'المعلمون + الإدارة',
+    descriptionKey: 'teachersAdminFollowup' as const,
+    visibilityKey: 'teachersAdmin' as const,
   },
   {
     level: 3,
@@ -74,8 +75,8 @@ const NEGATIVE_LEVELS = [
     color: 'bg-red-500',
     shadowColor: 'bg-red-300',
     borderColor: 'border-red-200',
-    description: 'Immediate intervention required',
-    visibility: 'الجميع + ولي الأمر',
+    descriptionKey: 'immediateIntervention' as const,
+    visibilityKey: 'everyoneParent' as const,
   },
 ];
 
@@ -85,6 +86,7 @@ export function Step3Severity({
   onSelectLevel,
   onContinue,
 }: Step3SeverityProps) {
+  const { t } = useTranslation();
   const levels = behaviorType === 'positive' ? POSITIVE_LEVELS : NEGATIVE_LEVELS;
 
   const handleClick = (level: number) => {
@@ -101,10 +103,10 @@ export function Step3Severity({
         className="text-center mb-8"
       >
         <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">
-          {behaviorType === 'positive' ? 'Reward Level' : 'Severity Level'}
+          {behaviorType === 'positive' ? t.behaviorWizard.rewardLevel : t.behaviorWizard.severityLevel}
         </h1>
         <p className="text-sm text-gray-500 font-medium">
-          {behaviorType === 'positive' ? 'How many stars?' : 'How serious is this?'}
+          {behaviorType === 'positive' ? t.behaviorWizard.howManyStars : t.behaviorWizard.howSeriousIsThis}
         </p>
       </motion.div>
 
@@ -158,11 +160,11 @@ export function Step3Severity({
                     {levelData.name_en}
                   </p>
                   <p className={`text-xs ${isSelected ? 'text-white/70' : 'text-gray-400'}`}>
-                    {levelData.description}
+                    {t.behaviorWizard[levelData.descriptionKey]}
                   </p>
-                  {behaviorType === 'negative' && (
+                  {behaviorType === 'negative' && 'visibilityKey' in levelData && (
                     <p className={`text-xs mt-1 ${isSelected ? 'text-white/70' : 'text-gray-400'}`}>
-                      👁️ {(levelData as any).visibility}
+                      👁️ {t.behaviorWizard[levelData.visibilityKey]}
                     </p>
                   )}
                 </div>
@@ -195,8 +197,8 @@ export function Step3Severity({
         className="text-center text-xs text-gray-400 mt-6 font-medium"
       >
         {behaviorType === 'positive'
-          ? 'Higher stars = Greater recognition'
-          : 'Higher levels = More visibility & consequences'}
+          ? t.behaviorWizard.higherStarsGreaterRecognition
+          : t.behaviorWizard.higherLevelsMoreConsequences}
       </motion.p>
     </div>
   );

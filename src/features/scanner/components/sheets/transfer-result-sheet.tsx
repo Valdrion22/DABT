@@ -50,9 +50,9 @@ export function TransferResultSheet({
       apiService
         .getTeachers(session.schoolId)
         .then((data) => {
-          const formattedTeachers = data.map((teacher) => ({
+          const formattedTeachers = data.map((teacher: any) => ({
             id: teacher.id.toString(),
-            name: teacher.full_name_ar || teacher.full_name_en || 'Unknown',
+            name: teacher?.full_name_ar || teacher.full_name_en || 'Unknown',
             class: teacher.subjects?.join(', ') || teacher.role || 'Teacher',
           }));
           setTeachers(formattedTeachers);

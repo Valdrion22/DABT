@@ -365,6 +365,8 @@ const TEST_ACCOUNTS = [
   { username: "fatima.saeedi@school.om", role: "معلمة", name: "فاطمة السعيدي" },
   { username: "mohammed.balushi@school.om", role: "معلم", name: "محمد البلوشي" },
   { username: "abdullah.hinai@school.om", role: "مدير", name: "عبدالله الهنائي" },
+  { username: "salim.rashidi@school.om", role: "ضابط غياب", name: "سالم الراشدي" },
+  { username: "maryam.balushi@school.om", role: "شؤون طلاب", name: "مريم البلوشي" },
 ];
 
 // Dabt Brand Colors - Duolingo Style
@@ -392,6 +394,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [checkingAuth, setCheckingAuth] = useState(true);
 
   // Load rememberMe preference on mount
   useEffect(() => {
@@ -401,8 +404,33 @@ export default function LoginPage() {
     }
   }, []);
 
-  // OPTIMIZED: Skip auth check on mount - middleware handles it
-  // This eliminates unnecessary delay on login page load
+  // Check if already authenticated - prevent multiple renders
+  useEffect(() => {
+    let mounted = true;
+    
+    const checkAuth = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (mounted && session) {
+          // Already authenticated, redirect immediately
+          router.replace('/dashboard');
+        } else if (mounted) {
+          setCheckingAuth(false);
+        }
+      } catch (err) {
+        if (mounted) {
+          setCheckingAuth(false);
+        }
+      }
+    };
+
+    checkAuth();
+    
+    return () => {
+      mounted = false;
+    };
+  }, [router, supabase]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -417,11 +445,7 @@ export default function LoginPage() {
         emailToUse = `${usernameOrEmail}@school.om`;
       }
 
-      // OPTIMIZED: Start navigation immediately for perceived speed
-      // The middleware will handle the actual auth check
-      const redirectPromise = router.replace('/dashboard');
-
-      // Actual Supabase authentication
+      // Authenticate FIRST, then navigate
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: emailToUse,
         password: password,
@@ -434,28 +458,17 @@ export default function LoginPage() {
       }
 
       if (data.session) {
-        // Store rememberMe preference for session management
-        // When rememberMe is false, the session will be cleared on browser close
-        if (rememberMe) {
-          localStorage.setItem('dabt-remember-me', 'true');
-        } else {
-          localStorage.setItem('dabt-remember-me', 'false');
-          // Copy session to sessionStorage so it's cleared when browser closes
-          const keys = Object.keys(localStorage);
-          const authKeys = keys.filter(key => key.includes('supabase.auth.token'));
-          authKeys.forEach(key => {
-            const value = localStorage.getItem(key);
-            if (value) {
-              sessionStorage.setItem(key, value);
-              localStorage.removeItem(key);
-            }
-          });
-        }
-        
-        // Success message shown briefly before redirect completes
+        // Save rememberMe preference
+        localStorage.setItem('dabt-remember-me', rememberMe ? 'true' : 'false');
+
         setSuccess(language === "ar" ? "تم تسجيل الدخول بنجاح" : "Login successful");
-        // Wait for redirect to complete
-        await redirectPromise;
+
+        // Keep loading state active during navigation
+        // Use push instead of replace to avoid multiple renders
+        router.push('/dashboard');
+        // Don't set loading to false - let navigation complete
+      } else {
+        setLoading(false);
       }
     } catch (err) {
       setError(language === "ar" ? "حدث خطأ أثناء تسجيل الدخول" : "An error occurred during login");
@@ -484,23 +497,66 @@ export default function LoginPage() {
   // Translation helper
   const t = (ar: string, en: string) => (language === "ar" ? ar : en);
 
+  // Show loading while checking auth
+  if (checkingAuth) {
+    return (
+      <div style={{
+        width: "100%",
+        height: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "#F5F5F7",
+      }}>
+        <div style={{
+          width: "40px",
+          height: "40px",
+          border: "3px solid rgba(168, 85, 247, 0.2)",
+          borderTop: "3px solid #A855F7",
+          borderRadius: "50%",
+          animation: "hc-spin 0.8s linear infinite",
+        }} />
+      </div>
+    );
+  }
+
   return (
     <div
       dir={language === "ar" ? "rtl" : "ltr"}
       style={{
         width: "100%",
         height: "100vh",
-        minHeight: "720px",
+        minHeight: "100vh",
         display: "flex",
         fontFamily: "'IBM Plex Sans Arabic', system-ui, sans-serif",
         background: "#F5F5F7",
         color: INK,
-        position: "relative",
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
         overflow: "hidden",
       }}
     >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Noto+Kufi+Arabic:wght@400;700;900&family=Instrument+Serif:ital,wght@0,400;0,500;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        /* Global mobile fix */
+        @media (max-width: 1023px) {
+          html, body, #__next {
+            height: 100% !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+          }
+        }
 
         @keyframes hc-reveal {
           0%   { transform: translateY(24px); opacity: 0; clip-path: inset(0 0 100% 0); }
@@ -703,31 +759,49 @@ export default function LoginPage() {
         .form-scroll { scrollbar-width: none; }
 
         @media (max-width: 1023px) {
-          /* Remove min-height constraint on mobile */
+          /* Main container adjustments */
           body, html {
-            min-height: 100vh !important;
-            min-height: 100dvh !important;
+            height: 100% !important;
+            overflow: hidden !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
           
-          .hero-panel { display: none !important; }
+          .hero-panel { 
+            display: none !important; 
+          }
+          
           .form-panel { 
             max-width: 100% !important; 
-            padding: 16px 16px !important;
+            width: 100% !important;
+            padding: 20px 24px !important;
             background: ${PAPER} !important;
             overflow-y: auto !important;
-            min-height: 100vh !important;
-            min-height: 100dvh !important; /* Dynamic viewport height for mobile browsers */
+            overflow-x: hidden !important;
+            height: 100vh !important;
+            height: 100dvh !important; /* Dynamic viewport height for mobile browsers */
+            display: flex !important;
+            flex-direction: column !important;
+            -webkit-overflow-scrolling: touch !important;
+            justify-content: flex-start !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            margin: 0 !important;
           }
           
           /* Mobile-specific adjustments */
           .mobile-title {
-            font-size: clamp(32px, 8vw, 42px) !important;
+            font-size: clamp(28px, 7vw, 36px) !important;
             margin-bottom: 8px !important;
+            line-height: 1.2 !important;
           }
           
           .mobile-subtitle {
             font-size: 14px !important;
-            margin-bottom: 20px !important;
+            margin-bottom: 16px !important;
             line-height: 1.5 !important;
           }
           
@@ -736,15 +810,15 @@ export default function LoginPage() {
           }
           
           .mobile-kicker-number {
-            font-size: 20px !important;
+            font-size: 18px !important;
           }
           
           .mobile-kicker-text {
-            font-size: 14px !important;
+            font-size: 13px !important;
           }
           
           .mobile-form-gap {
-            gap: 16px !important;
+            gap: 14px !important;
           }
           
           .mobile-brand-logo {
@@ -779,9 +853,67 @@ export default function LoginPage() {
             display: none !important;
           }
           
-          /* Adjust spacing for mobile */
+          /* Adjust spacing for mobile - CRITICAL FIX */
           .mobile-content-wrapper {
-            padding: 8px 0 !important;
+            padding: 0 !important;
+            flex: 1 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+          }
+          
+          /* Compact form labels on mobile */
+          .form-input-wrap label {
+            font-size: 11px !important;
+            margin-bottom: 6px !important;
+          }
+          
+          /* Reduce vertical spacing in forms */
+          .mobile-form-gap > * {
+            margin-bottom: 0 !important;
+          }
+          
+          /* Make dev accounts section more compact on mobile */
+          .dev-accounts-wrapper {
+            grid-template-columns: 1fr !important;
+            max-height: 180px !important;
+            overflow-y: auto !important;
+            gap: 8px !important;
+            margin-top: 14px !important;
+          }
+          
+          .dev-pill {
+            padding: 10px 12px !important;
+            font-size: 12px !important;
+          }
+          
+          .dev-pill > div > div:first-child {
+            font-size: 12px !important;
+          }
+          
+          .dev-pill > div > div:last-child {
+            font-size: 10px !important;
+          }
+          
+          /* Compact footer on mobile */
+          .mobile-footer {
+            font-size: 10px !important;
+            padding-top: 14px !important;
+            gap: 8px !important;
+            margin-top: 20px !important;
+          }
+          
+          .mobile-footer a {
+            font-size: 11px !important;
+          }
+          
+          /* Top bar spacing fix */
+          .form-panel > div:first-child {
+            flex-shrink: 0 !important;
+            margin-bottom: 0 !important;
+            padding-bottom: 12px !important;
           }
         }
 
@@ -903,7 +1035,7 @@ export default function LoginPage() {
             position: "relative",
             zIndex: 3,
             flexShrink: 0,
-            paddingBottom: "16px",
+            paddingBottom: "12px",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -983,7 +1115,7 @@ export default function LoginPage() {
             width: "100%",
             position: "relative",
             zIndex: 3,
-            padding: "12px 0",
+            padding: "0",
             minHeight: "0", // Allow flex shrinking on mobile
           }}
         >
@@ -997,7 +1129,7 @@ export default function LoginPage() {
                   display: "flex",
                   alignItems: "center",
                   gap: "12px",
-                  marginBottom: "16px",
+                  marginBottom: "12px",
                 }}
               >
                 <span
@@ -1037,7 +1169,7 @@ export default function LoginPage() {
                   lineHeight: 1.3,
                   letterSpacing: "-0.01em",
                   color: INK,
-                  margin: "0 0 12px 0",
+                  margin: "0 0 8px 0",
                   paddingTop: "4px",
                 }}
               >
@@ -1050,7 +1182,7 @@ export default function LoginPage() {
                   fontSize: "17px",
                   lineHeight: 1.8,
                   color: INK_SOFT,
-                  margin: "0 0 24px 0",
+                  margin: "0 0 20px 0",
                   maxWidth: "380px",
                 }}
               >
@@ -1060,7 +1192,7 @@ export default function LoginPage() {
                 )}
               </p>
 
-              <form onSubmit={handleSubmit} className="mobile-form-gap" style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+              <form onSubmit={handleSubmit} className="mobile-form-gap" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 {/* Username */}
                 <div className="form-input-wrap" style={{ position: "relative" }}>
                   <label
@@ -1701,7 +1833,7 @@ export default function LoginPage() {
 
               {showTestAccounts && (
                 <div
-                  className="hc-fade-up"
+                  className="hc-fade-up dev-accounts-wrapper"
                   style={{
                     marginTop: "16px",
                     display: "grid",
@@ -1757,6 +1889,7 @@ export default function LoginPage() {
 
           {/* Footer */}
           <div
+            className="mobile-footer"
             style={{
               display: "flex",
               alignItems: "center",

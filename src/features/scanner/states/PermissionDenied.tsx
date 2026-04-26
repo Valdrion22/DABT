@@ -3,7 +3,8 @@
  */
 
 import { CameraOff } from 'lucide-react';
-import { useTranslation, useLanguage } from '@/lib/i18n-stub';
+import { useTranslation } from '@/lib/i18n';
+import { useLanguageContext } from '@/contexts/language-context';
 interface PermissionDeniedProps {
   locale: 'en' | 'ar';
   onRetry: () => void;

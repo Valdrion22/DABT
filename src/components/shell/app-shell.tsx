@@ -16,7 +16,6 @@ interface AppShellProps {
   elevatedNavItem?: any;
   user: UserProfile;
   currentClass: CurrentClass | null;
-  notificationCount?: number;
   onTakeAttendance?: () => void;
   onSettingsOpen?: () => void;
   onProfileOpen?: () => void;
@@ -33,7 +32,6 @@ function AppShellContent({
   elevatedNavItem,
   user,
   currentClass,
-  notificationCount,
   onTakeAttendance,
   onSettingsOpen,
   onProfileOpen,
@@ -50,7 +48,6 @@ function AppShellContent({
       {/* Mobile topbar - rendered before grid so it appears at top of page */}
       <TopbarMobile
         user={user}
-        notificationCount={notificationCount}
       />
 
       {/* Fixed Sidebar */}
@@ -66,15 +63,18 @@ function AppShellContent({
         logo={logo}
       />
 
-      {/* Main content wrapper with margin for sidebar */}
-      <div className={`min-h-[100dvh] transition-all duration-300 ${
-        state.sidebarCollapsed ? 'lg:ms-[64px]' : 'lg:ms-[240px]'
-      }`}>
+      {/* Main content wrapper with margin for sidebar - RTL aware */}
+      <div 
+        className={`min-h-[100dvh] transition-all duration-300 ${
+          isRTL 
+            ? (state.sidebarCollapsed ? 'lg:mr-16' : 'lg:mr-60')
+            : (state.sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-60')
+        }`}
+      >
         {/* Desktop Topbar */}
         <Topbar
           user={user}
           currentClass={currentClass}
-          notificationCount={notificationCount}
           onSettingsOpen={onSettingsOpen}
         />
 
@@ -98,7 +98,7 @@ function AppShellContent({
 
 export function AppShell(props: AppShellProps) {
   return (
-    <ShellProvider initialLocale={props.user.name.includes('محمد') ? 'ar' : 'en'}>
+    <ShellProvider>
       <AppShellContent {...props} />
     </ShellProvider>
   );

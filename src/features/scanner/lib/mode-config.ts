@@ -2,7 +2,7 @@
  * Scanner mode configuration
  */
 
-export type ScanMode = 'attendance' | 'behavior' | 'exit' | 'general';
+export type ScanMode = 'attendance' | 'behavior' | 'exit' | 'exit_return' | 'general';
 export type ScanType = 'single' | 'multi';
 
 export interface ModeConfig {
@@ -59,6 +59,18 @@ export const MODE_CONFIGS: Record<ScanMode, ModeConfig> = {
     onSuccessfulScan: 'navigate',
     navigationPattern: ({ permitId }) =>
       `/dashboard/exits/verify?permitId=${permitId}`,
+  },
+  exit_return: {
+    mode: 'exit_return',
+    defaultScanType: 'single',
+    accentColor: '#10B981', /* Emerald Green */
+    accentBg: '#d1fae5',
+    accentGlow: '0 0 40px rgba(16,185,129,0.28)',
+    titleEn: 'Return Scanner',
+    titleAr: 'ماسح العودة',
+    instructionsEn: 'Scan student QR to mark return',
+    instructionsAr: 'امسح رمز الطالب لتسجيل العودة',
+    onSuccessfulScan: 'continue',
   },
   general: {
     mode: 'general',

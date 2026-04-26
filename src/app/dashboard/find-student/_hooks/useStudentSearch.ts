@@ -49,8 +49,8 @@ async function searchStudents(query: string): Promise<StudentSearchResult[]> {
     // Transform to StudentSearchResult format
     return (students || []).map((student: any) => ({
       id: student.id.toString(),
-      nameAr: student.full_name_ar,
-      nameEn: student.full_name_en || student.full_name_ar,
+      nameAr: student?.full_name_ar,
+      nameEn: student.full_name_en || student?.full_name_ar,
       classNameAr: `الصف ${student.grade}`,
       classNameEn: `Grade ${student.grade}`,
       section: student.section,
@@ -80,6 +80,6 @@ export function useStudentSearch(query: string) {
     queryKey: ['student-search', debouncedQuery],
     queryFn: () => searchStudents(debouncedQuery),
     enabled: debouncedQuery.trim().length > 0,
-    staleTime: 30000, // 30 seconds
+    // Use global cache config (60 min)
   })
 }

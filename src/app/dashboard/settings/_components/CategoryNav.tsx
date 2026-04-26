@@ -57,8 +57,8 @@ export function CategoryNav({
               w-full text-right rounded-[14px] p-4 transition-all duration-200
               ${
                 isActive
-                  ? "bg-white dark:bg-purple-950/30 shadow-sm"
-                  : "hover:bg-black/[0.03] dark:hover:bg-zinc-800/50"
+                  ? "bg-white shadow-sm"
+                  : "hover:bg-black/[0.03]"
               }
               relative overflow-hidden group
             `}
@@ -68,7 +68,7 @@ export function CategoryNav({
             {isActive && (
               <motion.div
                 layoutId="activeIndicator"
-                className="absolute right-0 top-0 bottom-0 w-1 bg-[#0071e3] dark:bg-purple-500 rounded-l-full"
+                className="absolute right-0 top-0 bottom-0 w-1 bg-blue-600 rounded-l-full"
                 transition={{ type: "spring", damping: 30, stiffness: 300 }}
               />
             )}
@@ -81,8 +81,8 @@ export function CategoryNav({
                 transition-colors duration-200
                 ${
                   isActive
-                    ? "bg-[#0071e3] dark:bg-purple-500 text-white"
-                    : "bg-black/[0.05] dark:bg-zinc-800 text-[#86868b] dark:text-zinc-400 group-hover:bg-black/[0.08] dark:group-hover:bg-zinc-700"
+                    ? "bg-blue-600 text-white"
+                    : "bg-black/[0.05] text-gray-500 group-hover:bg-black/[0.08]"
                 }
               `}
               >
@@ -96,14 +96,14 @@ export function CategoryNav({
                   text-sm font-medium transition-colors duration-200
                   ${
                     isActive
-                      ? "text-[#1d1d1f] dark:text-purple-100"
-                      : "text-[#1d1d1f] dark:text-zinc-100"
+                      ? "text-gray-900"
+                      : "text-gray-900"
                   }
                 `}
                 >
                   {category.label}
                 </div>
-                <div className="text-xs text-[#86868b] dark:text-zinc-400 mt-0.5 truncate">
+                <div className="text-xs text-gray-500 mt-0.5 truncate">
                   {category.subtitle}
                 </div>
               </div>
@@ -114,8 +114,8 @@ export function CategoryNav({
                 w-4 h-4 transition-all duration-200 flex-shrink-0
                 ${
                   isActive
-                    ? "text-[#0071e3] dark:text-purple-400 opacity-100"
-                    : "text-[#86868b] dark:text-zinc-600 opacity-0 group-hover:opacity-100"
+                    ? "text-blue-600 opacity-100"
+                    : "text-gray-400 opacity-0 group-hover:opacity-100"
                 }
               `}
               />

@@ -26,7 +26,6 @@ const ROLE_DISPLAY_LABELS: Record<AppRole, string> = {
   assistant_principal: 'Assistant Principal',
   student_affairs: 'Student Affairs',
   attendance_officer: 'Attendance Officer',
-  absence_officer: 'Absence Officer',
   activities_specialist: 'Activities Specialist',
   yard_supervisor: 'Yard Supervisor',
   parent: 'Parent',
@@ -41,7 +40,6 @@ const ROLE_DISPLAY_LABELS_AR: Record<AppRole, string> = {
   assistant_principal: 'مساعد المدير',
   student_affairs: 'شؤون الطلاب',
   attendance_officer: 'مسؤول الحضور',
-  absence_officer: 'مسؤول الغياب',
   activities_specialist: 'أخصائي الأنشطة',
   yard_supervisor: 'مشرف الساحة',
   parent: 'ولي أمر',
@@ -72,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   let isAuthenticated = false;
 
   if (supabaseAuth.user) {
-    const userRole = (supabaseAuth.user.role as AppRole) || 'teacher';
+    const userRole = (supabaseAuth.user.role as AppRole) || 'staff';
     user = {
       id: supabaseAuth.user.id,
       name: supabaseAuth.user.fullNameEn || supabaseAuth.user.fullNameAr || 'User',
@@ -91,6 +89,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       personId: supabaseAuth.user.personId,
     };
     isAuthenticated = true;
+    
+    // Debug log to verify session data
+    console.log('🔐 Auth Context Session:', {
+      userId: session.userId,
+      personId: session.personId,
+      role: session.role,
+      schoolId: session.schoolId
+    });
   }
 
   return (

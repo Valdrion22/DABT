@@ -3,8 +3,10 @@
 import { motion } from 'framer-motion';
 import { Check, User, Tag, Star, AlertTriangle, FileText, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useCachedStudent } from '@/lib/hooks/use-data';
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/types';
+import { useTranslation } from '@/lib/i18n';
 
 type Student = Database['public']['Tables']['students']['Row'];
 
@@ -80,24 +82,35 @@ export function Step5Review({
   onSubmit,
   startTime,
 }: Step5ReviewProps) {
-  const [student, setStudent] = useState<Student | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
+  const { t } = useTranslation();
+  
+  // Use cached student data for instant loading, fallback to fetch
+  const { data: cachedStudent } = useCachedStudent(studentId || undefined);
+  const [student, setStudent] = useState<Student | null>(cachedStudent);
+  
   useEffect(() => {
-    async function fetchStudent() {
-      if (!studentId) { setIsLoading(false); return; }
-      try {
-        const supabase = createClient();
-        const { data } = await supabase.from('students').select('*').eq('id', studentId).single();
-        setStudent(data);
-      } catch (err) {
-        console.error('Failed to fetch student:', err);
-      } finally {
-        setIsLoading(false);
-      }
+    if (!cachedStudent && studentId) {
+      const supabase = createClient();
+      supabase
+        .from('students')
+        .select('*')
+        .eq('id', studentId)
+        .single()
+        .then(({ data }) => {
+          if (data) setStudent(data);
+        });
+    } else if (cachedStudent) {
+      setStudent(cachedStudent);
     }
-    fetchStudent();
-  }, [studentId]);
+  }, [cachedStudent, studentId]);
+  
+  if (!student) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+      </div>
+    );
+  }
 
   const behaviorInfo = behaviorId ? BEHAVIOR_MAP[behaviorId] : null;
   const severityInfo = SEVERITY_MAP[behaviorType][severityLevel as 1 | 2 | 3];
@@ -106,17 +119,11 @@ export function Step5Review({
 
   const getInitials = (nameAr: string | null) => {
     if (!nameAr) return '?';
-    const parts = nameAr.split(' ');
+    const parts = String(nameAr).split(' ');
     return parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : nameAr.substring(0, 2);
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-10 h-10 text-gray-300 animate-spin" />
-      </div>
-    );
-  }
+  // No loading spinner - show content immediately with cached data
 
   return (
     <div className="flex-1 flex flex-col pb-28">
@@ -126,8 +133,8 @@ export function Step5Review({
         animate={{ opacity: 1, y: 0 }}
         className="text-center mb-6"
       >
-        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">Review & Submit</h1>
-        <p className="text-sm text-gray-500 font-medium">Confirm details before submitting</p>
+        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">{t.wizard.reviewAndSubmit}</h1>
+        <p className="text-sm text-gray-500 font-medium">{t.wizard.confirmDetails}</p>
       </motion.div>
 
       {/* Summary Cards */}
@@ -141,16 +148,16 @@ export function Step5Review({
         >
           <div className="flex items-center gap-1.5 mb-3">
             <User className="w-4 h-4 text-gray-400" />
-            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Student</span>
+            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">{t.wizard.student}</span>
           </div>
           {student && (
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-xl bg-indigo-500 flex items-center justify-center text-white font-bold text-sm">
-                {getInitials(student.full_name_ar)}
+                {getInitials(student?.full_name_ar)}
               </div>
               <div>
                 <p className="font-bold text-gray-900" dir="rtl">
-                  {student.full_name_ar || student.full_name_en}
+                  {student?.full_name_ar || student.full_name_en}
                 </p>
                 <p className="text-xs text-gray-500">
                   Grade {student.grade}{student.section ? `-${student.section}` : ''}
@@ -169,7 +176,7 @@ export function Step5Review({
         >
           <div className="flex items-center gap-1.5 mb-3">
             <Tag className="w-4 h-4 text-gray-400" />
-            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Behavior</span>
+            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">{t.wizard.behavior}</span>
           </div>
           {behaviorInfo && (
             <div className="flex items-center gap-3.5">
@@ -198,7 +205,7 @@ export function Step5Review({
               <AlertTriangle className="w-4 h-4 text-white/70" />
             )}
             <span className="text-[11px] font-bold text-white/70 uppercase tracking-wide">
-              {behaviorType === 'positive' ? 'Reward' : 'Severity'}
+              {behaviorType === 'positive' ? t.wizard.reward : t.behavior.severity}
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -229,7 +236,7 @@ export function Step5Review({
           >
             <div className="flex items-center gap-1.5 mb-2">
               <FileText className="w-4 h-4 text-gray-400" />
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Notes</span>
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">{t.wizard.notes}</span>
             </div>
             <p className="text-sm text-gray-700 leading-relaxed" dir="rtl">{details}</p>
           </motion.div>
@@ -243,7 +250,7 @@ export function Step5Review({
           className="text-center py-2"
         >
           <span className="text-xs text-gray-400 font-medium">
-            Completed in {elapsedTime}s
+            {t.wizard.completedIn} {elapsedTime}s
           </span>
         </motion.div>
       </div>

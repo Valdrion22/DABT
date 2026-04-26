@@ -1,6 +1,6 @@
 /**
  * Exit History Service
- * Handles exit pass history queries
+ * Queries exit_requests for real exit data
  * @server-only
  */
 
@@ -15,21 +15,32 @@ export async function getExitEvents(filters: HistoryFilters): Promise<HistoryEve
 
   try {
     let query = supabase
-      .from('exit_passes')
+      .from('exit_requests')
       .select(`
         *,
-        students(name_ar, name_en)
+        students(full_name_ar, full_name_en)
       `)
-      .order('exit_time', { ascending: false });
+      .order('requested_at', { ascending: false });
+
+    if (filters.schoolId) {
+      query = query.eq('school_id', String(filters.schoolId));
+    }
 
     if (filters.teacherId) {
-      query = query.eq('teacher_id', filters.teacherId);
+      query = query.eq('requested_by', filters.teacherId);
     }
 
     if (filters.dateRange === 'today') {
       const today = new Date().toISOString().split('T')[0];
-      query = query.gte('exit_time', `${today}T00:00:00`);
-      query = query.lt('exit_time', `${today}T23:59:59`);
+      query = query.gte('requested_at', `${today}T00:00:00`);
+    } else if (filters.dateRange === 'week') {
+      const weekAgo = new Date();
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      query = query.gte('requested_at', weekAgo.toISOString());
+    } else if (filters.dateRange === 'month') {
+      const monthAgo = new Date();
+      monthAgo.setMonth(monthAgo.getMonth() - 1);
+      query = query.gte('requested_at', monthAgo.toISOString());
     }
 
     const { data, error } = await query.limit(50);
@@ -38,26 +49,25 @@ export async function getExitEvents(filters: HistoryFilters): Promise<HistoryEve
 
     if (data) {
       for (const exit of data as any[]) {
-        const duration = exit.return_time
-          ? Math.round((new Date(exit.return_time).getTime() - new Date(exit.exit_time).getTime()) / 60000)
-          : null;
+        const studentName = exit.students?.full_name_en || exit.students?.full_name_ar || 'Unknown Student';
+        const isOverdue = exit.status === 'overdue' ||
+          (exit.status === 'approved' && exit.expected_return_at && new Date() > new Date(String(exit.expected_return_at)));
 
-        const isOverdue = !exit.return_time && exit.expected_return_time &&
-          new Date() > new Date(exit.expected_return_time);
-
+        const duration = exit.duration_minutes || exit.expected_duration_minutes || 0;
         events.push({
-          id: exit.id.toString(),
+          id: exit.id,
           type: 'exit',
-          timestamp: new Date(exit.exit_time),
-          title: exit.students?.name_en || exit.students?.name_ar || 'Unknown Student',
-          subtitle: 'Hallway Pass',
+          timestamp: new Date(String(exit.requested_at)),
+          title: studentName,
+          subtitle: exit.destination_id || 'Exit Pass',
           metadata: {
-            destination: exit.destination || 'Unknown',
-            duration: duration || 0,
-            status: isOverdue ? 'overdue' : 'normal',
-            expected: exit.expected_duration || 20
+            destination: exit.destination_id || 'Unknown',
+            duration,
+            status: exit.status,
+            isOverdue,
+            notes: exit.notes,
           },
-          status: isOverdue ? 'alert' : 'completed'
+          status: isOverdue ? 'alert' : exit.status === 'returned' ? 'completed' : 'pending',
         });
       }
     }

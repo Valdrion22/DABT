@@ -12,7 +12,8 @@ import { useSidebarState } from '@/hooks/use-sidebar-state';
 import { useSidebarKeyboard } from '@/hooks/use-sidebar-keyboard';
 import { useUser } from '@/lib/contexts/user-context';
 import { cn } from '@/lib/utils';
-import { useTranslation, useLanguage } from '@/lib/i18n-stub';
+import { useTranslation } from '@/lib/i18n';
+import { useLanguageContext } from '@/contexts/language-context';
 /**
  * World-Class Sidebar Navigation Component
  * Inspired by Apple, Duolingo, and Samsung's best practices
@@ -38,7 +39,7 @@ import { useTranslation, useLanguage } from '@/lib/i18n-stub';
  */
 export const Sidebar = memo(function Sidebar() {
   const pathname = usePathname() ?? '/';
-  const { language } = useLanguage();
+  const { language  } = useLanguageContext();
   const { t } = useTranslation();
   // Sidebar state with localStorage persistence
   const { isExpanded, toggleSidebar } = useSidebarState();
@@ -60,10 +61,14 @@ export const Sidebar = memo(function Sidebar() {
   const roleMapping: Record<string, string> = {
     'teacher': 'teacher',
     'principal': 'principal',
-    'vice principal': 'principal', // Vice principal uses same nav as principal
+    'vice_principal': 'principal', // Vice principal uses same nav as principal
+    'vice principal': 'principal',
+    'student_affairs': 'student_affairs',
     'student affairs': 'student_affairs',
-    'absence officer': 'absence_officer',
-    'yard supervisor': 'teacher', // Yard supervisor uses teacher nav
+    'attendance_officer': 'attendance_officer',
+    'attendance officer': 'attendance_officer',
+    'yard_supervisor': 'teacher', // Yard supervisor uses teacher nav
+    'yard supervisor': 'teacher',
   };
   
   const userRole = user?.role ? roleMapping[user.role.toLowerCase()] || 'teacher' : 'teacher';
@@ -126,8 +131,8 @@ export const Sidebar = memo(function Sidebar() {
               <button
                 onClick={toggleSidebar}
                 className="flex items-center justify-center w-8 h-8 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 transition-all focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
-                aria-label={t('sidebar.collapseSidebar')}
-                title={t('sidebar.collapseSidebar')}
+                aria-label={t.sidebar.collapseSidebar}
+                title={t.sidebar.collapseSidebar}
               >
                 <ChevronLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -145,8 +150,8 @@ export const Sidebar = memo(function Sidebar() {
               <button
                 onClick={toggleSidebar}
                 className="flex items-center justify-center w-8 h-8 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 transition-all focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
-                aria-label={t('sidebar.expandSidebar')}
-                title={t('sidebar.expandSidebar')}
+                aria-label={t.sidebar.expandSidebar}
+                title={t.sidebar.expandSidebar}
               >
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -160,9 +165,9 @@ export const Sidebar = memo(function Sidebar() {
             <div className="relative">
               <input
                 type="text"
-                placeholder={t('common.search')}
+                placeholder={t.common.search}
                 className="w-full px-4 py-2.5 text-sm bg-zinc-50 border border-zinc-200/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-300 transition-colors placeholder:text-zinc-400"
-                aria-label={t('sidebar.searchNavigation')}
+                aria-label={t.sidebar.searchNavigation}
               />
               <kbd 
                 className="absolute end-3 top-1/2 -translate-y-1/2 px-2 py-0.5 text-xs text-zinc-400 bg-white border border-zinc-200 rounded shadow-sm"
@@ -181,7 +186,7 @@ export const Sidebar = memo(function Sidebar() {
             isExpanded ? "px-4 py-4" : "px-3 py-4"
           )}
           role="navigation"
-          aria-label={t('sidebar.primaryNavigation')}
+          aria-label={t.sidebar.primaryNavigation}
         >
           {navigationConfig.sections.map((section) => (
             <div key={section.id} className="mb-6">
@@ -226,11 +231,11 @@ export const Sidebar = memo(function Sidebar() {
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                      <span className="text-xs font-bold uppercase tracking-wider opacity-90">{t('sidebar.currentLesson')}</span>
+                      <span className="text-xs font-bold uppercase tracking-wider opacity-90">{t.sidebar.currentLesson}</span>
                     </div>
                     <h4 className="text-base font-bold mb-0.5" dir="rtl" lang="ar">الصف الثامن أ</h4>
                     <p className="text-xs text-purple-100 font-medium">
-                      08:00-09:00 • {t('sidebar.room')} 201
+                      08:00-09:00 • {t.sidebar.room} 201
                     </p>
                   </div>
                   
@@ -239,7 +244,7 @@ export const Sidebar = memo(function Sidebar() {
                     <div className="px-2 py-1 bg-white/20 rounded-lg backdrop-blur-sm">
                       <p className="text-xs font-bold">5/30</p>
                     </div>
-                    <p className="text-[10px] text-purple-100">{t('sidebar.notMarked')}</p>
+                    <p className="text-[10px] text-purple-100">{t.sidebar.notMarked}</p>
                   </div>
                 </div>
                 
@@ -251,7 +256,7 @@ export const Sidebar = memo(function Sidebar() {
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                   </svg>
-                  <span>{t('sidebar.takeAttendance')}</span>
+                  <span>{t.sidebar.takeAttendance}</span>
                 </button>
               </div>
             </div>

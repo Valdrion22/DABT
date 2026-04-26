@@ -2,17 +2,20 @@
 
 import { motion } from 'framer-motion';
 import { User, Users } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 
 interface Step0ModeProps {
   onSelect: (mode: 'single' | 'group') => void;
 }
 
 export function Step0Mode({ onSelect }: Step0ModeProps) {
+  const { t } = useTranslation();
+  
   return (
     <div className="space-y-6 flex-1 flex flex-col">
       <div className="text-center mb-8">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Exit Type</h2>
-        <p className="text-gray-600">How many students are leaving?</p>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">{t.exits.exitType}</h2>
+        <p className="text-gray-600">{t.exits.howManyStudents}</p>
       </div>
 
       <div className="space-y-4">
@@ -29,8 +32,8 @@ export function Step0Mode({ onSelect }: Step0ModeProps) {
               <User className="w-8 h-8 text-white" strokeWidth={2.5} />
             </div>
             <div className="flex-1 text-left">
-              <h3 className="text-xl font-bold text-gray-900 mb-1">Single Student</h3>
-              <p className="text-sm text-gray-600">One student leaving individually</p>
+              <h3 className="text-xl font-bold text-gray-900 mb-1">{t.exits.singleStudent}</h3>
+              <p className="text-sm text-gray-600">{t.exits.oneStudentLeaving}</p>
             </div>
           </div>
         </motion.button>
@@ -48,8 +51,8 @@ export function Step0Mode({ onSelect }: Step0ModeProps) {
               <Users className="w-8 h-8 text-white" strokeWidth={2.5} />
             </div>
             <div className="flex-1 text-left">
-              <h3 className="text-xl font-bold text-gray-900 mb-1">Group Exit</h3>
-              <p className="text-sm text-gray-600">Multiple students together</p>
+              <h3 className="text-xl font-bold text-gray-900 mb-1">{t.exits.groupExit}</h3>
+              <p className="text-sm text-gray-600">{t.exits.multipleStudents}</p>
             </div>
           </div>
         </motion.button>

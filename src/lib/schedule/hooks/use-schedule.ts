@@ -54,7 +54,7 @@ export function useSchedule(teacherId: string, date?: Date) {
       
       setState({
         schedule: {
-          date: new Date(data.date),
+          date: new Date(String(data.date)),
           dayOfWeek: data.dayOfWeek,
           classes: data.schedule.map((cls: any) => ({
             session: {

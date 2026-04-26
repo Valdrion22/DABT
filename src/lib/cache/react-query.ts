@@ -11,26 +11,31 @@ import { CACHE_CONFIG } from './config';
  */
 const queryConfig: DefaultOptions = {
   queries: {
-    // Stale time - how long before data is considered stale
-    staleTime: CACHE_CONFIG.STALE_TIME.SEMI_STATIC,
+    // Stale time - how long before data is considered stale (EXTREME)
+    staleTime: 60 * 60 * 1000, // 60 minutes - almost never refetch
     
-    // Cache time - how long to keep unused data in cache
-    gcTime: 30 * 60 * 1000, // 30 minutes (formerly cacheTime)
+    // Cache time - how long to keep unused data in cache (EXTREME)
+    gcTime: 4 * 60 * 60 * 1000, // 4 hours - keep data very long
     
-    // Retry configuration
-    retry: 2,
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    // Retry configuration (REDUCED for faster failures)
+    retry: 1, // Only retry once
+    retryDelay: 500, // Faster retry
     
-    // Refetch configuration
-    refetchOnWindowFocus: false, // Don't refetch on window focus (reduces requests)
-    refetchOnReconnect: true,    // Refetch when reconnecting
-    refetchOnMount: false,       // Don't refetch on mount if data exists
+    // Refetch configuration (DISABLED - rely on realtime)
+    refetchOnWindowFocus: false, // Don't refetch on window focus
+    refetchOnReconnect: false,   // Don't refetch on reconnect (use cache)
+    refetchOnMount: false,       // Don't refetch on mount (use cache)
+    refetchInterval: false,      // NEVER poll
+    refetchIntervalInBackground: false, // NEVER poll in background
     
     // Network mode
     networkMode: 'online',
     
     // Structural sharing (reduces re-renders)
     structuralSharing: true,
+    
+    // INSTANT LOADING: Show cached data immediately
+    placeholderData: (previousData: any) => previousData, // Keep showing old data while fetching
   },
   mutations: {
     // Retry mutations once

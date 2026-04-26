@@ -2,12 +2,15 @@
 
 import { motion } from 'framer-motion';
 import { Star, ShieldAlert } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 
 interface Step0BehaviorTypeProps {
   onSelect: (type: 'positive' | 'negative') => void;
 }
 
 export function Step0BehaviorType({ onSelect }: Step0BehaviorTypeProps) {
+  const { t } = useTranslation();
+  
   return (
     <div className="flex-1 flex flex-col justify-center py-8">
       {/* Title */}
@@ -43,12 +46,12 @@ export function Step0BehaviorType({ onSelect }: Step0BehaviorTypeProps) {
                 <Star className="w-8 h-8 text-white" fill="white" />
               </div>
               <div className="flex-1 text-left">
-                <h3 className="text-xl font-bold text-gray-900 mb-0.5">Good Behavior</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-0.5">{t.dashboard.goodBehavior}</h3>
                 <p className="text-[15px] font-semibold text-emerald-600 mb-1.5" dir="rtl">
-                  سلوك إيجابي
+                  {t.behaviorWizard.positiveBehavior}
                 </p>
                 <p className="text-sm text-gray-500">
-                  Reward students with stars
+                  {t.behaviorWizard.rewardStudentsWithStars}
                 </p>
               </div>
               <div className="flex-shrink-0 w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
@@ -60,7 +63,7 @@ export function Step0BehaviorType({ onSelect }: Step0BehaviorTypeProps) {
 
             {/* Tags */}
             <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-100">
-              {['Homework', 'Participation', 'Helping others'].map((tag) => (
+              {[t.behaviorWizard.tagHomework, t.behaviorWizard.tagParticipation, t.behaviorWizard.tagHelpingOthers].map((tag) => (
                 <span key={tag} className="px-3 py-1 rounded-full bg-emerald-50 text-xs font-semibold text-emerald-700">
                   {tag}
                 </span>
@@ -85,12 +88,12 @@ export function Step0BehaviorType({ onSelect }: Step0BehaviorTypeProps) {
                 <ShieldAlert className="w-8 h-8 text-white" />
               </div>
               <div className="flex-1 text-left">
-                <h3 className="text-xl font-bold text-gray-900 mb-0.5">Bad Behavior</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-0.5">{t.dashboard.badBehavior}</h3>
                 <p className="text-[15px] font-semibold text-orange-600 mb-1.5" dir="rtl">
-                  سلوك سلبي
+                  {t.behaviorWizard.negativeBehavior}
                 </p>
                 <p className="text-sm text-gray-500">
-                  Record violations with levels
+                  {t.behaviorWizard.documentViolations}
                 </p>
               </div>
               <div className="flex-shrink-0 w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center group-hover:bg-orange-100 transition-colors">
@@ -102,7 +105,7 @@ export function Step0BehaviorType({ onSelect }: Step0BehaviorTypeProps) {
 
             {/* Tags */}
             <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-100">
-              {['Disruption', 'No homework', 'Late arrival'].map((tag) => (
+              {[t.behaviorWizard.tagDisruption, t.behaviorWizard.tagNoHomework, t.behaviorWizard.tagLateArrival].map((tag) => (
                 <span key={tag} className="px-3 py-1 rounded-full bg-orange-50 text-xs font-semibold text-orange-700">
                   {tag}
                 </span>

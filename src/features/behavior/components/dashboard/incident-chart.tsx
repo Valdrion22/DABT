@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { BarChart3, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 
 interface IncidentChartProps {
   data: Array<{
@@ -16,6 +17,8 @@ interface IncidentChartProps {
 }
 
 export function IncidentChart({ data, isLoading = false }: IncidentChartProps) {
+  const { t } = useTranslation();
+  
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -51,7 +54,7 @@ export function IncidentChart({ data, isLoading = false }: IncidentChartProps) {
               <span className="font-semibold text-slate-900">{item.type}</span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-sm font-bold text-slate-600">{item.count} incidents</span>
+              <span className="text-sm font-bold text-slate-600">{item.count} {t.dashboard.incidentsCount}</span>
               <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg">
                 {item.percentage}%
               </span>

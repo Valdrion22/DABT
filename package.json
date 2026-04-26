@@ -21,9 +21,10 @@
     "clean:all": "rimraf .next .turbo node_modules/.cache node_modules package-lock.json",
     "clean:temp": "node scripts/clean-temp-build.js",
     "speed-boost": "powershell -ExecutionPolicy Bypass -File scripts/speed-boost.ps1",
-    "quality:check": "node scripts/check-code-quality.js",
-    "quality:scan": "python scripts/python/code_bug_scanner.py",
-    "health:check": "python scripts/python/code_health_checker.py",
+
+    "vercel:scan": "python scripts/python/vercel_pre_deploy_scan.py",
+    "vercel:check": "python scripts/python/vercel_deployment_checker.py --skip-build",
+    "vercel:full": "python scripts/python/vercel_deployment_checker.py",
     "postinstall": "echo 'Dependencies installed successfully'"
   },
   "dependencies": {

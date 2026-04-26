@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, Clock, Activity, ChevronRight, Filter, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 interface Incident {
   id: string;
@@ -23,6 +24,7 @@ interface IncidentListProps {
 }
 
 export function IncidentList({ incidents, isLoading = false, onIncidentClick }: IncidentListProps) {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<'all' | 'positive' | 'negative'>('all');
   const [search, setSearch] = useState('');
 
@@ -130,8 +132,8 @@ export function IncidentList({ incidents, isLoading = false, onIncidentClick }: 
       {filteredIncidents.length === 0 ? (
         <div className="bg-slate-50 rounded-2xl p-12 text-center">
           <Filter className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-600 font-semibold">No incidents found</p>
-          <p className="text-sm text-slate-500 mt-1">Try adjusting your filters</p>
+          <p className="text-slate-600 font-semibold">{t.dashboard.noIncidentsFound}</p>
+          <p className="text-sm text-slate-500 mt-1">{t.dashboard.tryAdjustingFilters}</p>
         </div>
       ) : (
         <div className="space-y-3">

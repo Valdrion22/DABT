@@ -92,7 +92,7 @@ export const getSmartContext = cache(async (
     // Calculate minutes until next class
     let minutesUntilNextClass: number | null = null;
     if (nextClass) {
-      const [hours, minutes] = nextClass.start_time.split(':').map(Number);
+      const [hours, minutes] = nextClass.String(start_time).split(':').map(Number);
       const nextClassTime = new Date(now);
       nextClassTime.setHours(hours, minutes, 0);
       minutesUntilNextClass = Math.floor((nextClassTime.getTime() - now.getTime()) / 60000);

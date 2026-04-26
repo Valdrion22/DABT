@@ -9,37 +9,80 @@ import type { Session } from '@supabase/supabase-js';
 
 export function useSupabaseAuth(): AuthHook {
   const router = useRouter();
-  const supabase = useMemo(() => createClient(), []);
+  // Use singleton client directly (no useMemo needed)
+  const supabase = createClient();
   
   const [user, setUser] = useState<AuthUser | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    console.log('🔐 useSupabaseAuth: Initializing...');
+    let mounted = true;
+    
     const initAuth = async () => {
       try {
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        console.log('🔐 useSupabaseAuth: Getting session from Supabase...');
+        
+        // Get session without timeout - let Supabase handle it properly
+        let sessionResult;
+        try {
+          sessionResult = await supabase.auth.getSession();
+          console.log('✅ useSupabaseAuth: getSession succeeded');
+        } catch (error) {
+          console.error('❌ useSupabaseAuth: getSession failed:', error);
+          // Don't fallback to localStorage - let auth fail properly
+          sessionResult = { data: { session: null }, error };
+        }
+        
+        if (!mounted) return;
+        
+        const currentSession = sessionResult?.data?.session || null;
+        console.log('🔐 useSupabaseAuth: Session retrieved:', !!currentSession);
         setSession(currentSession);
-        const parsedUser = await parseUser(supabase, currentSession?.user || null, currentSession);
-        setUser(parsedUser);
+        
+        if (currentSession) {
+          console.log('🔐 useSupabaseAuth: Parsing user...');
+          const parsedUser = await parseUser(supabase, currentSession.user, currentSession);
+          if (mounted) {
+            console.log('🔐 useSupabaseAuth: User parsed:', !!parsedUser);
+            setUser(parsedUser);
+          }
+        } else {
+          console.log('🔐 useSupabaseAuth: No session found');
+          setUser(null);
+        }
+        
+        console.log('✅ useSupabaseAuth: Initialization complete');
       } catch (error) {
-        console.error('Error initializing auth:', error);
+        console.error('❌ useSupabaseAuth: Initialization error:', error);
+        if (mounted) {
+          // Even on error, stop loading to prevent infinite spinner
+          setSession(null);
+          setUser(null);
+        }
       } finally {
-        setLoading(false);
+        if (mounted) {
+          console.log('🔐 useSupabaseAuth: Setting loading to false');
+          setLoading(false);
+        }
       }
     };
 
-    initAuth();
-
+    // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, currentSession) => {
-        console.log('Auth state changed:', event);
+        console.log('🔐 Auth state change:', event);
+        
+        if (!mounted) return;
         
         if (isRelevantAuthEvent(event)) {
           setSession(currentSession);
           const parsedUser = await parseUser(supabase, currentSession?.user || null, currentSession);
-          setUser(parsedUser);
-          setLoading(false);
+          if (mounted) {
+            setUser(parsedUser);
+            setLoading(false);
+          }
         }
 
         // Only redirect to login on sign out
@@ -52,7 +95,13 @@ export function useSupabaseAuth(): AuthHook {
       }
     );
 
-    return () => subscription.unsubscribe();
+    // Initialize auth
+    initAuth();
+    
+    return () => {
+      subscription.unsubscribe();
+      mounted = false;
+    };
   }, [supabase, router]);
 
   const signOut = async () => {

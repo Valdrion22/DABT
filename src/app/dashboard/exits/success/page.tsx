@@ -44,7 +44,7 @@ export default function ExitSuccessPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-purple-100 to-white flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -57,7 +57,7 @@ export default function ExitSuccessPage() {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", delay: 0.2, bounce: 0.6 }}
-            className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 mb-6 shadow-xl"
+            className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 mb-6 shadow-xl"
           >
             <CheckCircle2 className="w-12 h-12 text-white" strokeWidth={3} />
           </motion.div>
@@ -87,7 +87,7 @@ export default function ExitSuccessPage() {
               whileHover={{ scale: 1.05, y: -2 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => router.push('/dashboard/exits/new')}
-              className="px-8 py-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-2xl font-bold text-lg shadow-[0_6px_0_0_#EA580C] hover:shadow-[0_8px_0_0_#EA580C] active:shadow-[0_3px_0_0_#EA580C] transition-all flex items-center justify-center gap-2"
+              className="px-8 py-4 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-2xl font-bold text-lg shadow-[0_6px_0_0_#7C3AED] hover:shadow-[0_8px_0_0_#7C3AED] active:shadow-[0_3px_0_0_#7C3AED] transition-all flex items-center justify-center gap-2"
             >
               <Plus className="w-6 h-6" />
               Create Another Exit

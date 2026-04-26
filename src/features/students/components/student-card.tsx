@@ -11,7 +11,7 @@ interface StudentCardProps {
 }
 
 export function StudentCard({ student, onClick }: StudentCardProps) {
-  const riskLevel = student.risk_score < 0.3 ? 'low' : student.risk_score < 0.6 ? 'medium' : 'high';
+  const riskLevel = Number(student.risk_score ?? 0) < 0.3 ? 'low' : Number(student.risk_score ?? 0) < 0.6 ? 'medium' : 'high';
   
   const riskConfig = {
     low: {
@@ -85,7 +85,7 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
       <div className="space-y-2">
         {/* Names */}
         <h3 className="font-bold text-slate-900 text-lg leading-tight pr-20" dir="rtl">
-          {student.full_name_ar}
+          {student?.full_name_ar}
         </h3>
         <p className="text-sm text-slate-600 font-medium">{student.full_name_en}</p>
 
@@ -107,13 +107,13 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-semibold text-slate-600">Risk Level</span>
             <span className={`text-xs font-bold ${config.text}`}>
-              {Math.round(student.risk_score * 100)}%
+              {Math.round(Number(student.risk_score ?? 0) * 100)}%
             </span>
           </div>
           <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
             <div
               className={`h-full bg-gradient-to-r ${config.bg} transition-all duration-500`}
-              style={{ width: `${student.risk_score * 100}%` }}
+              style={{ width: `${Number(student.risk_score ?? 0) * 100}%` }}
             />
           </div>
         </div>

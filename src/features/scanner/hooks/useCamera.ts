@@ -37,7 +37,7 @@ export function useCamera() {
 
   const requestCamera = async () => {
     // Debug logging
-    console.log('🎥 Camera Request Debug:', {
+    console.log('Camera request:', {
       isHttps,
       isSupported,
       hasNavigator: typeof navigator !== 'undefined',
@@ -61,14 +61,12 @@ export function useCamera() {
     }
 
     setState('requesting');
-    console.log('📸 Requesting camera access...');
 
     try {
       let stream: MediaStream | null = null;
       
       // Try rear camera first (for mobile devices)
       try {
-        console.log('🔄 Trying rear camera (environment)...');
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: 'environment',
@@ -76,9 +74,7 @@ export function useCamera() {
             height: { ideal: 1280 },
           },
         });
-        console.log('✅ Rear camera found');
       } catch (rearError) {
-        console.log('⚠️ Rear camera not found, trying any camera...');
         // Fallback to any available camera (for desktop/laptops)
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
@@ -86,14 +82,12 @@ export function useCamera() {
             height: { ideal: 1280 },
           },
         });
-        console.log('✅ Front/default camera found');
       }
 
       if (!stream) {
         throw new Error('No camera stream available');
       }
 
-      console.log('✅ Camera access granted');
       streamRef.current = stream;
 
       // Small delay to ensure video element is mounted (iOS fix)
@@ -110,10 +104,8 @@ export function useCamera() {
         // iOS Safari autoplay block detection
         try {
           await videoRef.current.play();
-          console.log('✅ Video playing');
           setState('ready');
         } catch (playError) {
-          console.log('⚠️ Autoplay blocked:', playError);
           if (
             playError instanceof Error &&
             playError.name === 'NotAllowedError'
@@ -124,7 +116,6 @@ export function useCamera() {
           }
         }
       } else {
-        console.log('⚠️ Video element not ready, setting state to ready anyway');
         setState('ready');
       }
     } catch (err) {
@@ -132,28 +123,24 @@ export function useCamera() {
       console.error('❌ Camera error:', error.name, error.message);
       
       if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
-        console.log('🚫 Permission denied by user or browser');
         setState('denied');
         setError({
           code: 'PERMISSION_DENIED',
           message: 'Camera access was denied',
         });
       } else if (error.name === 'NotFoundError') {
-        console.log('📷 No camera device found');
         setState('not-supported');
         setError({
           code: 'NO_CAMERA',
           message: 'No camera device found',
         });
       } else if (error.name === 'NotReadableError' || error.name === 'AbortError') {
-        console.log('⚠️ Camera is in use or hardware error');
         setState('error');
         setError({
           code: 'CAMERA_IN_USE',
           message: 'Camera is already in use or hardware error',
         });
       } else {
-        console.log('⚠️ Unknown camera error');
         setState('error');
         setError({
           code: 'UNKNOWN',

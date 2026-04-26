@@ -155,7 +155,7 @@ export function TimerTracker({ timer, onViewDetails }: TimerTrackerProps) {
             <div className="flex justify-between text-xs text-white/90">
               <span>Started:</span>
               <span className="font-mono">
-                {new Date(timer.started_at).toLocaleTimeString('en-US', {
+                {new Date(String(timer.started_at)).toLocaleTimeString('en-US', {
                   hour: '2-digit',
                   minute: '2-digit',
                 })}

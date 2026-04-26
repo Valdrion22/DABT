@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { ShellContextValue, ShellState, CurrentClass, Locale } from './types';
+import { useLanguageContext } from '@/contexts/language-context';
 
 const ShellContext = createContext<ShellContextValue | null>(null);
 
@@ -11,6 +12,9 @@ interface ShellProviderProps {
 }
 
 export function ShellProvider({ children, initialLocale = 'ar' }: ShellProviderProps) {
+  // Sync with global language context
+  const globalLanguage = useLanguageContext();
+  
   const [state, setState] = useState<ShellState>({
     sidebarCollapsed: false,
     mobileMenuOpen: false,
@@ -18,7 +22,8 @@ export function ShellProvider({ children, initialLocale = 'ar' }: ShellProviderP
     currentClass: null,
   });
 
-  const [locale, setLocale] = useState<Locale>(initialLocale);
+  // Use global language as the source of truth
+  const locale = globalLanguage.language as Locale;
 
   const toggleSidebar = useCallback(() => {
     setState(prev => ({ ...prev, sidebarCollapsed: !prev.sidebarCollapsed }));
@@ -45,14 +50,11 @@ export function ShellProvider({ children, initialLocale = 'ar' }: ShellProviderP
     setState(prev => ({ ...prev, currentClass: classData }));
   }, []);
 
+  // Toggle locale by updating global language context
   const toggleLocale = useCallback(() => {
-    setLocale(prev => {
-      const newLocale = prev === 'ar' ? 'en' : 'ar';
-      document.documentElement.dir = newLocale === 'ar' ? 'rtl' : 'ltr';
-      document.documentElement.lang = newLocale;
-      return newLocale;
-    });
-  }, []);
+    const newLocale = locale === 'ar' ? 'en' : 'ar';
+    globalLanguage.setLanguage(newLocale);
+  }, [locale, globalLanguage]);
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {

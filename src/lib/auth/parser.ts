@@ -3,53 +3,201 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import type { AuthUser } from './types';
 import { logger } from '@/lib/utils/logger';
 
+// PERFORMANCE: Cache user data to avoid repeated database queries
+const userCache = new Map<string, { data: AuthUser; timestamp: number }>();
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+interface UserRecord {
+  role: string;
+  school_id: string | number;
+  person_id: number;
+  full_name_ar: string;
+  full_name_en: string | null;
+}
+
+const QUERY_TIMEOUT = Symbol('parse-user-query-timeout');
+
 export async function parseUser(
   supabase: TypedSupabaseClient,
   authUser: User | null,
   authSession: Session | null
 ): Promise<AuthUser | null> {
-  if (!authUser || !authSession) return null;
+  if (!authUser || !authSession) {
+    console.log('🔐 parseUser: No auth user or session');
+    return null;
+  }
+
+  console.log('🔐 parseUser: Starting for user', authUser.id);
+  console.log('🔐 parseUser: Session metadata:', {
+    user_metadata: authSession.user.user_metadata,
+    app_metadata: authSession.user.app_metadata,
+  });
+
+  // PERFORMANCE FIX: Check cache first
+  const cached = userCache.get(authUser.id);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    console.log('🔐 parseUser: Using cached data');
+    return cached.data;
+  }
 
   try {
-    const { data: userData, error } = await supabase
-      .from('users')
-      .select('role, school_id, person_id, full_name_ar, full_name_en')
-      .eq('id', authUser.id)
-      .single<{
-        role: string;
-        school_id: string;
-        person_id: number;
-        full_name_ar: string;
-        full_name_en: string | null;
-      }>();
-
-    if (error || !userData) {
-      console.warn('Using session metadata:', error?.message);
-      return parseFromMetadata(authUser, authSession);
+    // PERFORMANCE FIX: Try metadata first (instant), then database
+    const metadataUser = parseFromMetadata(authUser, authSession, false);
+    
+    // If metadata has all required fields, use it immediately
+    if (metadataUser.schoolId && metadataUser.role) {
+      console.log('🔐 parseUser: Using metadata (complete) - schoolId:', metadataUser.schoolId);
+      userCache.set(authUser.id, { data: metadataUser, timestamp: Date.now() });
+      return metadataUser;
     }
 
-    return parseFromDatabase(authUser, authSession, userData);
+    console.log('🔐 parseUser: Metadata incomplete (missing schoolId), querying database...');
+
+    // Only query database if metadata is incomplete
+    // Add timeout to prevent hanging
+    const timeoutPromise = new Promise<typeof QUERY_TIMEOUT>((resolve) => 
+      setTimeout(() => {
+        console.warn('⚠️ parseUser: Database query timeout (3s)');
+        resolve(QUERY_TIMEOUT);
+      }, 3000)
+    );
+    
+    const dbPromise = resolveUserRecord(supabase, authUser);
+
+    const result = await Promise.race([dbPromise, timeoutPromise]);
+    
+    if (result === QUERY_TIMEOUT) {
+      console.warn('⚠️ parseUser: Database query timed out, using metadata fallback');
+      userCache.set(authUser.id, { data: metadataUser, timestamp: Date.now() });
+      return metadataUser;
+    }
+
+    if (!result) {
+      console.warn('⚠️ parseUser: User record query returned no result, using metadata fallback');
+      const fallbackUser = parseFromMetadata(authUser, authSession, true);
+      userCache.set(authUser.id, { data: fallbackUser, timestamp: Date.now() });
+      return fallbackUser;
+    }
+
+    const userData = result;
+
+    if (!userData.school_id) {
+      console.warn('⚠️ parseUser: User record missing school_id, using metadata fallback');
+      const fallbackUser = parseFromMetadata(authUser, authSession, true);
+      userCache.set(authUser.id, { data: fallbackUser, timestamp: Date.now() });
+      return fallbackUser;
+    }
+
+    if (!userData.role) {
+      console.warn('⚠️ parseUser: User record missing role, using metadata fallback');
+      const fallbackUser = parseFromMetadata(authUser, authSession, true);
+      userCache.set(authUser.id, { data: fallbackUser, timestamp: Date.now() });
+      return fallbackUser;
+    }
+
+    console.log('✅ parseUser: Using database data - schoolId:', userData.school_id);
+    const dbUser = parseFromDatabase(authUser, authSession, userData);
+    userCache.set(authUser.id, { data: dbUser, timestamp: Date.now() });
+    return dbUser;
   } catch (error) {
-    logger.error('Error parsing user:', error);
-    return null;
+    logger.error('❌ parseUser: Error parsing user:', error);
+    // Fallback to metadata
+    const metadataUser = parseFromMetadata(authUser, authSession, true);
+    userCache.set(authUser.id, { data: metadataUser, timestamp: Date.now() });
+    return metadataUser;
   }
 }
 
-function parseFromMetadata(authUser: User, authSession: Session): AuthUser {
+async function resolveUserRecord(
+  supabase: TypedSupabaseClient,
+  authUser: User
+): Promise<UserRecord | null> {
+  const byId = await findUserRecord(supabase, 'id', authUser.id);
+  if (byId) {
+    return byId;
+  }
+
+  const email = authUser.email?.trim().toLowerCase();
+  if (email) {
+    const byEmail = await findUserRecord(supabase, 'email', email);
+    if (byEmail) {
+      console.log('🔐 parseUser: Resolved user via email fallback');
+      return byEmail;
+    }
+  }
+
+  return null;
+}
+
+async function findUserRecord(
+  supabase: TypedSupabaseClient,
+  column: 'id' | 'email',
+  value: string
+): Promise<UserRecord | null> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('role, school_id, person_id, full_name_ar, full_name_en')
+    .eq(column, value)
+    .limit(2);
+
+  if (error) {
+    console.warn(`⚠️ parseUser: Failed to query users by ${column}:`, error.message);
+    return null;
+  }
+
+  if (!data || data.length === 0) {
+    return null;
+  }
+
+  if (data.length > 1) {
+    console.warn(`⚠️ parseUser: Multiple user records found for ${column}=${value}, using the first match`);
+  }
+
+  return data[0] as UserRecord;
+}
+
+function parseFromMetadata(authUser: User, authSession: Session, logMissingSchoolId = true): AuthUser {
   const claims = authSession.user.user_metadata;
   const appMetadata = authSession.user.app_metadata;
+  const role = claims?.role || appMetadata?.role || 'staff';
+  
+  // CRITICAL: For teachers, personId MUST be the auth UUID (matches class_sessions.teacher_id)
+  // For other roles, use person_id from metadata
+  const personId = role === 'teacher' ? authUser.id : (claims?.person_id || appMetadata?.person_id || 0);
+  
+  // CRITICAL: Ensure we have a schoolId - try multiple sources
+  const schoolId = claims?.school_id || appMetadata?.school_id || claims?.schoolId || appMetadata?.schoolId;
+
+  console.log('👤 Parsed user from metadata:', {
+    userId: authUser.id,
+    role,
+    personId,
+    schoolId,
+    isTeacher: role === 'teacher',
+    hasSchoolId: !!schoolId,
+    personIdMatchesUserId: personId === authUser.id,
+    claimsKeys: Object.keys(claims || {}),
+    appMetadataKeys: Object.keys(appMetadata || {})
+  });
+  
+  if (!schoolId && logMissingSchoolId) {
+    console.error('❌ parseUser: No schoolId found in metadata! This will cause data loading issues.');
+    console.error('❌ User metadata:', JSON.stringify({ claims, appMetadata }, null, 2));
+    console.error('❌ This user needs their metadata updated. Run:');
+    console.error(`   UPDATE auth.users SET raw_user_meta_data = raw_user_meta_data || '{"school_id": "YOUR_SCHOOL_UUID"}' WHERE id = '${authUser.id}';`);
+  }
 
   return {
     id: authUser.id,
     email: authUser.email,
     phone: authUser.phone,
-    role: claims?.role || appMetadata?.role || 'teacher',
-    schoolId: claims?.school_id || appMetadata?.school_id,
-    personId: claims?.person_id || appMetadata?.person_id || 0,
-    fullNameAr: claims?.full_name_ar || 'مستخدم',
-    fullNameEn: claims?.full_name_en,
-    schoolNameAr: claims?.school_name_ar,
-    schoolNameEn: claims?.school_name_en,
+    role,
+    schoolId: schoolId ? String(schoolId) : '', // Fallback to empty string to prevent undefined
+    personId,
+    fullNameAr: claims?.full_name_ar || claims?.fullNameAr || 'مستخدم',
+    fullNameEn: claims?.full_name_en || claims?.fullNameEn,
+    schoolNameAr: claims?.school_name_ar || claims?.schoolNameAr,
+    schoolNameEn: claims?.school_name_en || claims?.schoolNameEn,
     avatarUrl: authUser.user_metadata?.avatar_url,
   };
 }
@@ -57,25 +205,27 @@ function parseFromMetadata(authUser: User, authSession: Session): AuthUser {
 function parseFromDatabase(
   authUser: User,
   authSession: Session,
-  userData: {
-    role: string;
-    school_id: string;
-    person_id: number;
-    full_name_ar: string;
-    full_name_en: string | null;
-  }
+  userData: UserRecord
 ): AuthUser {
   // For teachers, use auth UUID as personId (matches class_sessions.teacher_id)
-  const personId = userData.role === 'teacher' ? authUser.id : userData.person_id || 0;
+  // This ensures teachers can always fetch their schedule
+  const personId = userData.role === 'teacher' ? authUser.id : (userData.person_id || 0);
+
+  console.log('👤 Parsed user from DB:', {
+    userId: authUser.id,
+    role: userData.role,
+    personId,
+    isTeacher: userData.role === 'teacher'
+  });
 
   return {
     id: authUser.id,
     email: authUser.email,
     phone: authUser.phone,
     role: userData.role,
-    schoolId: userData.school_id,
+    schoolId: String(userData.school_id),
     personId,
-    fullNameAr: userData.full_name_ar || 'مستخدم',
+    fullNameAr: userData?.full_name_ar || 'مستخدم',
     fullNameEn: userData.full_name_en || undefined,
     schoolNameAr: authSession.user.user_metadata?.school_name_ar,
     schoolNameEn: authSession.user.user_metadata?.school_name_en,

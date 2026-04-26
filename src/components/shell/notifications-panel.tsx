@@ -118,20 +118,27 @@ export function NotificationsPanel({ open, onClose, notifications, onMarkAllRead
                   {notifications.map((notification) => (
                     <div
                       key={notification.id}
-                      className={`p-4 border-b border-zinc-100 hover:bg-zinc-50 transition-colors cursor-pointer ${
-                        !notification.read ? 'bg-purple-50/30' : ''
+                      className={`group relative p-4 border-b border-zinc-100 hover:bg-gradient-to-r hover:from-purple-50/50 hover:to-transparent transition-all cursor-pointer ${
+                        !notification.read ? 'bg-gradient-to-r from-purple-50/30 to-transparent' : ''
                       }`}
                     >
                       <div className="flex items-start gap-3">
-                        <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
-                          !notification.read ? 'bg-purple-600' : 'bg-zinc-300'
+                        <div className={`w-2.5 h-2.5 rounded-full mt-2 flex-shrink-0 transition-all ${
+                          !notification.read ? 'bg-purple-600 shadow-lg shadow-purple-500/50 animate-pulse' : 'bg-zinc-300'
                         }`} />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-zinc-900 mb-1">{notification.title}</p>
+                          <p className="text-sm font-bold text-zinc-900 mb-1 group-hover:text-purple-600 transition-colors">
+                            {notification.title}
+                          </p>
                           <p className="text-sm text-zinc-600 leading-relaxed">{notification.message}</p>
-                          <p className="text-xs text-zinc-400 mt-2">{notification.time}</p>
+                          <p className="text-xs text-zinc-400 mt-2 flex items-center gap-1">
+                            <span className="inline-block w-1 h-1 rounded-full bg-zinc-300" />
+                            {notification.time}
+                          </p>
                         </div>
                       </div>
+                      {/* Hover indicator */}
+                      <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-purple-600 to-purple-400 opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
                   ))}
                 </>

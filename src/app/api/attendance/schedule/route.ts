@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server';
  */
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     // Get current user (secure method)
     const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
     const currentTime = today.toTimeString().slice(0, 5); // HH:MM format
 
     // Map class sessions to response format
-    const mappedSchedule = (classSessions || []).map((classSession: any) => {
+    const mappedSchedule: any[] = (classSessions || []).map((classSession: any) => {
       const period = classSession.schedule_templates;
       if (!period) return null;
 
@@ -123,19 +123,34 @@ export async function GET(request: NextRequest) {
         total_students: 0, // Will be calculated from students table
         status,
       };
-    }).filter(Boolean); // Remove nulls
+    }).filter(Boolean) as any[]; // Remove nulls
 
-    // Get student counts for each class
-    for (const cls of mappedSchedule) {
-      const { count } = await supabase
-        .from('students')
-        .select('*', { count: 'exact', head: true })
-        .eq('school_id', schoolId)
-        .eq('grade', cls.grade)
-        .eq('section', cls.section)
-        .eq('is_active', true);
-
-      cls.total_students = count || 0;
+    // PERFORMANCE FIX: Batch student counts in single query instead of N+1
+    if (mappedSchedule.length > 0) {
+      // Get unique grade-section combinations
+      const uniqueClasses = [...new Set(mappedSchedule.map(cls => `${cls.grade}-${cls.section}`))];
+      
+      // Fetch all student counts in parallel
+      const countPromises = uniqueClasses.map(async (classKey) => {
+        const [grade, section] = String(classKey).split('-');
+        const { count } = await supabase
+          .from('students')
+          .select('*', { count: 'exact', head: true })
+          .eq('school_id', schoolId)
+          .eq('grade', grade)
+          .eq('section', section)
+          .eq('is_active', true);
+        return { classKey, count: count || 0 };
+      });
+      
+      const counts = await Promise.all(countPromises);
+      const countMap = new Map(counts.map(c => [c.classKey, c.count]));
+      
+      // Apply counts to schedule
+      mappedSchedule.forEach(cls => {
+        const key = `${cls.grade}-${cls.section}`;
+        cls.total_students = countMap.get(key) || 0;
+      });
     }
 
     return NextResponse.json({

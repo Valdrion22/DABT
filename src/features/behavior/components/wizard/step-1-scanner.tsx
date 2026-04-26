@@ -2,9 +2,10 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, QrCode, List, Zap } from 'lucide-react';
-import { useState, useEffect, useCallback } from 'react';
-import { createClient } from '@/lib/supabase/client';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useSmartStudents } from '@/lib/intelligence/smart-student-loader';
 import { EmbeddedScanner } from '@/features/scanner/components/EmbeddedScanner';
+import { useTranslation } from '@/lib/i18n';
 import type { Database } from '@/lib/supabase/types';
 
 type Student = Database['public']['Tables']['students']['Row'];
@@ -22,49 +23,17 @@ export function Step1Scanner({
   onContinue,
   onSwitchToList
 }: Step1ScannerProps) {
+  const { t } = useTranslation();
   const [scannedStudent, setScannedStudent] = useState<Student | null>(null);
-  const [allStudents, setAllStudents] = useState<Student[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastScanned, setLastScanned] = useState<Student | null>(null);
 
-  useEffect(() => {
-    async function fetchStudents() {
-      try {
-        const supabase = createClient();
+  // Use smart student loader with caching
+  const { data: smartData, isLoading } = useSmartStudents({
+    useSmartContext: false, // Load all students for scanner
+  });
 
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error('Not authenticated');
-
-        const { data: userData, error: userError } = await supabase
-          .from('users')
-          .select('school_id')
-          .eq('id', user.id)
-          .single<{ school_id: string }>();
-
-        if (userError || !userData) throw new Error('User data not found');
-        const schoolId = userData.school_id;
-        if (!schoolId) throw new Error('School not found');
-
-        const { data, error: studentsError } = await supabase
-          .from('students')
-          .select('*')
-          .eq('school_id', schoolId)
-          .order('full_name_ar', { ascending: true });
-
-        if (studentsError) throw studentsError;
-
-        setAllStudents(data || []);
-      } catch (err) {
-        console.error('Failed to fetch students:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load students');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchStudents();
-  }, []);
+  const allStudents = useMemo(() => smartData?.students || [], [smartData]);
 
   const handleScan = useCallback((qrData: string) => {
     const studentId = parseInt(qrData, 10);
@@ -94,7 +63,7 @@ export function Step1Scanner({
 
   const getInitials = (nameAr: string | null) => {
     if (!nameAr) return '؟';
-    const parts = nameAr.split(' ');
+    const parts = String(nameAr).split(' ');
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}`;
     }
@@ -120,8 +89,8 @@ export function Step1Scanner({
           <QrCode className="w-7 h-7 text-white" />
         </motion.div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-2xl font-black text-gray-900">Scan Student</h2>
-          <p className="text-sm text-gray-500">Point camera at QR code</p>
+          <h2 className="text-2xl font-black text-gray-900">{t.wizard.scanStudent}</h2>
+          <p className="text-sm text-gray-500">{t.wizard.pointCameraAtQr}</p>
         </div>
         <motion.button
           initial={{ opacity: 0, scale: 0.9 }}
@@ -154,7 +123,7 @@ export function Step1Scanner({
               totalCount={0}
               presentCount={scannedStudent ? 1 : 0}
               locale="en"
-              instructions="Point camera at student QR code"
+              instructions={t.behaviorWizard.pointCameraAtQr}
               accentColor="#6366F1"
               showCount={false}
               showInstructions={true}
@@ -166,7 +135,7 @@ export function Step1Scanner({
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="text-center">
                 <div className="w-14 h-14 border-4 border-indigo-400 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                <p className="text-white/80 font-semibold text-sm">Initializing camera...</p>
+                <p className="text-white/80 font-semibold text-sm">{t.behaviorWizard.initializingCamera}</p>
               </div>
             </div>
           )}
@@ -177,13 +146,13 @@ export function Step1Scanner({
                 <div className="w-16 h-16 rounded-2xl bg-red-500/20 flex items-center justify-center mx-auto mb-4">
                   <QrCode className="w-8 h-8 text-red-400" />
                 </div>
-                <p className="text-white font-bold text-lg mb-1">Camera Unavailable</p>
+                <p className="text-white font-bold text-lg mb-1">{t.behaviorWizard.cameraUnavailable}</p>
                 <p className="text-sm text-white/60 mb-4">{error}</p>
                 <button
                   onClick={onSwitchToList}
                   className="px-5 py-2.5 bg-white/10 hover:bg-white/20 rounded-xl text-white text-sm font-semibold transition-colors"
                 >
-                  Use List View Instead
+                  {t.behaviorWizard.useListViewInstead}
                 </button>
               </div>
             </div>
@@ -204,10 +173,10 @@ export function Step1Scanner({
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-gray-900 text-sm truncate" dir="rtl">
-                  {lastScanned.full_name_ar || lastScanned.full_name_en}
+                  {lastScanned?.full_name_ar || lastScanned.full_name_en}
                 </p>
                 <p className="text-xs text-gray-500">
-                  Grade {lastScanned.grade}{lastScanned.section ? `-${lastScanned.section}` : ''}
+                  {t.behaviorWizard.grade} {lastScanned.grade}{lastScanned.section ? `-${lastScanned.section}` : ''}
                 </p>
               </div>
               <Zap className="w-5 h-5 text-green-500 flex-shrink-0" />
@@ -227,14 +196,14 @@ export function Step1Scanner({
           >
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
-                {getInitials(scannedStudent.full_name_ar)}
+                {getInitials(scannedStudent?.full_name_ar)}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-gray-900 text-lg truncate" dir="rtl">
-                  {scannedStudent.full_name_ar || scannedStudent.full_name_en}
+                  {scannedStudent?.full_name_ar || scannedStudent.full_name_en}
                 </p>
                 <p className="text-sm text-gray-500">
-                  Grade {scannedStudent.grade}{scannedStudent.section ? `-${scannedStudent.section}` : ''}
+                  {t.behaviorWizard.grade} {scannedStudent.grade}{scannedStudent.section ? `-${scannedStudent.section}` : ''}
                 </p>
               </div>
               <CheckCircle2 className="w-8 h-8 text-green-500 flex-shrink-0" />

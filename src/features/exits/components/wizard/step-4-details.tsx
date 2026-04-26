@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { FileText, Sparkles } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 
 interface Step4DetailsProps {
   reason: string;
@@ -10,6 +11,7 @@ interface Step4DetailsProps {
 }
 
 export function Step4Details({ reason, onReasonChange, onContinue }: Step4DetailsProps) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6 flex-1 flex flex-col">
       {/* Header */}
@@ -26,8 +28,8 @@ export function Step4Details({ reason, onReasonChange, onContinue }: Step4Detail
         >
           <FileText className="w-8 h-8 text-white" />
         </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">Additional Details</h2>
-        <p className="text-lg text-gray-600">Add any notes or reasons (optional)</p>
+        <h2 className="text-3xl font-black text-gray-900 mb-2">{t.exits.additionalDetails}</h2>
+        <p className="text-lg text-gray-600">{t.exits.addNotesOrReasons}</p>
       </motion.div>
 
       {/* Reason Input */}
@@ -37,7 +39,7 @@ export function Step4Details({ reason, onReasonChange, onContinue }: Step4Detail
         transition={{ delay: 0.2 }}
       >
         <label className="block text-sm font-bold text-gray-700 mb-3">
-          Reason or Notes
+          {t.exits.reasonOrNotes}
         </label>
         <textarea
           value={reason}
@@ -57,14 +59,14 @@ export function Step4Details({ reason, onReasonChange, onContinue }: Step4Detail
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
       >
-        <p className="text-sm font-bold text-gray-700 mb-3">Quick Suggestions</p>
+        <p className="text-sm font-bold text-gray-700 mb-3">{t.exits.quickSuggestions}</p>
         <div className="flex flex-wrap gap-2">
           {[
-            'Feeling unwell',
-            'Parent pickup',
-            'Medical appointment',
-            'Emergency',
-            'Scheduled activity',
+            t.exits.feelingUnwell,
+            t.exits.parentPickup,
+            t.exits.medicalAppointment,
+            t.exits.emergency,
+            t.exits.scheduledActivity,
           ].map((suggestion, index) => (
             <motion.button
               key={suggestion}
@@ -92,7 +94,7 @@ export function Step4Details({ reason, onReasonChange, onContinue }: Step4Detail
         whileTap={{ scale: 0.98 }}
         className="w-full py-5 rounded-2xl font-bold text-lg transition-all border-0 bg-gradient-to-r from-purple-500 to-purple-600 text-white shadow-[0_6px_0_0_#7E22CE] hover:shadow-[0_8px_0_0_#7E22CE] active:shadow-[0_3px_0_0_#7E22CE]"
       >
-        Continue to Review
+        {t.exits.continueToReview}
       </motion.button>
 
       {/* Skip Option */}
@@ -103,7 +105,7 @@ export function Step4Details({ reason, onReasonChange, onContinue }: Step4Detail
         onClick={onContinue}
         className="w-full py-3 text-gray-600 hover:text-gray-900 font-semibold transition-colors"
       >
-        Skip this step
+        {t.exits.skipThisStep}
       </motion.button>
     </div>
   );

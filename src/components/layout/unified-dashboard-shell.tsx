@@ -33,7 +33,7 @@ import {
   Settings, 
   ChevronDown
 } from 'lucide-react';
-import { useLanguage } from '@/hooks/use-language';
+import { useTranslation } from '@/lib/i18n-stub';
 
 interface QuickAction {
   id: string;
@@ -70,7 +70,6 @@ interface UnifiedDashboardShellProps {
   
   // Callbacks
   onRefresh?: () => Promise<void>;
-  onNotifications?: () => void;
   onSettings?: () => void;
 }
 
@@ -85,10 +84,9 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
   rightPanel,
   bottomSheet,
   onRefresh,
-  onNotifications,
   onSettings
 }: UnifiedDashboardShellProps) {
-  const { language, setLanguage } = useLanguage();
+  const { t, language, isRTL } = useTranslation();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showMobile,  setShowMobile] = useState(false);
   const [showBottomSheet, setShowBottomSheet] = useState(false);
@@ -139,22 +137,25 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
 
   // Language toggle
   const _toggleLanguage = useCallback(() => {
-    setLanguage(language === 'ar' ? 'en' : 'ar');
-  }, [language, setLanguage]);
+    // Language is now controlled by global context via topbar
+  }, []);
 
-  // Update document direction when language changes
+  // Force re-render when language changes and update document direction
   useEffect(() => {
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = language;
-  }, [language]);
-
-  const isRTL = language === 'ar';
+    // Ensure document direction is set correctly
+    if (typeof document !== 'undefined') {
+      document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
+      document.documentElement.lang = language;
+    }
+  }, [language, isRTL]);
 
   return (
     <div 
       ref={scrollContainerRef}
-      className="min-h-screen w-full max-w-full bg-slate-50 overflow-x-hidden overflow-y-auto"
+      className="min-h-screen w-full max-w-full bg-slate-50 overflow-x-hidden"
+      style={{ overflowY: 'auto' }}
       dir={isRTL ? 'rtl' : 'ltr'}
+      lang={language}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -176,7 +177,7 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
               />
               <span className="text-sm font-semibold text-slate-900">
                 {pullDistance > 80 
-                  ? (language === 'ar' ? 'اترك للتحديث' : 'Release to refresh')
+                  ? t.common.refresh
                   : (language === 'ar' ? 'اسحب للتحديث' : 'Pull to refresh')
                 }
               </span>
@@ -191,7 +192,7 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
             <span className="text-sm font-semibold text-slate-900">
-              {language === 'ar' ? 'جاري التحديث...' : 'Refreshing...'}
+              {t.common.loading}
             </span>
           </div>
         </div>
@@ -244,7 +245,7 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
           {/* Quick Actions - UNIFIED DESIGN (Same for all roles) */}
           <section className="w-full mb-6 lg:mb-8">
             <h2 className="text-base lg:text-lg font-bold text-slate-900 mb-4 px-1">
-              {language === 'ar' ? 'إجراءات سريعة' : 'Quick Actions'}
+              {t.dashboard.quickActions}
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-6 gap-3 lg:gap-4 w-full">
               {quickActions.map((action, index) => (
@@ -294,17 +295,59 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
                       />
                     </div>
                     
-                    {/* Badge */}
-                    {action.badge && action.badge > 0 && (
-                      <span
-                        className="absolute -top-1 -right-1 flex items-center justify-center min-w-[20px] h-[20px] px-1.5 text-[10px] font-bold text-white rounded-full"
+                    {/* Enhanced Badge with Animation */}
+                    {action.badge !== undefined && action.badge > 0 && (
+                      <motion.span
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ 
+                          type: 'spring',
+                          stiffness: 500,
+                          damping: 15,
+                          delay: 0.1 + (0.05 * index)
+                        }}
+                        className="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[24px] h-[24px] px-2 text-[11px] font-black text-white rounded-full ring-2 ring-white"
                         style={{
-                          background: 'linear-gradient(135deg, #FF3B30 0%, #D32F2F 100%)',
-                          boxShadow: '0 2px 8px rgba(255, 59, 48, 0.4)'
+                          background: 'linear-gradient(135deg, #FF3B30 0%, #FF2D55 50%, #D32F2F 100%)',
+                          boxShadow: '0 4px 12px rgba(255, 59, 48, 0.5), 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
+                          fontVariantNumeric: 'tabular-nums'
                         }}
                       >
-                        {action.badge > 9 ? '9+' : action.badge}
-                      </span>
+                        <motion.span
+                          animate={{ 
+                            scale: [1, 1.1, 1],
+                          }}
+                          transition={{
+                            duration: 2,
+                            repeat: Infinity,
+                            ease: 'easeInOut'
+                          }}
+                        >
+                          {action.badge > 99 ? '99+' : action.badge}
+                        </motion.span>
+                      </motion.span>
+                    )}
+                    
+                    {/* Zero Badge - Subtle Success Indicator */}
+                    {action.badge === 0 && (
+                      <motion.span
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ 
+                          type: 'spring',
+                          stiffness: 500,
+                          damping: 15,
+                          delay: 0.1 + (0.05 * index)
+                        }}
+                        className="absolute -top-1 -right-1 flex items-center justify-center w-[20px] h-[20px] text-[10px] font-bold text-white rounded-full ring-2 ring-white"
+                        style={{
+                          background: 'linear-gradient(135deg, #34C759 0%, #30D158 50%, #28A745 100%)',
+                          boxShadow: '0 2px 8px rgba(52, 199, 89, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
+                          fontVariantNumeric: 'tabular-nums'
+                        }}
+                      >
+                        0
+                      </motion.span>
                     )}
                   </div>
 
@@ -338,7 +381,7 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
           <button
             onClick={() => setShowBottomSheet(true)}
             className="xl:hidden fixed bottom-24 right-4 z-40 w-14 h-14 rounded-full bg-purple-600 hover:bg-purple-700 active:scale-95 flex items-center justify-center shadow-lg shadow-purple-500/40 transition-all duration-200"
-            aria-label={language === 'ar' ? 'عرض التفاصيل' : 'Show details'}
+            aria-label={language === 'ar' ? 'عرض التفاصيل' : t.common.view}
           >
             <ChevronDown className="w-6 h-6 text-white" strokeWidth={2.5} />
           </button>

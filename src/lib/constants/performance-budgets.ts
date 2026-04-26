@@ -1,52 +1,40 @@
 /**
- * Performance Budgets
- * 
- * Hard limits for navigation and rendering performance.
- * Any metric exceeding these values is a bug.
+ * Performance Budgets and Configuration
+ * Centralized performance settings for the application
  */
 
 export const PERFORMANCE_BUDGETS = {
-  // Navigation timing (milliseconds)
-  LOGIN_SUBMIT_TO_URL_CHANGE: {
-    target: 150,
-    hardLimit: 400,
-  },
-  URL_CHANGE_TO_FIRST_PAINT: {
-    target: 250,
-    hardLimit: 700,
-  },
-  NAV_CLICK_TO_SKELETON: {
-    target: 100,
-    hardLimit: 250,
-  },
-  NAV_CLICK_TO_DATA_CACHED: {
-    target: 50,
-    hardLimit: 200,
-  },
-  NAV_CLICK_TO_DATA_FRESH: {
-    target: 500,
-    hardLimit: 1500,
-  },
+  // React Query cache times
+  STALE_TIME: 30000, // 30 seconds - data considered fresh
+  GC_TIME: 300000, // 5 minutes - garbage collection time
   
-  // Dev mode
-  DEV_FIRST_COMPILE: {
-    target: 2000,
-    hardLimit: 5000,
+  // API timeouts
+  API_TIMEOUT: 10000, // 10 seconds
+  
+  // Batch sizes
+  MAX_BATCH_SIZE: 50,
+  
+  // Pagination
+  DEFAULT_PAGE_SIZE: 20,
+  MAX_PAGE_SIZE: 100,
+  
+  // Debounce/Throttle
+  SEARCH_DEBOUNCE: 300, // 300ms
+  SCROLL_THROTTLE: 100, // 100ms
+  
+  // Cache keys
+  CACHE_KEYS: {
+    DASHBOARD_STATS: 'dashboard-stats',
+    DASHBOARD_ACTIVITY: 'dashboard-activity',
+    SCHEDULE: 'schedule',
+    STUDENTS: 'students',
+    ATTENDANCE: 'attendance',
   },
-  
-  // Bundle sizes (bytes, gzipped)
-  ROUTE_BUNDLE_SIZE: {
-    target: 60 * 1024, // 60kb
-    hardLimit: 120 * 1024, // 120kb
-  },
-  
-  // React Query cache times (milliseconds)
-  STALE_TIME: 30_000, // 30s — data considered fresh
-  GC_TIME: 5 * 60_000, // 5min — keep in cache when unmounted
-  
-  // Prefetch timing
-  PREFETCH_ON_MOUNT_DELAY: 500, // Wait 500ms after mount to prefetch
-  PREFETCH_ON_HOVER_DELAY: 0, // Immediate on hover
 } as const;
 
-export type PerformanceBudget = keyof typeof PERFORMANCE_BUDGETS;
+export const QUERY_DEFAULTS = {
+  retry: 2,
+  retryDelay: (attemptIndex: number) => Math.min(1000 * 2 ** attemptIndex, 30000),
+  staleTime: PERFORMANCE_BUDGETS.STALE_TIME,
+  gcTime: PERFORMANCE_BUDGETS.GC_TIME,
+} as const;

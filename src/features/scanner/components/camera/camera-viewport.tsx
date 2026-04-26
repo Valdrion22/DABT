@@ -252,7 +252,7 @@ export default function CameraViewport({
         
         if (results.length > 0 && isMountedRef.current) {
           // Process all detected QR codes
-          results.forEach((result) => {
+          results.forEach((result: any) => {
             if (result.isValid && result.studentId) {
               onQRDetected(result.data, result.corners);
               

@@ -9,16 +9,19 @@
 
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/contexts/auth-context';
+import { useTranslation } from '@/lib/i18n';
 import { UnifiedDashboardShell } from '@/components/layout/unified-dashboard-shell';
 import { PERFORMANCE_BUDGETS } from '@/lib/constants/performance-budgets';
 import { executeBatchQueries } from '@/lib/api/query-optimizer';
 import { ErrorBoundary } from '@/lib/error-handling/error-boundary';
+import { useRealtimeDashboard } from '@/hooks/use-realtime-dashboard';
+import DashboardLoading from './loading';
 import {
   QrCode,
   LogOut,
@@ -32,22 +35,23 @@ import {
   CheckCircle2,
   BarChart3,
   Settings,
+  Sparkles,
   Bell,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 // PERFORMANCE FIX 6: Dynamic imports for heavy components
 // These are only loaded when needed, reducing initial bundle size
-const PrincipalDashboardContent = dynamic(
-  () => import('./principal-dashboard-content').then(mod => ({ default: mod.PrincipalDashboardContent })),
+const ScheduleSection = dynamic(
+  () => import('@/components/teacher/schedule-section').then(mod => ({ default: mod.ScheduleSection })),
   {
-    loading: () => <div className="animate-pulse p-8 bg-white rounded-2xl h-96" />,
+    loading: () => <div className="animate-pulse p-6 bg-white rounded-2xl h-64" />,
     ssr: false,
   }
 );
 
-const ScheduleSection = dynamic(
-  () => import('@/components/teacher/schedule-section').then(mod => ({ default: mod.ScheduleSection })),
+const AttendanceOfficerDashboard = dynamic(
+  () => import('@/features/attendance-officer/components/attendance-officer-dashboard').then(mod => ({ default: mod.AttendanceOfficerDashboard })),
   {
     loading: () => <div className="animate-pulse p-6 bg-white rounded-2xl h-64" />,
     ssr: false,
@@ -57,6 +61,7 @@ const ScheduleSection = dynamic(
 interface DashboardClientProps {
   role: string;
   userName: string;
+  userNameAr?: string;
   initialStats: any;
   initialActivity: any[];
   schoolId: string;
@@ -65,6 +70,7 @@ interface DashboardClientProps {
 export function DashboardClient({
   role,
   userName,
+  userNameAr,
   initialStats,
   initialActivity,
   schoolId,
@@ -72,28 +78,140 @@ export function DashboardClient({
   const router = useRouter();
   const { session } = useAuth();
   const queryClient = useQueryClient();
+  const { t, language } = useTranslation();
   const [isRefreshing, setIsRefreshing] = useState(false);
   
+  // Enable realtime updates (replaces polling)
+  useRealtimeDashboard();
+  
   // Get teacher ID from session for schedule
+  // CRITICAL: For teachers, personId is set to authUser.id (UUID) which matches class_sessions.teacher_id
+  // This is configured in parseUser() in src/lib/auth/parser.ts
   const teacherId = session?.personId;
   
-  // Use React Query for real-time stats with SSR data
-  const { data: stats = initialStats, isLoading: statsLoading, error: statsError } = useQuery({
-    queryKey: ['dashboard-stats', schoolId, role],
+  // Debug: Log session data to diagnose issues
+  console.log('🔍 Dashboard Session:', {
+    role,
+    teacherId,
+    userId: session?.userId,
+    personId: session?.personId,
+    schoolId,
+    hasSession: !!session,
+    today: new Date().toLocaleDateString(),
+    dayOfWeek: new Date().getDay(),
+    dayName: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date().getDay()],
+    timestamp: new Date().toISOString()
+  });
+  
+  // Define schedule item type
+  interface ScheduleItem {
+    id: string;
+    period_number: number;
+    period_name: string;
+    start_time: string;
+    end_time: string;
+    subject: string;
+    grade: string;
+    section: string;
+    room: string | null;
+    attendance_taken: boolean;
+    present_count: number;
+    absent_count: number;
+    late_count: number;
+    total_students: number;
+  }
+
+  interface ScheduleData {
+    schedule: ScheduleItem[];
+    stats: {
+      totalClasses: number;
+      totalStudents: number;
+      studentsMarked: number;
+      attendanceRate: number;
+    };
+  }
+
+  // OPTIMIZED: Fetch schedule data using optimized API (3 queries instead of 2N+1)
+  const { data: scheduleData, isLoading: isLoadingSchedule, error: scheduleError } = useQuery<ScheduleData | null>({
+    queryKey: ['teacher-schedule-optimized', teacherId, schoolId, new Date().toISOString().split('T')[0]],
     queryFn: async () => {
-      if (!schoolId) return initialStats;
+      if (!teacherId) {
+        console.warn('⚠️ No teacherId, skipping schedule fetch');
+        return null;
+      }
+      if (!schoolId) {
+        console.error('❌ No schoolId! Cannot fetch schedule. User metadata is incomplete.');
+        throw new Error('Missing school ID - please contact administrator');
+      }
       
+      console.log('📅 Fetching schedule via OPTIMIZED API:', { teacherId, schoolId });
+      
+      // Use optimized API endpoint that reduces queries from 2N+1 to 3
+      const response = await fetch(`/api/teacher/schedule?teacherId=${teacherId}`);
+      
+      if (!response.ok) {
+        throw new Error(`Schedule API error: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      console.log('✅ Schedule fetched successfully:', data.stats);
+      
+      return data as ScheduleData;
+    },
+    enabled: role === 'teacher' && !!teacherId && !!schoolId,
+    // OPTIMIZED: Longer stale time since realtime updates handle changes
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchInterval: false, // No polling - realtime handles updates
+    refetchOnWindowFocus: false, // Don't refetch on tab focus
+    retry: 2,
+  });
+  
+  // Debug: Log schedule query status
+  console.log('📊 Schedule query status:', { 
+    isLoadingSchedule, 
+    hasData: !!scheduleData,
+    scheduleDataKeys: scheduleData ? Object.keys(scheduleData) : [],
+    scheduleLength: scheduleData?.schedule?.length,
+    error: scheduleError?.message,
+    enabled: role === 'teacher' && !!teacherId,
+    queryKey: ['teacher-schedule', teacherId, schoolId]
+  });
+  
+  // OPTIMIZED: Fetch total registered students with proper caching
+  const { data: totalSchoolStudents } = useQuery({
+    queryKey: ['school-total-students', schoolId],
+    queryFn: async () => {
+      if (!schoolId) return 0;
       const supabase = createClient();
-      const today = new Date().toISOString().split('T')[0];
-      
+
+      const { count } = await supabase
+        .from('students')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', schoolId)
+        .eq('is_active', true);
+
+      return count || 0;
+    },
+    enabled: !!schoolId,
+    // OPTIMIZED: Student count rarely changes, cache for 1 hour
+    staleTime: 60 * 60 * 1000, // 1 hour
+    gcTime: 2 * 60 * 60 * 1000, // 2 hours
+    refetchOnWindowFocus: false,
+  });
+
+  // OPTIMIZED: Fetch pending counts with proper caching
+  const { data: pendingCounts } = useQuery({
+    queryKey: ['dashboard-pending-counts', schoolId],
+    queryFn: async () => {
+      if (!schoolId) return { pendingExits: 0, pendingIncidents: 0 };
+
+      const supabase = createClient();
+
       try {
-        // OPTIMIZED: Batch all queries in parallel
-        const [studentsResult, exitsResult, incidentsResult, scanSessionsResult] = await Promise.all([
-          supabase
-            .from('students')
-            .select('id', { count: 'exact', head: true })
-            .eq('school_id', schoolId)
-            .eq('is_active', true),
+        // Use Promise.all for parallel execution (2 queries instead of sequential)
+        const [exitsResult, incidentsResult] = await Promise.all([
           supabase
             .from('exit_requests')
             .select('id', { count: 'exact', head: true })
@@ -104,50 +222,109 @@ export function DashboardClient({
             .select('id', { count: 'exact', head: true })
             .eq('school_id', schoolId)
             .eq('resolution_status', 'pending'),
-          role === 'teacher' && teacherId
-            ? supabase
-                .from('scan_sessions')
-                .select('present_count, absent_count, late_count, total_students')
-                .eq('teacher_id', teacherId)
-                .eq('session_date', today)
-            : Promise.resolve({ data: null, error: null })
         ]);
-        
-        // Process results
-        let attendanceRate = 0;
-        let studentsMarked = 0;
-        let totalStudents = 0;
-        
-        if (scanSessionsResult?.data) {
-          const sessions = scanSessionsResult.data as any[];
-          studentsMarked = sessions.reduce((sum, s) => sum + (s.present_count || 0) + (s.absent_count || 0) + (s.late_count || 0), 0);
-          totalStudents = sessions.reduce((sum, s) => sum + (s.total_students || 0), 0);
-          attendanceRate = totalStudents > 0 ? Math.round((studentsMarked / totalStudents) * 100) : 0;
-        }
-        
+
         return {
-          totalStudents: studentsResult?.count || 0,
           pendingExits: exitsResult?.count || 0,
           pendingIncidents: incidentsResult?.count || 0,
-          attendanceRate,
-          studentsMarked,
-          classesToday: 0,
-          needsAttention: incidentsResult?.count || 0,
         };
       } catch (error) {
-        console.error('Failed to fetch dashboard stats:', error);
-        // Return initial stats on error
-        return initialStats;
+        console.error('Failed to fetch pending counts:', error);
+        return { pendingExits: 0, pendingIncidents: 0 };
       }
     },
     enabled: !!schoolId,
-    initialData: initialStats,
-    staleTime: PERFORMANCE_BUDGETS.STALE_TIME,
-    gcTime: PERFORMANCE_BUDGETS.GC_TIME,
-    refetchInterval: 60000, // Auto-refresh every minute
+    // OPTIMIZED: Cache for 2 minutes, realtime updates will invalidate
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    gcTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: false, // No polling - realtime handles updates
+    refetchOnWindowFocus: false,
   });
+
+  // Compute stats directly from schedule data (no race condition)
+  const stats = useMemo(() => {
+    const base = {
+      ...initialStats,
+      pendingExits: pendingCounts?.pendingExits || 0,
+      pendingIncidents: pendingCounts?.pendingIncidents || 0,
+      needsAttention: pendingCounts?.pendingIncidents || 0,
+    };
+
+    // For teachers, use schedule data if available
+    if (role === 'teacher' && scheduleData?.schedule && Array.isArray(scheduleData.schedule)) {
+      const schedule = scheduleData.schedule;
+      
+      console.log('📊 Computing stats from schedule:', {
+        scheduleLength: schedule.length,
+        scheduleData: scheduleData,
+        firstClass: schedule[0]
+      });
+      
+      let totalStudents = 0;
+      let studentsMarked = 0;
+
+      schedule.forEach((cls: any) => {
+        const classTotal = cls.total_students || 0;
+        totalStudents += classTotal;
+        
+        if (cls.attendance_taken) {
+          const marked = (cls.present_count || 0) + (cls.absent_count || 0) + (cls.late_count || 0);
+          studentsMarked += marked;
+          console.log('  Class:', cls.subject, cls.grade + cls.section, '- Total:', classTotal, 'Marked:', marked);
+        }
+      });
+
+      const attendanceRate = totalStudents > 0 ? Math.round((studentsMarked / totalStudents) * 100) : 0;
+
+      console.log('📊 Dashboard Stats (computed):', {
+        scheduleLength: schedule.length,
+        totalStudents,
+        studentsMarked,
+        attendanceRate,
+        classesToday: schedule.length,
+      });
+
+      // Use totalSchoolStudents as fallback for totalStudents when schedule-based count is 0
+      const effectiveTotal = totalStudents > 0 ? totalStudents : (totalSchoolStudents || 0);
+
+      return {
+        ...base,
+        attendanceRate: effectiveTotal > 0 ? Math.round((studentsMarked / effectiveTotal) * 100) : 0,
+        studentsMarked,
+        totalStudents: effectiveTotal,
+        classesToday: schedule.length,
+        needsAttention: pendingCounts?.pendingIncidents || 0,
+      };
+    }
+
+    // For teachers without schedule data, try to use stats from API response
+    if (role === 'teacher' && scheduleData?.stats) {
+      const effectiveTotal = scheduleData.stats.totalStudents || totalSchoolStudents || 0;
+      return {
+        ...base,
+        attendanceRate: Math.round(scheduleData.stats.attendanceRate || 0),
+        studentsMarked: scheduleData.stats.studentsMarked || 0,
+        totalStudents: effectiveTotal,
+        classesToday: scheduleData.stats.totalClasses || 0,
+        needsAttention: pendingCounts?.pendingIncidents || 0,
+      };
+    }
+
+    // Fallback: still show total students even if no schedule for today
+    if (role === 'teacher' && totalSchoolStudents) {
+      return {
+        ...base,
+        totalStudents: totalSchoolStudents,
+        needsAttention: pendingCounts?.pendingIncidents || 0,
+      };
+    }
+
+    return base;
+  }, [initialStats, scheduleData, pendingCounts, role, isLoadingSchedule, totalSchoolStudents]);
+
+  const statsLoading = false;
   
-  // Recent activity query - optimized (must be called before any conditional returns)
+  // OPTIMIZED: Recent activity query with proper caching
   const { data: activity = initialActivity, error: activityError } = useQuery({
     queryKey: ['dashboard-activity', schoolId],
     queryFn: async () => {
@@ -157,7 +334,7 @@ export function DashboardClient({
       const today = new Date().toISOString().split('T')[0];
       
       try {
-        // Optimized query: only select needed fields
+        // OPTIMIZED: Only select needed fields, limit to 5 records
         const { data: recentExits, error } = await supabase
           .from('exit_requests')
           .select('id, created_at, students!inner(full_name_ar, full_name_en)')
@@ -180,7 +357,11 @@ export function DashboardClient({
     },
     enabled: !!schoolId && role !== 'principal' && role !== 'vice_principal',
     initialData: initialActivity,
-    staleTime: PERFORMANCE_BUDGETS.STALE_TIME,
+    // OPTIMIZED: Cache for 5 minutes, realtime updates will invalidate
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchInterval: false, // No polling - realtime handles updates
+    refetchOnWindowFocus: false,
     retry: 2,
   });
 
@@ -190,7 +371,8 @@ export function DashboardClient({
     setIsRefreshing(true);
     try {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] }),
+        queryClient.invalidateQueries({ queryKey: ['teacher-schedule'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard-pending-counts'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard-activity'] }),
       ]);
       router.refresh();
@@ -200,45 +382,69 @@ export function DashboardClient({
     }
   }, [isRefreshing, queryClient, router]);
   
-  // If principal or vice principal, show dedicated principal dashboard
+  // If principal or vice principal, show placeholder (will remake later)
   if (role === 'principal' || role === 'vice_principal') {
     return (
-      <PrincipalDashboardContent
-        userName={userName}
-        initialStats={initialStats}
-        schoolId={schoolId}
-      />
+      <div className="p-8">
+        <h1 className="text-2xl font-bold mb-4">Principal Dashboard</h1>
+        <p className="text-gray-600">Principal dashboard will be remade with optimized architecture.</p>
+      </div>
     );
+  }
+  
+  // Student Affairs - has own dashboard (no redirect)
+  if (role === 'student_affairs') {
+    // Render student affairs dashboard inline (imported from student-affairs-client)
+    const StudentAffairsDashboard = require('@/app/dashboard/student-affairs/student-affairs-client').StudentAffairsDashboard;
+    return (
+      <ErrorBoundary>
+        <StudentAffairsDashboard />
+      </ErrorBoundary>
+    );
+  }
+  
+  // Attendance Officer - redirect to absences overview
+  if (role === 'attendance_officer') {
+    router.push('/dashboard/absences');
+    return <DashboardLoading />;
   }
   
   // Teachers use the unified dashboard (not a separate component)
 
-  // Generate time-based greeting
-  const getGreeting = () => {
+  // Generate time-based greeting (separate for EN/AR so shell can pick)
+  const getGreetingEn = () => {
     const hour = new Date().getHours();
     if (hour < 12) return 'Good morning';
     if (hour < 18) return 'Good afternoon';
     return 'Good evening';
   };
 
-  const greeting = getGreeting();
+  const getGreetingAr = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'صباح الخير';
+    return 'مساء الخير';
+  };
+
+  const greetingEn = getGreetingEn();
+  const greetingAr = getGreetingAr();
+  const displayNameAr = userNameAr || userName;
 
   // Role-specific quick actions
   const getQuickActions = () => {
     const commonActions = [
       {
         id: 'attendance',
-        label: 'Take Attendance',
-        labelAr: 'Take Attendance',
+        label: t.attendance.markAttendance,
+        labelAr: t.attendance.markAttendance,
         icon: QrCode,
         color: '#7C3AED',
         bgColor: '#F3E8FF',
-        onClick: () => router.push('/dashboard/scanner'),
+        onClick: () => router.push('/dashboard/attendance/scanner'),
       },
       {
         id: 'exits',
-        label: 'Exit Requests',
-        labelAr: 'Exit Requests',
+        label: t.exits.title,
+        labelAr: t.exits.title,
         icon: LogOut,
         color: '#F97316',
         bgColor: '#FFEDD5',
@@ -247,8 +453,8 @@ export function DashboardClient({
       },
       {
         id: 'behavior',
-        label: 'Behavior',
-        labelAr: 'Behavior',
+        label: t.behavior.title,
+        labelAr: t.behavior.title,
         icon: Flag,
         color: '#EF4444',
         bgColor: '#FEE2E2',
@@ -257,8 +463,8 @@ export function DashboardClient({
       },
       {
         id: 'students',
-        label: 'Students',
-        labelAr: 'Students',
+        label: t.students.title,
+        labelAr: t.students.title,
         icon: Users,
         color: '#22C55E',
         bgColor: '#DCFCE7',
@@ -266,8 +472,8 @@ export function DashboardClient({
       },
       {
         id: 'search',
-        label: 'Find Student',
-        labelAr: 'Find Student',
+        label: t.nav.findStudent,
+        labelAr: t.nav.findStudent,
         icon: Search,
         color: '#3B82F6',
         bgColor: '#DBEAFE',
@@ -275,8 +481,8 @@ export function DashboardClient({
       },
       {
         id: 'reports',
-        label: 'Reports',
-        labelAr: 'Reports',
+        label: t.dashboard.reports,
+        labelAr: t.dashboard.reports,
         icon: FileText,
         color: '#8B5CF6',
         bgColor: '#F3E8FF',
@@ -290,8 +496,8 @@ export function DashboardClient({
         ...commonActions,
         {
           id: 'analytics',
-          label: 'Analytics',
-          labelAr: 'Analytics',
+          label: t.dashboard.analytics,
+          labelAr: t.dashboard.analytics,
           icon: BarChart3,
           color: '#06B6D4',
           bgColor: '#CFFAFE',
@@ -299,8 +505,8 @@ export function DashboardClient({
         },
         {
           id: 'settings',
-          label: 'Settings',
-          labelAr: 'Settings',
+          label: t.settings.title,
+          labelAr: t.settings.title,
           icon: Settings,
           color: '#64748B',
           bgColor: '#F1F5F9',
@@ -319,29 +525,29 @@ export function DashboardClient({
     if (role === 'principal' || role === 'vice_principal') {
       return [
         {
-          label: 'Students',
-          labelAr: 'Students',
+          label: t.students.title,
+          labelAr: t.students.title,
           value: stats?.totalStudents || 0,
           icon: Users,
           color: '#7C3AED',
         },
         {
-          label: 'Attendance Rate',
-          labelAr: 'Attendance Rate',
+          label: t.stats.attendanceRate,
+          labelAr: t.stats.attendanceRate,
           value: `${stats?.attendanceRate || 0}%`,
           icon: TrendingUp,
           color: '#10B981',
         },
         {
-          label: 'Active Exits',
-          labelAr: 'Active Exits',
+          label: t.principal.activeExits,
+          labelAr: t.principal.activeExits,
           value: stats?.activeExits || 0,
           icon: LogOut,
           color: '#F97316',
         },
         {
-          label: 'Incidents Today',
-          labelAr: 'Incidents Today',
+          label: t.stats.incidentsToday,
+          labelAr: t.stats.incidentsToday,
           value: stats?.incidentsToday || 0,
           icon: AlertTriangle,
           color: '#EF4444',
@@ -352,29 +558,29 @@ export function DashboardClient({
     // Teacher metrics
     return [
       {
-        label: 'Attendance Rate',
-        labelAr: 'Attendance Rate',
+        label: t.stats.attendanceRate,
+        labelAr: t.stats.attendanceRate,
         value: `${stats?.attendanceRate || 0}%`,
         icon: TrendingUp,
         color: '#10B981',
       },
       {
-        label: 'Students Marked',
-        labelAr: 'Students Marked',
+        label: t.stats.studentsMarked,
+        labelAr: t.stats.studentsMarked,
         value: `${stats?.studentsMarked || 0}/${stats?.totalStudents || 0}`,
         icon: Users,
         color: '#3B82F6',
       },
       {
-        label: 'Classes Today',
-        labelAr: 'Classes Today',
+        label: t.stats.classesToday,
+        labelAr: t.stats.classesToday,
         value: stats?.classesToday || 0,
         icon: Calendar,
         color: '#22C55E',
       },
       {
-        label: 'Needs Attention',
-        labelAr: 'Needs Attention',
+        label: t.stats.needsAttention,
+        labelAr: t.stats.needsAttention,
         value: stats?.needsAttention || 0,
         icon: AlertTriangle,
         color: '#F59E0B',
@@ -412,86 +618,68 @@ export function DashboardClient({
       {role === 'teacher' && teacherId && (
         <ScheduleSection teacherId={String(teacherId)} />
       )}
-
-      {/* Professional loading skeleton - Duolingo-style polish */}
-      {statsLoading ? (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6 w-full">
-          {[1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="bg-gradient-to-br from-slate-50 via-white to-slate-50/50 rounded-[22px] p-6 border border-slate-200 shadow-sm"
-              style={{ animationDelay: `${i * 60}ms` }}
-            >
-              {/* Value */}
-              <div className="h-10 w-20 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-xl mb-3 overflow-hidden relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
-              </div>
-              
-              {/* Label */}
-              <div className="h-4 w-32 bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-lg mb-4 overflow-hidden relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
-              </div>
-              
-              {/* Progress bar */}
-              <div className="h-2 w-full bg-gradient-to-r from-slate-200/80 via-slate-100/50 to-slate-200/80 bg-[length:200%_100%] animate-shimmer rounded-full overflow-hidden relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <>
-          {/* KPI Cards */}
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6 w-full">
-            {metrics.map((metric, index) => (
-              <motion.article
-                key={metric.label}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.05 * index }}
-                className="group relative overflow-hidden p-4 md:p-6 bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-500 min-w-0"
+      
+      {/* Error Loading Schedule */}
+      {role === 'teacher' && scheduleError && (
+        <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-6">
+          <div className="flex items-start gap-4">
+            <AlertTriangle className="w-8 h-8 text-red-600 flex-shrink-0" />
+            <div>
+              <h3 className="font-bold text-red-900 mb-2">
+                {t.teacher.errorLoadingSchedule}
+              </h3>
+              <p className="text-sm text-red-800 mb-3">
+                {language === 'ar' 
+                  ? 'فشل تحميل جدولك الدراسي. يرجى المحاولة مرة أخرى أو الاتصال بالدعم الفني.'
+                  : 'Failed to load your schedule. Please try again or contact technical support.'}
+              </p>
+              <p className="text-xs text-red-700 font-mono bg-red-100 p-2 rounded">
+                {scheduleError instanceof Error ? scheduleError.message : 'Unknown error'}
+              </p>
+              <button
+                onClick={handleRefresh}
+                className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium"
               >
-                <div className="flex items-center justify-between mb-5">
-                  <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400/90 truncate">
-                    {metric.label}
-                  </h3>
-                  <div
-                    className="flex h-8 w-8 md:h-9 md:w-9 items-center justify-center rounded-[10px] transition-all duration-300 group-hover:scale-110 flex-shrink-0"
-                    style={{ background: `${metric.color}20` }}
-                  >
-                    <metric.icon className="h-4 w-4 md:h-[18px] md:w-[18px]" style={{ color: metric.color }} strokeWidth={2.5} />
-                  </div>
-                </div>
-
-                <div className="flex items-baseline gap-2 mb-4">
-                  <span
-                    className="text-3xl md:text-4xl font-bold leading-none tracking-tight tabular-nums truncate"
-                    style={{ color: metric.color }}
-                  >
-                    {metric.value}
-                  </span>
-                </div>
-
-                <p className="text-xs md:text-sm text-slate-600 truncate">
-                  {role === 'principal' || role === 'vice_principal' ? 'School-wide' : 'Your classes'}
-                </p>
-              </motion.article>
-            ))}
+                {language === 'ar' ? 'إعادة المحاولة' : 'Retry'}
+              </button>
+            </div>
           </div>
-        </>
+        </div>
       )}
-
+      
+      {/* Missing Teacher ID Warning */}
+      {role === 'teacher' && !teacherId && (
+        <div className="bg-orange-50 border-2 border-orange-200 rounded-2xl p-6">
+          <div className="flex items-start gap-4">
+            <AlertTriangle className="w-8 h-8 text-orange-600 flex-shrink-0" />
+            <div>
+              <h3 className="font-bold text-orange-900 mb-2">
+                {language === 'ar' ? 'معلومات الحساب غير مكتملة' : 'Account Information Incomplete'}
+              </h3>
+              <p className="text-sm text-orange-800 mb-3">
+                {language === 'ar' 
+                  ? 'حسابك لا يحتوي على معرف المعلم المطلوب. يرجى الاتصال بالإدارة لتحديث معلومات حسابك.'
+                  : 'Your account is missing required teacher information. Please contact administration to update your account.'}
+              </p>
+              <p className="text-xs text-orange-700">
+                {language === 'ar' ? 'رمز الخطأ: MISSING_TEACHER_ID' : 'Error Code: MISSING_TEACHER_ID'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
       {/* Recent Activity */}
       <section className="bg-white rounded-[22px] shadow-sm p-4 md:p-6 w-full overflow-hidden">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-slate-700">{'Recent Activity'}</h2>
+          <h2 className="text-lg font-bold text-slate-700">{t.stats.recentActivity}</h2>
           <Bell className="w-5 h-5 text-slate-400" />
         </div>
         <div className="space-y-3">
-          {initialActivity.length === 0 ? (
+          {activity.length === 0 ? (
             <div className="text-center py-8 text-slate-400">
               <CheckCircle2 className="w-12 h-12 mx-auto mb-2 text-slate-300" />
-              <p>{'No recent activity'}</p>
+              <p>{t.stats.noRecentActivity}</p>
             </div>
           ) : (
             activity.slice(0, 5).map((activityItem: any, index: number) => (
@@ -503,12 +691,12 @@ export function DashboardClient({
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-slate-700">
-                    {activityItem.type === 'attendance' ? 'Attendance recorded' : 
-                     activityItem.type === 'behavior' ? 'Behavior incident' : 
-                     'Exit request'}
+                    {activityItem.type === 'attendance' ? t.attendance.title : 
+                     activityItem.type === 'behavior' ? t.behavior.title : 
+                     t.exits.title}
                   </p>
                   <p className="text-xs text-gray-500">
-                    {activityItem.student || 'Student'} - {new Date(activityItem.timestamp).toLocaleTimeString()}
+                    {activityItem.student || t.roles.student} - {new Date(String(activityItem.timestamp)).toLocaleTimeString()}
                   </p>
                 </div>
               </div>
@@ -530,13 +718,13 @@ export function DashboardClient({
           <div>
             <h3 className="font-bold text-slate-800 mb-1">
               {role === 'principal' || role === 'vice_principal' 
-                ? 'Principal Dashboard'
-                : 'Teacher Dashboard'}
+                ? t.principal.principalDashboard
+                : language === 'ar' ? 'لوحة تحكم المعلم' : 'Teacher Dashboard'}
             </h3>
             <p className="text-sm text-slate-600">
               {role === 'principal' || role === 'vice_principal'
-                ? 'You have full access to all school data and reports'
-                : 'Manage your classes, attendance, and student behavior'}
+                ? t.principal.principalAccess
+                : language === 'ar' ? 'إدارة حصصك والحضور وسلوك الطلاب' : 'Manage your classes, attendance, and student behavior'}
             </p>
           </div>
         </div>
@@ -544,25 +732,31 @@ export function DashboardClient({
     </div>
   );
 
-  // Subtitle based on role
-  const getSubtitle = () => {
+  // Subtitle based on role — always provide both languages
+  const getSubtitleEn = useMemo(() => {
     if (role === 'principal' || role === 'vice_principal') {
       return `${stats?.totalStudents || 0} students, ${stats?.attendanceRate || 0}% attendance rate`;
     }
-    return `${stats?.classesToday || 0} classes today, ${stats?.studentsMarked || 0} students marked`;
-  };
+    return `${stats?.classesToday || 0} classes today, ${stats?.totalStudents || 0} students registered`;
+  }, [role, stats]);
+
+  const getSubtitleAr = useMemo(() => {
+    if (role === 'principal' || role === 'vice_principal') {
+      return `${stats?.totalStudents || 0} طالب، ${stats?.attendanceRate || 0}٪ نسبة الحضور`;
+    }
+    return `${stats?.classesToday || 0} حصص اليوم، ${stats?.totalStudents || 0} طالب مسجل`;
+  }, [role, stats]);
 
   return (
     <ErrorBoundary>
       <UnifiedDashboardShell
-        greeting={`${greeting}, ${userName}!`}
-        greetingAr={`${greeting}، ${userName}!`}
-        subtitle={getSubtitle()}
-        subtitleAr={getSubtitle()}
+        greeting={`${greetingEn}, ${userName}!`}
+        greetingAr={`${greetingAr}، ${displayNameAr}!`}
+        subtitle={getSubtitleEn}
+        subtitleAr={getSubtitleAr}
         heroMetrics={heroMetrics}
         quickActions={quickActions}
         onRefresh={handleRefresh}
-        onNotifications={() => router.push('/notifications')}
         onSettings={() => router.push('/dashboard/settings')}
       >
         {mainContent}
@@ -570,3 +764,4 @@ export function DashboardClient({
     </ErrorBoundary>
   );
 }
+

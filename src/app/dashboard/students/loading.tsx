@@ -3,10 +3,12 @@
  * Matches the exact structure of students-client.tsx
  */
 
-import { Skeleton } from '@/components/loading/skeletons';
+import { Skeleton, PageHeaderSkeleton, StatCardsSkeleton, StudentCardSkeleton } from '@/components/ui/skeleton';
+import { LoadingTimeout } from '@/components/ui/loading-timeout';
 
 export default function StudentsLoading() {
   return (
+    <LoadingTimeout>
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-blue-50/20 p-4 md:p-6 lg:p-8">
       <div className="max-w-[1600px] mx-auto space-y-6">
         {/* Header */}
@@ -99,5 +101,6 @@ export default function StudentsLoading() {
         </div>
       </div>
     </div>
+    </LoadingTimeout>
   );
 }

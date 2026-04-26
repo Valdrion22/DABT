@@ -22,7 +22,7 @@ export function LanguageChooser({
   className,
   showIcon = true 
 }: LanguageChooserProps) {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage  } = useLanguageContext();
 
   const toggleLanguage = () => {
     setLanguage(language === 'ar' ? 'en' : 'ar');
@@ -138,7 +138,7 @@ export function LanguageChooser({
  * Alternative style with dropdown menu
  */
 export function LanguageDropdown({ className }: { className?: string }) {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage  } = useLanguageContext();
 
   return (
     <div className={cn('relative', className)}>
@@ -174,7 +174,7 @@ export function LanguageDropdown({ className }: { className?: string }) {
  * Simple text-based toggle
  */
 export function LanguageToggle({ className }: { className?: string }) {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage  } = useLanguageContext();
 
   return (
     <button

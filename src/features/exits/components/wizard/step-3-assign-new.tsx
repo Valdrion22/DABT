@@ -84,7 +84,7 @@ export function Step3Assign({
 
   const getInitials = (nameAr: string | null) => {
     if (!nameAr) return '؟';
-    const parts = nameAr.split(' ');
+    const parts = String(nameAr).split(' ');
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}`;
     }
@@ -119,16 +119,7 @@ export function Step3Assign({
 
   const allAssigned = assignments.every(a => a.destinationId !== null);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600 font-semibold">Loading students...</p>
-        </div>
-      </div>
-    );
-  }
+  // No loading spinner - show content immediately with cached data
 
   return (
     <div className="space-y-6 min-h-[calc(100dvh-200px)] flex flex-col pb-32">
@@ -146,9 +137,9 @@ export function Step3Assign({
         >
           <span className="text-3xl">🎯</span>
         </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">Assign Students</h2>
+        <h2 className="text-3xl font-black text-gray-900 mb-2">{t.wizard.assignStudents}</h2>
         <p className="text-lg text-gray-600">
-          Drag students to their destinations
+          {t.wizard.dragStudentsToDestinations}
         </p>
       </motion.div>
 
@@ -162,7 +153,7 @@ export function Step3Assign({
           }}
         >
           {selectedDestinations.map((dest, index) => {
-            const destInfo = DESTINATION_MAP[dest.id] || { name_ar: dest.id, name_en: dest.id, icon: '📍' };
+            const destInfo = DESTINATION_MAP[String(dest.id)] || { name_ar: dest.id, name_en: dest.id, icon: '📍' };
             const studentsHere = getStudentsForDestination(dest.id);
             const isDragOver = draggedStudent !== null;
 
@@ -195,10 +186,10 @@ export function Step3Assign({
                       className="flex items-center gap-2 bg-purple-50 rounded-lg p-2"
                     >
                       <div className="w-8 h-8 rounded-lg bg-purple-200 flex items-center justify-center text-xs font-bold text-purple-700">
-                        {getInitials(student.full_name_ar)}
+                        {getInitials(student?.full_name_ar)}
                       </div>
                       <p className="text-xs font-semibold text-gray-900 truncate flex-1" dir="rtl">
-                        {student.full_name_ar}
+                        {student?.full_name_ar}
                       </p>
                     </motion.div>
                   ))}
@@ -238,11 +229,11 @@ export function Step3Assign({
               >
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center font-bold text-purple-700">
-                    {getInitials(student.full_name_ar)}
+                    {getInitials(student?.full_name_ar)}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm text-gray-900 truncate" dir="rtl">
-                      {student.full_name_ar}
+                      {student?.full_name_ar}
                     </p>
                     <p className="text-xs text-gray-600">
                       Grade {student.grade}{student.section ? `-${student.section}` : ''}

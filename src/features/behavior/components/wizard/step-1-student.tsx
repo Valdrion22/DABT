@@ -2,8 +2,10 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Loader2, User, Check } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useInstantStudents } from '@/lib/hooks/use-data';
+import { useTranslation } from '@/lib/i18n';
 import type { Database } from '@/lib/supabase/types';
 
 type Student = Database['public']['Tables']['students']['Row'];
@@ -21,31 +23,39 @@ export function Step1Student({
   onContinue,
   onSwitchToScanner,
 }: Step1StudentProps) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
-  const [students, setStudents] = useState<Student[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentTeacherClass, setCurrentTeacherClass] = useState<{ grade: number; section: string } | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<number | 'all'>('all');
   const [selectedSection, setSelectedSection] = useState<string | 'all'>('all');
+  const [teacherId, setTeacherId] = useState<string | undefined>();
 
+  // Debounce search input
   useEffect(() => {
-    async function fetchData() {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Fetch teacher context once
+  useEffect(() => {
+    async function fetchTeacherContext() {
       try {
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error('Not authenticated');
+        if (!user) return;
 
-        const { data: userData, error: userError } = await supabase
+        const { data: userData } = await supabase
           .from('users')
-          .select('school_id, person_id')
+          .select('person_id')
           .eq('id', user.id)
-          .single<{ school_id: string; person_id: number }>();
+          .single<{ person_id: number }>();
 
-        if (userError || !userData) throw new Error('User data not found');
-        if (!userData.school_id) throw new Error('School not found');
+        if (userData?.person_id) {
+          setTeacherId(userData.person_id.toString());
 
-        if (userData.person_id) {
           const now = new Date();
           const dayOfWeek = now.getDay();
           const currentTime = now.toTimeString().slice(0, 5);
@@ -65,43 +75,85 @@ export function Step1Student({
             setSelectedSection(scheduleData.section);
           }
         }
-
-        const { data, error: studentsError } = await supabase
-          .from('students')
-          .select('*')
-          .eq('school_id', userData.school_id)
-          .order('full_name_ar', { ascending: true });
-
-        if (studentsError) throw studentsError;
-        setStudents(data || []);
       } catch (err) {
-        console.error('Failed to fetch students:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load students');
-      } finally {
-        setIsLoading(false);
+        console.error('Failed to fetch teacher context:', err);
       }
     }
-    fetchData();
+    fetchTeacherContext();
   }, []);
 
-  const filteredStudents = students.filter((s) => {
-    const matchesGrade = selectedGrade === 'all' || s.grade === selectedGrade;
-    const matchesSection = selectedSection === 'all' || s.section === selectedSection;
-    if (!search) return matchesGrade && matchesSection;
-    const q = search.toLowerCase();
-    const matchesSearch =
-      s.full_name_ar?.toLowerCase().includes(q) ||
-      s.full_name_en?.toLowerCase().includes(q) ||
-      s.id?.toString().includes(search);
-    return matchesSearch && matchesGrade && matchesSection;
-  });
+  // Use instant student loader - <1ms synchronous access
+  // Fallback to fetch if cache empty
+  const [fetchedStudents, setFetchedStudents] = useState<Student[]>([]);
+  const [isFetching, setIsFetching] = useState(false);
+  const { data: cachedStudents, fromCache } = useInstantStudents(undefined);
+  
+  useEffect(() => {
+    if (!fromCache && !isFetching && fetchedStudents.length === 0) {
+      setIsFetching(true);
+      const supabase = createClient();
+      supabase.auth.getUser().then(({ data: { user } }) => {
+        if (!user) return;
+        supabase
+          .from('users')
+          .select('school_id')
+          .eq('id', user.id)
+          .single<{ school_id: number }>()
+          .then(({ data: userData }) => {
+            if (!userData?.school_id) return;
+            supabase
+              .from('students')
+              .select('*')
+              .eq('school_id', userData.school_id)
+              .order('full_name_ar')
+              .then(({ data }) => {
+                if (data) setFetchedStudents(data);
+                setIsFetching(false);
+              });
+          });
+      });
+    }
+  }, [fromCache, isFetching, fetchedStudents.length]);
+  
+  const students = useMemo(() => cachedStudents.length > 0 ? cachedStudents : fetchedStudents, [cachedStudents, fetchedStudents]);
+  const isLoading = isFetching && students.length === 0;
+  const error = null;
 
-  const availableGrades = Array.from(new Set(students.map((s) => s.grade))).sort((a, b) => a - b);
-  const availableSections = Array.from(new Set(students.map((s) => s.section).filter(Boolean))).sort();
+  // Client-side filtering for grade/section
+  const filteredStudents = useMemo(() => {
+    let filtered = students;
+    
+    // Apply search filter
+    if (debouncedSearch && debouncedSearch.length >= 2) {
+      const searchLower = debouncedSearch.toLowerCase();
+      filtered = filtered.filter((s: any) =>
+        s?.full_name_ar?.toLowerCase().includes(searchLower) ||
+        s.full_name_en?.toLowerCase().includes(searchLower) ||
+        s.student_id_number?.includes(debouncedSearch)
+      );
+    }
+    
+    // Apply grade/section filters
+    return filtered.filter((s: any) => {
+      const matchesGrade = selectedGrade === 'all' || s.grade === selectedGrade;
+      const matchesSection = selectedSection === 'all' || s.section === selectedSection;
+      return matchesGrade && matchesSection;
+    });
+  }, [students, selectedGrade, selectedSection, debouncedSearch]);
+
+  const availableGrades = useMemo(() => 
+    Array.from(new Set(students.map((s: any) => s.grade))).sort((a: any, b: any) => a - b),
+    [students]
+  );
+  
+  const availableSections = useMemo(() => 
+    Array.from(new Set(students.map((s: any) => s.section).filter(Boolean))).sort(),
+    [students]
+  );
 
   const getInitials = (nameAr: string | null) => {
     if (!nameAr) return '?';
-    const parts = nameAr.split(' ');
+    const parts = String(nameAr).split(' ');
     return parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : nameAr.substring(0, 2);
   };
 
@@ -118,8 +170,8 @@ export function Step1Student({
         animate={{ opacity: 1, y: 0 }}
         className="mb-5"
       >
-        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">Select Student</h1>
-        <p className="text-sm text-gray-500 font-medium">Tap a student to continue</p>
+        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">{t.behaviorWizard.selectStudent}</h1>
+        <p className="text-sm text-gray-500 font-medium">{t.behaviorWizard.tapStudentToContinue}</p>
       </motion.div>
 
       {/* Search + Scanner */}
@@ -135,7 +187,7 @@ export function Step1Student({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or ID..."
+            placeholder={t.behaviorWizard.searchByNameOrId}
             className="w-full pl-10 pr-4 py-3 bg-white border-2 border-gray-200 rounded-2xl focus:border-indigo-400 focus:outline-none transition-colors text-[15px] placeholder:text-gray-400"
             disabled={isLoading}
           />
@@ -168,10 +220,10 @@ export function Step1Student({
           className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-200 rounded-xl focus:border-indigo-400 focus:outline-none transition-colors text-sm font-semibold text-gray-700"
           disabled={isLoading}
         >
-          <option value="all">All Grades</option>
+          <option value="all">{t.behaviorWizard.allGrades}</option>
           {availableGrades.map((g) => (
             <option key={g} value={g}>
-              Grade {g}{currentTeacherClass?.grade === g ? ' (Current)' : ''}
+              {t.behaviorWizard.grade} {g}{currentTeacherClass?.grade === g ? ` (${t.behaviorWizard.current})` : ''}
             </option>
           ))}
         </select>
@@ -181,27 +233,19 @@ export function Step1Student({
           className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-200 rounded-xl focus:border-indigo-400 focus:outline-none transition-colors text-sm font-semibold text-gray-700"
           disabled={isLoading}
         >
-          <option value="all">All Sections</option>
+          <option value="all">{t.behaviorWizard.allSections}</option>
           {availableSections.map((s) => (
             <option key={s} value={s}>
-              Section {s}{currentTeacherClass?.section === s ? ' (Current)' : ''}
+              {t.behaviorWizard.section} {s}{currentTeacherClass?.section === s ? ` (${t.behaviorWizard.current})` : ''}
             </option>
           ))}
         </select>
       </motion.div>
 
-      {/* Loading */}
-      {isLoading && (
-        <div className="flex flex-col items-center justify-center py-16">
-          <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mb-3" />
-          <p className="text-gray-500 font-semibold">Loading students...</p>
-        </div>
-      )}
-
-      {/* Error */}
+      {/* Error - No loading spinner, instant display */}
       {error && (
         <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-5 text-center">
-          <p className="text-red-600 font-bold mb-1">Failed to load students</p>
+          <p className="text-red-600 font-bold mb-1">{t.behaviorWizard.failedToLoadStudents}</p>
           <p className="text-sm text-red-500">{error}</p>
         </div>
       )}
@@ -210,8 +254,8 @@ export function Step1Student({
       {!isLoading && !error && filteredStudents.length === 0 && (
         <div className="bg-gray-50 border-2 border-dashed border-gray-200 rounded-2xl p-10 text-center">
           <User className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-600 font-bold mb-1">No students found</p>
-          <p className="text-gray-400 text-sm">{search ? 'Try a different search term' : 'No students available'}</p>
+          <p className="text-gray-600 font-bold mb-1">{t.behaviorWizard.noStudentsFound}</p>
+          <p className="text-gray-400 text-sm">{search ? t.behaviorWizard.tryDifferentSearch : t.behaviorWizard.noStudentsAvailable}</p>
         </div>
       )}
 
@@ -221,7 +265,7 @@ export function Step1Student({
           <AnimatePresence mode="popLayout">
             {filteredStudents.map((student, index) => {
               const isSelected = selectedStudentId === student.id;
-              const initials = getInitials(student.full_name_ar);
+              const initials = getInitials(student?.full_name_ar);
 
               return (
                 <motion.button
@@ -262,7 +306,7 @@ export function Step1Student({
                       )}
                     </div>
                     <p className={`font-bold text-[13px] leading-tight mb-0.5 line-clamp-2 ${isSelected ? 'text-white' : 'text-gray-900'}`} dir="rtl">
-                      {student.full_name_ar || student.full_name_en || 'Unknown'}
+                      {student?.full_name_ar || student.full_name_en || 'Unknown'}
                     </p>
                     <p className={`text-[11px] font-medium ${isSelected ? 'text-white/80' : 'text-gray-400'}`}>
                       {student.grade}{student.section ? `-${student.section}` : ''}

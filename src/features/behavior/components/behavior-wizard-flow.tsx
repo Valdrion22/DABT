@@ -40,10 +40,16 @@ export function BehaviorWizardFlow({
   const [severityLevel, setSeverityLevel] = useState<number>(1);
   const [details, setDetails] = useState('');
 
+  // Update URL when step changes (debounced to prevent spam)
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set('step', currentStep.toString());
-    router.replace(`?${params.toString()}`, { scroll: false });
+    const urlStep = params.get('step');
+    
+    // Only update if step actually changed
+    if (urlStep !== currentStep.toString()) {
+      params.set('step', currentStep.toString());
+      router.replace(`?${params.toString()}`, { scroll: false });
+    }
   }, [currentStep, router, searchParams]);
 
   const totalSteps = 6;
@@ -62,71 +68,30 @@ export function BehaviorWizardFlow({
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('school_id, person_id')
-        .eq('id', user.id)
-        .single() as { data: { school_id: string; person_id: number } | null; error: any };
-
-      if (userError || !userData?.school_id) throw new Error('School not found');
-
-      // Fetch real schedule context
-      let period_number = 0;
-      let subject = '';
-      let room = '';
-
-      if (userData.person_id) {
-        const now = new Date();
-        const dayOfWeek = now.getDay();
-        const currentTime = now.toTimeString().slice(0, 5);
-
-        const { data: scheduleData } = await supabase
-          .from('schedules')
-          .select('period_number, subject, room')
-          .eq('teacher_id', userData.person_id)
-          .eq('day_of_week', dayOfWeek)
-          .lte('start_time', currentTime)
-          .gte('end_time', currentTime)
-          .single<{ period_number: number; subject: string; room: string }>();
-
-        if (scheduleData) {
-          period_number = scheduleData.period_number;
-          subject = scheduleData.subject;
-          room = scheduleData.room;
-        }
-      }
-
+      // Use Server Mutation
+      const { createBehaviorIncident } = await import('@/lib/api/server/mutations/behavior');
+      
       const severityLevelDb = severityLevel === 1 ? 'level_1' : severityLevel === 2 ? 'level_2' : 'level_3';
 
-      const { error: insertError } = await supabase
-        .from('behavior_incidents')
-        .insert({
-          school_id: userData.school_id,
-          student_id: selectedStudentId!,
-          teacher_id: userData.person_id || 0,
-          type: behaviorType,
-          violation_type: selectedBehavior || 'other',
-          violation_category: 'classroom',
-          severity_level: severityLevelDb,
-          details: details || null,
-          period_number,
-          subject,
-          room,
-          parent_notified: false,
-          timestamp: new Date().toISOString(),
-        } as any);
+      const result = await createBehaviorIncident({
+        student_id: selectedStudentId!,
+        type: behaviorType, // Add type field
+        incident_type: selectedBehavior || 'other',
+        severity_level: severityLevelDb as 'level_1' | 'level_2' | 'level_3',
+        description: details || 'No additional details provided', // English description
+        description_ar: details || 'No additional details provided',
+        incident_time: new Date().toISOString(),
+      });
 
-      if (insertError) throw insertError;
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to create behavior incident');
+      }
 
       setShowSuccess(true);
       setTimeout(() => onComplete(), 2500);
     } catch (error) {
       console.error('Failed to submit behavior:', error);
-      alert('Failed to submit. Please try again.');
+      alert(`Failed to submit: ${error instanceof Error ? error.message : 'Unknown error'}. Please try again.`);
       setIsSubmitting(false);
     }
   };
@@ -232,18 +197,8 @@ export function BehaviorWizardFlow({
                 transition={{ delay: 0.25 }}
                 className="text-2xl font-extrabold text-gray-900 mb-2"
               >
-                Recorded!
+                Success!
               </motion.h3>
-
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.35 }}
-                className="flex items-center justify-center gap-1.5 text-gray-500"
-              >
-                <Zap className="w-4 h-4 text-amber-500" />
-                <span className="text-sm font-medium">Done in {Math.floor((Date.now() - startTime) / 1000)}s</span>
-              </motion.div>
             </motion.div>
           </motion.div>
         )}

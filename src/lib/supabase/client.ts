@@ -27,8 +27,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type TypedSupabaseClient = SupabaseClient<Database>
 
-// Singleton client instance
-let supabaseClient: TypedSupabaseClient | null = null
+// Singleton client instance to prevent multiple auth contexts
+let clientInstance: TypedSupabaseClient | null = null
 
 /**
  * Creates a Supabase client for client-side use (SINGLETON)
@@ -39,16 +39,16 @@ let supabaseClient: TypedSupabaseClient | null = null
  * - Works with Next.js App Router
  * - Respects Row-Level Security (RLS) policies
  * - Automatically includes user context in queries
- * - **Created once per browser session (singleton pattern)**
  * - **Auto-refreshes sessions to prevent sign-outs**
+ * - **Uses singleton pattern to prevent multiple instances**
  * 
- * @returns Supabase client instance
+ * @returns Supabase client instance (singleton)
  * @throws Error if environment variables are missing
  */
 export function createClient(): TypedSupabaseClient {
-  // Return existing client if already created
-  if (supabaseClient) {
-    return supabaseClient
+  // Return existing instance if available
+  if (clientInstance) {
+    return clientInstance
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -60,17 +60,23 @@ export function createClient(): TypedSupabaseClient {
     )
   }
 
-  // Create and cache the client with persistent session
-  supabaseClient = createBrowserClient<Database>(supabaseUrl, supabaseAnonKey, {
+  // Create singleton instance
+  clientInstance = createBrowserClient<Database>(supabaseUrl, supabaseAnonKey, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
       flowType: 'pkce',
+      storageKey: `sb-${String(supabaseUrl).split('//')[1]?.split('.')[0]}-auth-token`,
+    },
+    global: {
+      headers: {
+        'x-client-info': 'dabt-web-app',
+      },
     },
   })
   
-  return supabaseClient
+  return clientInstance
 }
 
 /**
@@ -171,7 +177,7 @@ export async function getBehaviorIncidents(
     .from('behavior_incidents')
     .select('*')
     .eq('student_id', studentId)
-    .order('timestamp', { ascending: false })
+    .order('incident_time', { ascending: false }) // Fixed: use incident_time not timestamp
 }
 
 /**

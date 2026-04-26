@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Clock, BookOpen, MapPin, Lightbulb } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useTranslation } from '@/lib/i18n';
 
 interface Step4DetailsProps {
   details: string;
@@ -12,26 +13,13 @@ interface Step4DetailsProps {
   behaviorType: 'positive' | 'negative';
 }
 
-const QUICK_SUGGESTIONS_POSITIVE = [
-  'أظهر تحسناً ملحوظاً',
-  'ساعد زملاءه',
-  'أكمل العمل بتميز',
-  'أظهر مبادرة',
-];
-
-const QUICK_SUGGESTIONS_NEGATIVE = [
-  'تكرر السلوك',
-  'رفض الامتثال',
-  'أزعج الفصل',
-  'لم يحضر الواجب',
-];
-
 export function Step4Details({
   details,
   onDetailsChange,
   onContinue,
   behaviorType,
 }: Step4DetailsProps) {
+  const { t } = useTranslation();
   const [contextInfo, setContextInfo] = useState({
     period: 0,
     subject: '',
@@ -82,6 +70,20 @@ export function Step4Details({
     fetchContext();
   }, []);
 
+  const QUICK_SUGGESTIONS_POSITIVE = [
+    t.behaviorWizard.showedImprovement,
+    t.behaviorWizard.helpedPeers,
+    t.behaviorWizard.completedExcellently,
+    t.behaviorWizard.showedInitiative,
+  ];
+
+  const QUICK_SUGGESTIONS_NEGATIVE = [
+    t.behaviorWizard.repeatedBehavior,
+    t.behaviorWizard.refusedCompliance,
+    t.behaviorWizard.disturbedClass,
+    t.behaviorWizard.noHomework,
+  ];
+
   const suggestions = behaviorType === 'positive' ? QUICK_SUGGESTIONS_POSITIVE : QUICK_SUGGESTIONS_NEGATIVE;
   const accent = behaviorType === 'positive' ? 'emerald' : 'orange';
 
@@ -93,8 +95,8 @@ export function Step4Details({
         animate={{ opacity: 1, y: 0 }}
         className="mb-5"
       >
-        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">Add Context</h1>
-        <p className="text-sm text-gray-500 font-medium">Optional details about this incident</p>
+        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">{t.behaviorWizard.addContext}</h1>
+        <p className="text-sm text-gray-500 font-medium">{t.behaviorWizard.optionalDetails}</p>
       </motion.div>
 
       {/* Auto-detected Context */}
@@ -106,14 +108,14 @@ export function Step4Details({
       >
         <div className="flex items-center gap-2 mb-3">
           <Lightbulb className="w-4 h-4 text-indigo-500" />
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">Auto-detected</span>
+          <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t.behaviorWizard.autoDetected}</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {[
-            { icon: Clock, label: 'Period', value: contextInfo.period || '—' },
-            { icon: BookOpen, label: 'Subject', value: contextInfo.subject || '—', rtl: true },
-            { icon: MapPin, label: 'Room', value: contextInfo.room || '—' },
-            { icon: Clock, label: 'Time', value: contextInfo.time || new Date().toTimeString().slice(0, 5) },
+            { icon: Clock, label: t.behaviorWizard.period, value: contextInfo.period || '—' },
+            { icon: BookOpen, label: t.behaviorWizard.subject, value: contextInfo.subject || '—', rtl: true },
+            { icon: MapPin, label: t.behaviorWizard.room, value: contextInfo.room || '—' },
+            { icon: Clock, label: t.behaviorWizard.time, value: contextInfo.time || new Date().toTimeString().slice(0, 5) },
           ].map(({ icon: Icon, label, value, rtl }) => (
             <div key={label} className="bg-white border-2 border-gray-100 rounded-xl p-3">
               <div className="flex items-center gap-1.5 mb-1">
@@ -136,12 +138,12 @@ export function Step4Details({
         className="mb-4"
       >
         <label className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2 block">
-          Additional Notes
+          {t.behaviorWizard.additionalNotes}
         </label>
         <textarea
           value={details}
           onChange={(e) => onDetailsChange(e.target.value)}
-          placeholder="Add any additional context..."
+          placeholder={t.behaviorWizard.addAnyAdditionalContext}
           dir="rtl"
           className="w-full h-32 px-4 py-3.5 bg-white border-2 border-gray-200 rounded-2xl focus:border-indigo-400 focus:outline-none transition-colors text-[15px] resize-none placeholder:text-gray-400"
         />
@@ -153,7 +155,7 @@ export function Step4Details({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
       >
-        <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Quick Add</p>
+        <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">{t.behaviorWizard.quickAdd}</p>
         <div className="flex flex-wrap gap-2">
           {suggestions.map((suggestion) => (
             <button
@@ -178,7 +180,7 @@ export function Step4Details({
               accent === 'emerald' ? 'bg-emerald-500' : 'bg-orange-500'
             }`}
           >
-            Continue to Review
+            {t.wizard.continue}
           </motion.button>
         </div>
       </div>

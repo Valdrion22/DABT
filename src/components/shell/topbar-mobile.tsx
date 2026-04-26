@@ -5,36 +5,49 @@ import { Search, Bell, Globe, Menu } from 'lucide-react';
 import type { UserProfile } from './types';
 import { useShell } from './context';
 import { NotificationsPanel } from './notifications-panel';
+import { useAuth } from '@/lib/contexts/auth-context';
+import { useNotificationTracking } from '@/hooks/use-notification-tracking';
 
 interface TopbarMobileProps {
   user: UserProfile;
-  notificationCount?: number;
 }
 
 export function TopbarMobile({
   user,
-  notificationCount = 0,
 }: TopbarMobileProps) {
+  const { session } = useAuth();
   const { locale, toggleMobileMenu, toggleLocale } = useShell();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
+  
+  // Use tracking hook for unseen count + notifications
+  const { unseenCount, notifications, markAllAsSeen } = useNotificationTracking(session?.schoolId || null);
 
-  const mockNotifications = [
-    {
-      id: '1',
-      title: 'New behavior incident',
-      message: 'Student Ahmed received a positive star',
-      time: '5 minutes ago',
-      read: false,
-    },
-    {
-      id: '2',
-      title: 'Attendance reminder',
-      message: 'Class 8A attendance not taken yet',
-      time: '1 hour ago',
-      read: false,
-    },
-  ];
+  // Helper function to get time ago
+  const getTimeAgo = (dateStr: string): string => {
+    const now = new Date();
+    const date = new Date(dateStr);
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins} min ago`;
+    
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}d ago`;
+  };
+
+  // Convert tracking notifications to panel format
+  const panelNotifications = notifications.map(n => ({
+    id: n.id,
+    title: n.type === 'exit' ? 'Exit Request' : 'Behavior Incident',
+    message: `${n.student_name || 'Student'} - ${n.status || 'pending'}`,
+    time: getTimeAgo(n.created_at),
+    read: false,
+  }));
 
   return (
     <>
@@ -49,12 +62,15 @@ export function TopbarMobile({
 
           <button
             ref={bellButtonRef}
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
+            onClick={() => {
+              setNotificationsOpen(!notificationsOpen);
+              if (!notificationsOpen) markAllAsSeen();
+            }}
             className="relative w-9 h-9 flex items-center justify-center rounded-full text-zinc-600 active:bg-zinc-100 transition-colors duration-150"
-            aria-label={`Notifications${notificationCount > 0 ? ` (${notificationCount} unread)` : ''}`}
+            aria-label={`Notifications${unseenCount > 0 ? ` (${unseenCount} unread)` : ''}`}
           >
             <Bell className="w-5 h-5" />
-            {notificationCount > 0 && (
+            {unseenCount > 0 && (
               <span className="absolute top-0 end-0 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
             )}
           </button>
@@ -85,8 +101,8 @@ export function TopbarMobile({
       <NotificationsPanel
         open={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}
-        notifications={mockNotifications}
-        onMarkAllRead={() => console.log('Mark all read')}
+        notifications={panelNotifications}
+        onMarkAllRead={markAllAsSeen}
         anchorRef={bellButtonRef}
       />
     </>

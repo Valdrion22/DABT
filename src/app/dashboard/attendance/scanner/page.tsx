@@ -1,28 +1,15 @@
 "use client";
 
-/**
- * Premium Attendance Scanner with Glass/Apple UI
- * 
- * Features:
- * - Real Supabase integration for student data
- * - AttendanceModeSwitcher (long-press mode toggle)
- * - AttendanceStudentList (bottom sheet with filters)
- * - AttendanceDoneButton (animated completion button)
- * - Glassmorphic design with backdrop blur
- * - Real-time QR code scanning
- * - Session persistence and API integration
- */
-
-import { useEffect, useState, useCallback, Suspense } from 'react';
+import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useLanguage } from '@/hooks/use-language';
+import { useLanguageContext } from '@/contexts/language-context';
+import { createClient } from '@/lib/supabase/client';
 import { AttendanceModeSwitcher } from '@/features/attendance/components/attendance-mode-switcher';
 import { AttendanceStudentList } from '@/features/attendance/components/attendance-student-list';
 import { AttendanceDoneButton } from '@/features/attendance/components/attendance-done-button';
 import type { ScanType } from '@/features/scanner/lib/mode-config';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Camera, Zap } from 'lucide-react';
-
+import { ArrowLeft, Users, UserCheck, UserX, VideoOff } from 'lucide-react';
 interface AttendanceStudent {
   id: string;
   personId: number;
@@ -35,21 +22,211 @@ interface AttendanceStudent {
   scannedAt?: string;
 }
 
+// ─── QR Scanner Hook ────────────────────────────────────────────────
+function useQRScanner(
+  videoRef: React.RefObject<HTMLVideoElement | null>,
+  enabled: boolean,
+  onScan: (data: string, position?: { x: number; y: number }) => void,
+) {
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const lastScanRef = useRef<string>('');
+  const lastScanTimeRef = useRef<number>(0);
+  const readerRef = useRef<any>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const scanIntervalRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (!enabled || !videoRef.current) return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        
+        // Check if camera API is supported
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Camera API not supported');
+        }
+
+        // Request camera access first
+        let stream: MediaStream;
+        try {
+          // Try rear camera first (mobile)
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            }
+          });
+        } catch (rearError) {
+          // Fallback to any camera (desktop)
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            }
+          });
+        }
+
+        if (cancelled) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+
+        streamRef.current = stream;
+
+        // Attach stream to video element
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.setAttribute('playsinline', '');
+          videoRef.current.setAttribute('webkit-playsinline', '');
+          videoRef.current.muted = true;
+
+          // Wait for video to be ready
+          await new Promise<void>((resolve, reject) => {
+            const video = videoRef.current!;
+            const timeout = setTimeout(() => reject(new Error('Video load timeout')), 10000);
+            
+            video.onloadedmetadata = () => {
+              clearTimeout(timeout);
+              video.play()
+                .then(() => {
+                  resolve();
+                })
+                .catch(reject);
+            };
+          });
+        }
+
+        if (cancelled) return;
+
+        // Dynamic import to avoid SSR issues
+        const { BrowserQRCodeReader } = await import('@zxing/library');
+
+        const reader = new BrowserQRCodeReader();
+        readerRef.current = reader;
+
+        if (cancelled) return;
+
+        // Continuous scanning loop with optimized timing
+        const scanLoop = async () => {
+          if (cancelled || !videoRef.current) return;
+          
+          try {
+            const result = await reader.decodeFromVideoElement(videoRef.current);
+            if (result && !cancelled) {
+              const text = result.getText();
+              const now = Date.now();
+              // Debounce: same code within 2 seconds
+              if (text !== lastScanRef.current || now - lastScanTimeRef.current >= 2000) {
+                lastScanRef.current = text;
+                lastScanTimeRef.current = now;
+                
+                // Get QR code position from result points
+                let position: { x: number; y: number } | undefined;
+                const resultPoints = result.getResultPoints();
+                if (resultPoints && resultPoints.length > 0 && videoRef.current) {
+                  const video = videoRef.current;
+                  // Calculate center of QR code
+                  const sumX = resultPoints.reduce((sum, p) => sum + p.getX(), 0);
+                  const sumY = resultPoints.reduce((sum, p) => sum + p.getY(), 0);
+                  const centerX = sumX / resultPoints.length;
+                  const centerY = sumY / resultPoints.length;
+                  
+                  // Convert to percentage of video dimensions
+                  position = {
+                    x: (centerX / video.videoWidth) * 100,
+                    y: (centerY / video.videoHeight) * 100
+                  };
+                }
+                
+                onScan(text, position);
+              }
+            }
+          } catch (err) {
+            // Ignore decode errors, keep scanning
+          }
+          
+          // Continue scanning with optimized interval (250ms instead of 100ms to reduce lag)
+          if (!cancelled) {
+            scanIntervalRef.current = setTimeout(scanLoop, 250);
+          }
+        };
+
+        // Start scanning
+        scanLoop();
+
+        if (!cancelled) {
+          setCameraReady(true);
+        }
+      } catch (err: any) {
+        console.error('❌ Camera error:', err);
+        if (!cancelled) {
+          setCameraError(
+            err?.name === 'NotAllowedError'
+              ? 'Camera permission denied'
+              : err?.name === 'NotFoundError'
+              ? 'No camera found'
+              : err?.message || 'Camera error'
+          );
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      
+      // Clear scan interval
+      if (scanIntervalRef.current) {
+        clearTimeout(scanIntervalRef.current);
+        scanIntervalRef.current = null;
+      }
+      
+      // Stop QR reader
+      if (readerRef.current) {
+        try {
+          readerRef.current.reset();
+        } catch (e) {
+          console.warn('Error resetting reader:', e);
+        }
+        readerRef.current = null;
+      }
+      
+      // Stop media stream
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
+      
+      // Clear video element
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+      
+      setCameraReady(false);
+      setCameraError(null);
+    };
+  }, [enabled, videoRef, onScan]);
+
+  return { cameraReady, cameraError };
+}
+
+// ─── Main Scanner Content ───────────────────────────────────────────
 function AttendanceScannerContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isLoaded: translationsReady, language } = useLanguage();
-  
-  // Get class context from URL
-  const grade = searchParams.get('grade');
+  const { isLoaded: translationsReady, language  } = useLanguageContext();
+
+  // Accept both 'grade' and 'class' params for backwards compat
+  const grade = searchParams.get('grade') || searchParams.get('class');
   const section = searchParams.get('section');
   const subject = searchParams.get('subject');
   const period = searchParams.get('period');
-  const sessionId = searchParams.get('sessionId');
-  
+  const sessionId = searchParams.get('sessionId') || searchParams.get('session');
+
   const locale = language as 'en' | 'ar';
-  const isRTL = locale === 'ar';
-  
+
   // State
   const [scanMode, setScanMode] = useState<ScanType>('multi');
   const [students, setStudents] = useState<AttendanceStudent[]>([]);
@@ -59,6 +236,12 @@ function AttendanceScannerContent() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [showError, setShowError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [lastScannedName, setLastScannedName] = useState('');
+  const [showScanFlash, setShowScanFlash] = useState(false);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [scanPositions, setScanPositions] = useState<Array<{ id: string; x: number; y: number; name: string }>>([]);
+
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Fetch students from Supabase
   useEffect(() => {
@@ -67,117 +250,197 @@ function AttendanceScannerContent() {
         setIsLoadingStudents(false);
         return;
       }
-
       try {
-        const params = new URLSearchParams({ grade, section });
-        if (sessionId) params.append('session', sessionId);
+        // Use client-side Supabase instead of server queries
+        const supabase = createClient();
+        
+        // Get current user's school_id
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Not authenticated');
+        
+        const { data: userData } = await supabase
+          .from('users')
+          .select('school_id')
+          .eq('id', user.id)
+          .single();
+        
+        if (!userData) throw new Error('User data not found');
+        
+        // Fetch students
+        const { data: studentsData, error } = await supabase
+          .from('students')
+          .select('*')
+          .eq('school_id', (userData as any).school_id)
+          .eq('grade', grade)
+          .eq('section', section)
+          .eq('is_active', true)
+          .eq('is_deleted', false)
+          .order('full_name_ar');
 
-        const response = await fetch(`/api/attendance/session?${params}`);
-        const data = await response.json();
+        if (error) throw error;
 
-        if (data.success && data.students) {
-          // Transform to AttendanceStudent format
-          const transformedStudents: AttendanceStudent[] = data.students.map((s: any) => ({
-            id: s.person_id.toString(),
-            personId: s.person_id,
-            nameEn: s.name_en || s.student_name_en || 'Unknown',
-            nameAr: s.name_ar || s.student_name_ar || 'غير معروف',
-            studentId: s.student_id || s.person_id.toString(),
+        if (studentsData) {
+          const transformedStudents: AttendanceStudent[] = studentsData.map((s: any) => ({
+            id: s.id?.toString(),
+            personId: Number(s.id),
+            nameEn: s.full_name_en || 'Unknown',
+            nameAr: s?.full_name_ar || 'غير معروف',
+            studentId: s.student_id_number || s.id?.toString(),
             grade: s.grade || grade,
             section: s.section || section,
-            isPresent: s.status === 'present' || false,
-            scannedAt: s.scanned_at || undefined,
+            isPresent: false,
+            scannedAt: undefined,
           }));
           setStudents(transformedStudents);
         } else {
-          console.error('Failed to load students:', data.error);
-          setErrorMessage('Failed to load students');
+          setErrorMessage(locale === 'ar' ? 'فشل تحميل الطلاب' : 'Failed to load students');
           setShowError(true);
         }
-      } catch (error) {
-        console.error('Error fetching students:', error);
-        setErrorMessage('Error loading students');
+      } catch {
+        setErrorMessage(locale === 'ar' ? 'خطأ في التحميل' : 'Error loading students');
         setShowError(true);
       } finally {
         setIsLoadingStudents(false);
       }
     }
-
     fetchStudents();
-  }, [grade, section, sessionId]);
+  }, [grade, section, sessionId, locale]);
 
   const presentCount = students.filter(s => s.isPresent).length;
   const absentCount = students.filter(s => !s.isPresent).length;
   const totalCount = students.length;
+  const rate = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
 
-  // Handle QR code scan (simulated for now - integrate with real scanner)
-  const handleScan = useCallback((personId: number) => {
-    setStudents(prev => prev.map(s => 
-      s.personId === personId 
-        ? { ...s, isPresent: true, scannedAt: new Date().toISOString() }
-        : s
-    ));
+  // Handle scan result (from QR code)
+  const handleScan = useCallback((personId: number, position?: { x: number; y: number }) => {
+    setStudents(prev => {
+      const student = prev.find(s => s.personId === personId);
+      if (!student || student.isPresent) return prev;
 
-    // Haptic feedback
-    if ('vibrate' in navigator) {
-      navigator.vibrate([10, 5, 10]);
+      // Show scanned name
+      const studentName = locale === 'ar' ? student.nameAr : student.nameEn;
+      setLastScannedName(studentName);
+      setShowScanFlash(true);
+      setTimeout(() => setShowScanFlash(false), 1200);
+
+      // In multi mode, add scan position indicator
+      if (scanMode === 'multi' && position) {
+        const scanId = `${personId}-${Date.now()}`;
+        setScanPositions(prev => [...prev, { id: scanId, x: position.x, y: position.y, name: studentName }]);
+        // Remove after animation
+        setTimeout(() => {
+          setScanPositions(prev => prev.filter(p => p.id !== scanId));
+        }, 2000);
+      }
+
+      // Haptic feedback (single vibration to avoid duplicate)
+      if ('vibrate' in navigator) {
+        navigator.vibrate(50);
+      }
+
+      // Play success beep sound (single beep)
+      try {
+        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.value = 880; // A5 note
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.08);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.08);
+      } catch (error) {
+        // Silently fail if audio not supported
+      }
+
+      return prev.map(s =>
+        s.personId === personId
+          ? { ...s, isPresent: true, scannedAt: new Date().toISOString() }
+          : s
+      );
+    });
+  }, [locale, scanMode]);
+
+  // Process QR data - extract person_id
+  const handleQRData = useCallback((data: string, position?: { x: number; y: number }) => {
+    // Try to parse as JSON { person_id: ... }
+    try {
+      const parsed = JSON.parse(data);
+      if (parsed.person_id) {
+        handleScan(Number(parsed.person_id), position);
+        return;
+      }
+    } catch {}
+    // Try as plain number (person_id directly)
+    const num = parseInt(data, 10);
+    if (!isNaN(num)) {
+      handleScan(num, position);
+      return;
     }
+    // Try URL with person_id param
+    try {
+      const url = new URL(data);
+      const pid = url.searchParams.get('person_id') || url.searchParams.get('id');
+      if (pid) { handleScan(Number(pid), position); return; }
+    } catch {}
+  }, [handleScan]);
 
-    // Visual feedback
-    const flash = document.createElement('div');
-    flash.className = 'fixed inset-0 bg-emerald-500/20 pointer-events-none z-50 animate-flash';
-    document.body.appendChild(flash);
-    setTimeout(() => flash.remove(), 300);
-  }, []);
+  const { cameraReady, cameraError } = useQRScanner(videoRef, cameraEnabled, handleQRData);
 
   // Handle marking student present from list
   const handleMarkPresent = useCallback((studentId: string) => {
     const student = students.find(s => s.id === studentId);
-    if (student) {
-      handleScan(student.personId);
-    }
+    if (student) handleScan(student.personId);
   }, [students, handleScan]);
 
   // Handle done - save attendance
   const handleDone = async () => {
-    setIsSaving(true);
-    
     try {
-      const classData = grade && section && subject && period
+      setIsSaving(true);
+      
+      // Use Server Actions instead of API route
+      const { createScanSession, saveScanEvents, completeScanSession } = await import('@/lib/actions/attendance');
+      
+      const classData = grade && section
         ? {
-            grade,
+            mode: 'attendance' as const,
+            grade: parseInt(grade),
             section,
-            subject: decodeURIComponent(subject),
-            period: parseInt(period),
+            subject: subject ? decodeURIComponent(subject) : undefined,
+            period: period ? parseInt(period) : undefined,
           }
-        : undefined;
+        : { mode: 'attendance' as const };
 
-      const scannedPersonIds = students
-        .filter(s => s.isPresent)
-        .map(s => s.personId);
+      const scannedPersonIds = students.filter(s => s.isPresent).map(s => s.personId);
 
-      const response = await fetch('/api/attendance/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId,
-          scannedPersonIds,
-          classData,
-        }),
+      // Create or use existing session
+      let currentSessionId = sessionId;
+      if (!currentSessionId) {
+        currentSessionId = await createScanSession(classData);
+      }
+
+      // Save scan events
+      await saveScanEvents({
+        sessionId: currentSessionId!,
+        personIds: scannedPersonIds,
       });
 
-      const result = await response.json();
+      // Complete session
+      await completeScanSession(
+        currentSessionId!,
+        scannedPersonIds.length,
+        scannedPersonIds.length
+      );
 
-      if (result.success) {
-        setShowSuccess(true);
-        setTimeout(() => {
-          router.back();
-        }, 1500);
-      } else {
-        throw new Error(result.error || 'Failed to save attendance');
-      }
+      setShowSuccess(true);
+      setTimeout(() => router.back(), 1500);
     } catch (error) {
-      console.error('Error saving attendance:', error);
       setErrorMessage(error instanceof Error ? error.message : 'Failed to save attendance');
       setShowError(true);
     } finally {
@@ -185,29 +448,27 @@ function AttendanceScannerContent() {
     }
   };
 
-  // Handle back
+  // Handle back with unsaved changes warning
   const handleBack = () => {
     if (presentCount > 0) {
-      const confirmed = window.confirm(
-        locale === 'ar'
-          ? `لقد قمت بمسح ${presentCount} طالب. هل تريد الخروج بدون حفظ؟`
-          : `You have scanned ${presentCount} student${presentCount !== 1 ? 's' : ''}. Exit without saving?`
-      );
-      if (!confirmed) return;
+      const msg = locale === 'ar'
+        ? `لقد قمت بمسح ${presentCount} طالب. هل تريد الخروج بدون حفظ؟`
+        : `You have scanned ${presentCount} student${presentCount !== 1 ? 's' : ''}. Exit without saving?`;
+      if (!window.confirm(msg)) return;
     }
     router.back();
   };
 
-  // Loading state
-  if (!translationsReady || isLoadingStudents) {
+  const isSingleMode = scanMode === 'single';
+
+  // Loading state - only wait for students, not translations
+  if (isLoadingStudents) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900">
+      <div className="min-h-screen flex items-center justify-center bg-zinc-950">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-          <p className="text-white/80">
-            {isLoadingStudents 
-              ? (locale === 'ar' ? 'جاري تحميل الطلاب...' : 'Loading students...') 
-              : (locale === 'ar' ? 'جاري التحميل...' : 'Loading...')}
+          <div className="w-10 h-10 border-2 border-white/20 border-t-white/80 rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-sm text-white/50 font-medium">
+            {locale === 'ar' ? 'جاري تحميل الطلاب...' : 'Loading students...'}
           </p>
         </div>
       </div>
@@ -215,144 +476,280 @@ function AttendanceScannerContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 relative overflow-hidden">
-      {/* Animated background elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-purple-500/20 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
-      </div>
-
-      {/* Header with glassmorphism */}
-      <div className="relative z-10 bg-white/10 backdrop-blur-xl border-b border-white/20">
-        <div className="px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+    <div className="min-h-screen bg-zinc-950 relative overflow-hidden flex flex-col">
+      {/* ── Header ─────────────────────────────────────────────── */}
+      <div className={`relative z-30 transition-all duration-500 ${isSingleMode ? 'absolute top-0 left-0 right-0' : ''}`}>
+        <div className="bg-zinc-950/80 backdrop-blur-2xl border-b border-white/[0.06]">
+          <div className="px-5 py-3.5 flex items-center justify-between">
+            {/* Left: back + info */}
+            <div className="flex items-center gap-3">
               <motion.button
                 whileTap={{ scale: 0.9 }}
                 onClick={handleBack}
-                className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 hover:bg-white/20 flex items-center justify-center transition-all"
+                className="w-9 h-9 rounded-full bg-white/[0.08] backdrop-blur-xl border border-white/[0.08] hover:bg-white/[0.12] flex items-center justify-center transition-colors"
               >
-                <ArrowLeft className="w-5 h-5 text-white" />
+                <ArrowLeft className="w-[18px] h-[18px] text-white/80" />
               </motion.button>
               <div>
-                <h1 className="text-xl font-bold text-white">
-                  {locale === 'ar' ? 'مسح الحضور' : 'Attendance Scanner'}
+                <h1 className="text-[15px] font-semibold text-white tracking-tight">
+                  {locale === 'ar' ? 'مسح الحضور' : 'Attendance'}
                 </h1>
                 {grade && section && (
-                  <p className="text-sm text-white/60">
+                  <p className="text-[11px] text-white/40 font-medium">
                     {locale === 'ar' ? `الصف ${grade} - ${section}` : `Grade ${grade} - ${section}`}
+                    {subject && ` · ${decodeURIComponent(subject)}`}
                   </p>
                 )}
               </div>
             </div>
-            <div className="text-right">
-              <p className="text-3xl font-bold text-white">
-                {presentCount}/{totalCount}
-              </p>
-              <p className="text-xs text-white/60">
-                {locale === 'ar' ? 'تم المسح' : 'Scanned'}
-              </p>
+
+            {/* Right: counter */}
+            <div className="flex items-center gap-2">
+              <div className="text-right">
+                <p className="text-[22px] font-bold text-white tabular-nums leading-none">
+                  {presentCount}<span className="text-white/30">/{totalCount}</span>
+                </p>
+                <p className="text-[10px] text-white/40 font-medium mt-0.5">
+                  {locale === 'ar' ? 'تم المسح' : 'scanned'}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Main content */}
-      <div className="relative z-10 px-6 py-8 pb-40">
-        {/* Camera viewport */}
-        <div className="max-w-md mx-auto mb-8">
-          <div className="aspect-square rounded-3xl bg-black/40 backdrop-blur-xl border border-white/10 overflow-hidden relative">
-            {/* Camera placeholder */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-center text-white/60">
-                <Camera className="w-16 h-16 mx-auto mb-4 animate-pulse" />
-                <p className="text-sm">
-                  {locale === 'ar' ? 'مسح رمز QR للطالب' : 'Scan student QR code'}
-                </p>
-              </div>
-            </div>
+      {/* ── Camera Viewport ────────────────────────────────────── */}
+      <div className={`relative flex-1 transition-all duration-500 ${
+        isSingleMode ? 'absolute inset-0' : 'mx-4 mt-4 mb-2 rounded-2xl overflow-hidden'
+      }`}>
+        {/* Video element */}
+        <video
+          ref={videoRef}
+          className="absolute inset-0 w-full h-full object-cover"
+          playsInline
+          muted
+          autoPlay
+          webkit-playsinline="true"
+          style={{ transform: 'scaleX(-1)' }}
+        />
 
-            {/* Scan line animation */}
-            <div className="absolute inset-0 pointer-events-none">
-              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-purple-400 to-transparent animate-scan-line" />
-            </div>
-
-            {/* Stats overlay */}
-            <div className="absolute top-4 left-4 right-4">
-              <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-4">
-                <div className="flex items-center justify-between text-white">
-                  <div>
-                    <p className="text-sm text-white/60">{locale === 'ar' ? 'حاضر' : 'Present'}</p>
-                    <p className="text-2xl font-bold">{presentCount}</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm text-white/60">{locale === 'ar' ? 'النسبة' : 'Rate'}</p>
-                    <p className="text-2xl font-bold">{totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0}%</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm text-white/60">{locale === 'ar' ? 'غائب' : 'Absent'}</p>
-                    <p className="text-2xl font-bold">{absentCount}</p>
-                  </div>
-                </div>
-              </div>
+        {/* Camera not ready overlay */}
+        {!cameraReady && !cameraError && (
+          <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center">
+            <div className="text-center">
+              <div className="w-10 h-10 border-2 border-white/20 border-t-white/80 rounded-full animate-spin mx-auto mb-3" />
+              <p className="text-sm text-white/40 font-medium">
+                {locale === 'ar' ? 'جاري تشغيل الكاميرا...' : 'Starting camera...'}
+              </p>
             </div>
           </div>
-        </div>
+        )}
 
-        {/* Mode Switcher */}
-        <div className="flex justify-center mb-6">
-          <AttendanceModeSwitcher
-            currentMode={scanMode}
-            onModeChange={setScanMode}
-            locale={locale}
-          />
-        </div>
+        {/* Camera error */}
+        {cameraError && (
+          <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center">
+            <div className="text-center px-8">
+              <VideoOff className="w-10 h-10 text-white/20 mx-auto mb-3" />
+              <p className="text-sm text-white/50 font-medium mb-3">{cameraError}</p>
+              <button
+                onClick={() => { 
+                  setCameraEnabled(false); 
+                  setTimeout(() => setCameraEnabled(true), 100); 
+                }}
+                className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors"
+              >
+                {locale === 'ar' ? 'إعادة المحاولة' : 'Retry'}
+              </button>
+            </div>
+          </div>
+        )}
 
-        {/* Quick scan buttons for testing */}
-        {students.length > 0 && (
-          <div className="max-w-md mx-auto mb-6">
-            <p className="text-sm text-white/60 mb-3 text-center">
-              {locale === 'ar' ? 'اختبار سريع (انقر للمسح):' : 'Quick test (tap to scan):'}
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {students.slice(0, 4).map((student) => (
-                <motion.button
-                  key={student.id}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => handleScan(student.personId)}
-                  disabled={student.isPresent}
-                  className={`
-                    px-4 py-3 rounded-xl text-sm font-medium transition-all
-                    ${student.isPresent
-                      ? 'bg-emerald-500/30 text-emerald-200 cursor-not-allowed border border-emerald-400/30'
-                      : 'bg-white/10 backdrop-blur-xl border border-white/20 text-white hover:bg-white/20'
-                    }
-                  `}
+        {/* Scan frame overlay */}
+        {cameraReady && (
+          <div className="absolute inset-0 pointer-events-none">
+            {/* Single mode: centered scanner frame with scan line */}
+            {isSingleMode && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-56 h-56 relative">
+                  {/* Top-left */}
+                  <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-white/60 rounded-tl-lg" />
+                  {/* Top-right */}
+                  <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-white/60 rounded-tr-lg" />
+                  {/* Bottom-left */}
+                  <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-white/60 rounded-bl-lg" />
+                  {/* Bottom-right */}
+                  <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-white/60 rounded-br-lg" />
+
+                  {/* Scan line */}
+                  <motion.div
+                    className="absolute left-2 right-2 h-[1px] bg-gradient-to-r from-transparent via-white/50 to-transparent"
+                    animate={{ top: ['10%', '90%', '10%'] }}
+                    transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Multi mode: dynamic scan frames at QR code positions */}
+            {!isSingleMode && (
+              <AnimatePresence>
+                {scanPositions.map((pos) => (
+                  <motion.div
+                    key={pos.id}
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 1.2 }}
+                    transition={{ duration: 0.3 }}
+                    className="absolute"
+                    style={{
+                      left: `${pos.x}%`,
+                      top: `${pos.y}%`,
+                      transform: 'translate(-50%, -50%)'
+                    }}
+                  >
+                    <div className="w-32 h-32 relative">
+                      {/* Corner brackets */}
+                      <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-emerald-400 rounded-tl-lg" />
+                      <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-emerald-400 rounded-tr-lg" />
+                      <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-emerald-400 rounded-bl-lg" />
+                      <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-emerald-400 rounded-br-lg" />
+                      
+                      {/* Checkmark */}
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <motion.div
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{ delay: 0.1, type: 'spring', stiffness: 200 }}
+                          className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center"
+                        >
+                          <UserCheck className="w-5 h-5 text-white" />
+                        </motion.div>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            )}
+
+            {/* Darkened edges for non-single mode */}
+            {!isSingleMode && (
+              <div className="absolute inset-0 shadow-[inset_0_0_60px_rgba(0,0,0,0.5)]" />
+            )}
+          </div>
+        )}
+
+        {/* Scan flash overlay */}
+        <AnimatePresence>
+          {showScanFlash && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="absolute inset-0 z-20 pointer-events-none"
+            >
+              <div className="absolute inset-0 bg-emerald-500/15" />
+              <div className="absolute bottom-20 left-0 right-0 flex justify-center">
+                <motion.div
+                  initial={{ opacity: 0, y: 20, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="px-5 py-2.5 rounded-full bg-emerald-500/90 backdrop-blur-xl shadow-lg shadow-emerald-500/30"
                 >
-                  {locale === 'ar' ? student.nameAr : student.nameEn}
-                  {student.isPresent && ' ✓'}
-                </motion.button>
-              ))}
+                  <div className="flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-white" />
+                    <span className="text-sm font-semibold text-white">{lastScannedName}</span>
+                  </div>
+                </motion.div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Stats overlay (only in single/fullscreen mode) */}
+        {isSingleMode && cameraReady && (
+          <div className="absolute top-20 left-4 right-4 z-10">
+            <div className="bg-black/40 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-3">
+              <div className="flex items-center justify-between text-white">
+                <div className="flex items-center gap-2">
+                  <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="text-xs text-white/50">{locale === 'ar' ? 'حاضر' : 'Present'}</span>
+                  <span className="text-sm font-bold">{presentCount}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold">{rate}%</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <UserX className="w-3.5 h-3.5 text-red-400" />
+                  <span className="text-xs text-white/50">{locale === 'ar' ? 'غائب' : 'Absent'}</span>
+                  <span className="text-sm font-bold">{absentCount}</span>
+                </div>
+              </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Bottom dock with glassmorphism */}
-      <div className="fixed bottom-0 left-0 right-0 z-20 pb-safe">
-        <div className="px-6 pb-6">
-          <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-4 shadow-2xl">
-            <div className="flex gap-3">
+      {/* ── Stats bar (non-single mode) ─────────────────────── */}
+      {!isSingleMode && (
+        <div className="relative z-10 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span className="text-xs font-medium text-white/50">{locale === 'ar' ? 'حاضر' : 'Present'}</span>
+                <span className="text-sm font-bold text-white">{presentCount}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2 h-2 rounded-full bg-red-500" />
+                <span className="text-xs font-medium text-white/50">{locale === 'ar' ? 'غائب' : 'Absent'}</span>
+                <span className="text-sm font-bold text-white">{absentCount}</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-lg font-bold text-white">{rate}%</span>
+              {/* Progress ring */}
+              <svg className="w-7 h-7 -rotate-90" viewBox="0 0 28 28">
+                <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2.5" />
+                <circle
+                  cx="14" cy="14" r="11"
+                  fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round"
+                  strokeDasharray={`${rate * 0.691} 69.1`}
+                  className="transition-all duration-700"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Bottom Dock ────────────────────────────────────────── */}
+      <div className={`relative z-30 pb-safe ${isSingleMode ? 'absolute bottom-0 left-0 right-0' : ''}`}>
+        <div className="px-4 pb-4">
+          <div className={`rounded-2xl p-3 ${
+            isSingleMode
+              ? 'bg-black/50 backdrop-blur-2xl border border-white/[0.08]'
+              : 'bg-white/[0.04] backdrop-blur-xl border border-white/[0.06]'
+          }`}>
+            {/* Mode switcher row */}
+            <div className="flex items-center justify-center mb-3">
+              <AttendanceModeSwitcher
+                currentMode={scanMode}
+                onModeChange={setScanMode}
+                locale={locale}
+              />
+            </div>
+
+            {/* Action buttons row */}
+            <div className="flex gap-2">
               <motion.button
-                whileTap={{ scale: 0.96 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={() => setShowStudentList(true)}
-                className="flex-1 h-14 rounded-2xl bg-purple-500 hover:bg-purple-400 text-white font-semibold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/30 transition-all"
+                className="flex-1 h-12 rounded-xl bg-white/[0.08] hover:bg-white/[0.12] border border-white/[0.06] text-white font-medium flex items-center justify-center gap-2 transition-colors"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-                <span>{locale === 'ar' ? 'قائمة' : 'List'}</span>
-                <span className="px-2 py-0.5 rounded-full bg-white/20 text-xs">
+                <Users className="w-4 h-4 text-white/60" />
+                <span className="text-[13px]">{locale === 'ar' ? 'القائمة' : 'List'}</span>
+                <span className="px-1.5 py-0.5 rounded-md bg-white/[0.08] text-[11px] font-semibold text-white/50 tabular-nums">
                   {presentCount}/{totalCount}
                 </span>
               </motion.button>
@@ -367,7 +764,7 @@ function AttendanceScannerContent() {
         </div>
       </div>
 
-      {/* Student List Sheet */}
+      {/* ── Student List Sheet ─────────────────────────────────── */}
       <AttendanceStudentList
         students={students}
         presentCount={presentCount}
@@ -378,59 +775,52 @@ function AttendanceScannerContent() {
         locale={locale}
       />
 
-      {/* Success overlay */}
+      {/* ── Success overlay ────────────────────────────────────── */}
       <AnimatePresence>
         {showSuccess && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
           >
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="bg-white dark:bg-zinc-800 rounded-2xl p-8 shadow-2xl text-center max-w-sm mx-4"
+              className="bg-zinc-900 border border-white/[0.08] rounded-2xl p-8 shadow-2xl text-center max-w-xs mx-4"
             >
-              <div className="w-16 h-16 rounded-full bg-emerald-500 flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
+              <div className="w-14 h-14 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-4">
+                <UserCheck className="w-7 h-7 text-emerald-400" />
               </div>
-              <h3 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">
-                {locale === 'ar' ? 'تم الحفظ!' : 'Saved!'}
+              <h3 className="text-lg font-bold text-white mb-1">
+                {locale === 'ar' ? 'تم الحفظ' : 'Saved'}
               </h3>
-              <p className="text-zinc-600 dark:text-zinc-400">
-                {locale === 'ar' 
-                  ? `${presentCount} حاضر، ${absentCount} غائب`
-                  : `${presentCount} present, ${absentCount} absent`}
+              <p className="text-sm text-white/40">
+                {locale === 'ar'
+                  ? `${presentCount} حاضر · ${absentCount} غائب`
+                  : `${presentCount} present · ${absentCount} absent`}
               </p>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Error toast */}
+      {/* ── Error toast ────────────────────────────────────────── */}
       <AnimatePresence>
         {showError && (
           <motion.div
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 50 }}
-            className="fixed bottom-24 left-4 right-4 z-50"
+            className="fixed bottom-28 left-4 right-4 z-50"
           >
-            <div className="bg-red-500 text-white rounded-2xl p-4 shadow-2xl flex items-center justify-between max-w-md mx-auto">
-              <div className="flex items-center gap-3">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <p className="font-medium">{errorMessage}</p>
-              </div>
+            <div className="bg-red-500/90 backdrop-blur-xl text-white rounded-xl p-3.5 shadow-2xl flex items-center justify-between max-w-sm mx-auto">
+              <p className="text-sm font-medium">{errorMessage}</p>
               <button
                 onClick={() => setShowError(false)}
-                className="text-white/80 hover:text-white"
+                className="text-white/70 hover:text-white ml-3 flex-shrink-0"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -438,25 +828,6 @@ function AttendanceScannerContent() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <style jsx>{`
-        @keyframes scan-line {
-          0% { transform: translateY(0); opacity: 0; }
-          10% { opacity: 1; }
-          90% { opacity: 1; }
-          100% { transform: translateY(400px); opacity: 0; }
-        }
-        .animate-scan-line {
-          animation: scan-line 3s ease-in-out infinite;
-        }
-        @keyframes flash {
-          0%, 100% { opacity: 0; }
-          50% { opacity: 1; }
-        }
-        .animate-flash {
-          animation: flash 0.3s ease-in-out;
-        }
-      `}</style>
     </div>
   );
 }
@@ -464,8 +835,8 @@ function AttendanceScannerContent() {
 export default function AttendanceScannerPage() {
   return (
     <Suspense fallback={
-      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
+      <div className="h-screen flex items-center justify-center bg-zinc-950">
+        <div className="w-10 h-10 border-2 border-white/20 border-t-white/80 rounded-full animate-spin" />
       </div>
     }>
       <AttendanceScannerContent />

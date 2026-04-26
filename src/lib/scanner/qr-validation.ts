@@ -86,7 +86,7 @@ function parseQRData(qrData: string): QRData {
   // Check if it's a RASID format
   if (qrData.startsWith('RASID-STU-')) {
     // Example: RASID-STU-12345-SCHOOL-1-EPOCH-10-HMAC-FF
-    const parts = qrData.split('-');
+    const parts = String(qrData).split('-');
     
     if (parts.length >= 8) {
       return {
@@ -154,6 +154,7 @@ async function checkStudentExists(
   //   'SELECT id FROM students WHERE id = $1 AND school_id = $2',
   //   [studentId, schoolId]
   // );
+  if (!student) return null;
   // return student.length > 0;
   
   return true;

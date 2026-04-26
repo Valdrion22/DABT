@@ -193,7 +193,7 @@ export const getStudentCountByGrade = cache(async (schoolId?: string) => {
     
     // Count by grade
     const counts = data.reduce((acc: Record<string, number>, student: any) => {
-      acc[student.grade] = (acc[student.grade] || 0) + 1;
+      acc[String(student.grade)] = (acc[String(student.grade)] || 0) + 1;
       return acc;
     }, {});
     

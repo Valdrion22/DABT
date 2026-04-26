@@ -46,6 +46,7 @@ export interface ScheduleClass {
   status: ClassStatus;
   attendance: AttendanceSnapshot | null;
   progress: number; // 0-100
+  totalStudents?: number; // Total enrolled students in this class
 }
 
 export interface DailySchedule {

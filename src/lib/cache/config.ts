@@ -14,12 +14,13 @@ export const CACHE_CONFIG = {
     ATTENDANCE: 500,    // Max 500 attendance records
   },
 
-  // Cache TTL (Time To Live) in milliseconds
+  // Cache TTL (Time To Live) in milliseconds - EXTREME for <10 req/hour
   TTL: {
-    STATIC: 24 * 60 * 60 * 1000,      // 24 hours - rarely changes (subjects, destinations)
-    SEMI_STATIC: 60 * 60 * 1000,      // 1 hour - changes occasionally (students, teachers, schedules)
-    DYNAMIC: 5 * 60 * 1000,           // 5 minutes - changes frequently (incidents, exits)
-    REALTIME: 30 * 1000,              // 30 seconds - real-time data (dashboard stats)
+    STATIC: 7 * 24 * 60 * 60 * 1000,  // 7 days - never changes (subjects, destinations)
+    SEMI_STATIC: 24 * 60 * 60 * 1000, // 24 hours - students/teachers (was 4 hours)
+    SCHEDULE: 4 * 60 * 60 * 1000,     // 4 hours - schedules (was 60 min)
+    DYNAMIC: 2 * 60 * 60 * 1000,      // 2 hours - incidents/exits (was 30 min)
+    REALTIME: 60 * 60 * 1000,         // 60 minutes - dashboard stats (was 10 min)
   },
 
   // Smart invalidation - track data modifications
@@ -29,12 +30,12 @@ export const CACHE_CONFIG = {
     AUTO_INVALIDATE: true,            // Auto-invalidate related caches
   },
 
-  // React Query stale times (when to refetch in background)
+  // React Query stale times (when to refetch in background) - EXTREME
   STALE_TIME: {
-    STATIC: 60 * 60 * 1000,           // 1 hour
-    SEMI_STATIC: 10 * 60 * 1000,      // 10 minutes
-    DYNAMIC: 2 * 60 * 1000,           // 2 minutes
-    REALTIME: 30 * 1000,              // 30 seconds
+    STATIC: 24 * 60 * 60 * 1000,      // 24 hours
+    SEMI_STATIC: 60 * 60 * 1000,      // 60 minutes (increased from 15)
+    DYNAMIC: 30 * 60 * 1000,          // 30 minutes (increased from 5)
+    REALTIME: 5 * 60 * 1000,          // 5 minutes (increased from 1)
   },
 
   // IndexedDB settings

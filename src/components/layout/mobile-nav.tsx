@@ -60,25 +60,21 @@ export const MobileNav = memo(function MobileNav({ isOpen, onClose }: MobileNavP
   const handleSettingsClick = () => {
     onClose();
     // TODO: Implement settings navigation
-    console.log('Settings clicked');
   };
 
   const handleHelpClick = () => {
     onClose();
     // TODO: Implement help center navigation
-    console.log('Help center clicked');
   };
 
   const handleLogoutClick = () => {
     onClose();
     // TODO: Implement logout functionality
-    console.log('Logout clicked');
   };
 
   const handleProfileClick = () => {
     onClose();
     // TODO: Implement profile menu/modal
-    console.log('Profile clicked');
   };
 
   if (!isOpen) return null;

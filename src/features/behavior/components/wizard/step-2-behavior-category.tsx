@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 interface Step2BehaviorCategoryProps {
   behaviorType: 'positive' | 'negative';
@@ -138,6 +139,7 @@ export function Step2BehaviorCategory({
   onSelectBehavior,
   onContinue,
 }: Step2BehaviorCategoryProps) {
+  const { t } = useTranslation();
   const categories = behaviorType === 'positive' ? POSITIVE_CATEGORIES : NEGATIVE_CATEGORIES;
   const [expandedCategories, setExpandedCategories] = useState<string[]>([categories[0]?.id]);
 
@@ -160,9 +162,9 @@ export function Step2BehaviorCategory({
         animate={{ opacity: 1, y: 0 }}
         className="mb-5"
       >
-        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">Pick Behavior</h1>
+        <h1 className="text-[1.75rem] font-extrabold text-gray-900 mb-1">{t.dashboard.pickBehavior}</h1>
         <p className="text-sm text-gray-500 font-medium">
-          {behaviorType === 'positive' ? 'What did the student do well?' : 'What was the violation?'}
+          {behaviorType === 'positive' ? t.dashboard.whatDidStudentDoWell : t.dashboard.whatWasViolation}
         </p>
       </motion.div>
 

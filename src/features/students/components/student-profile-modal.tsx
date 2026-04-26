@@ -2,7 +2,9 @@
 
 import { X, Printer,  Clock, AlertTriangle, Award, TrendingUp, MapPin, User } from 'lucide-react';
 import { useRef,  useEffect, useState, useCallback } from 'react';
-import { apiService } from '@/lib/services/api.service';
+import { createClient } from '@/lib/supabase/client';
+import { motion } from 'framer-motion';
+import { HealthCardDisplay } from './health-card-display';
 import type { Database } from '@/lib/supabase/types';
 
 type Student = Database['public']['Tables']['students']['Row'];
@@ -21,6 +23,8 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
   const [incidents, setIncidents] = useState<BehaviorIncident[]>([]);
   const [scanEvents, setScanEvents] = useState<ScanEvent[]>([]);
   const [exitRequests, setExitRequests] = useState<ExitRequest[]>([]);
+  const [healthCards, setHealthCards] = useState<any[]>([]);
+  const [exitCards, setExitCards] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStartY, setDragStartY] = useState(0);
@@ -64,16 +68,60 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const [incidentsData, scansData, exitsData] = await Promise.all([
-          apiService.getBehaviorIncidents(student.id),
-          apiService.getStudentScanHistory(student.id, 10),
-          apiService.getExitRequests(String(student.school_id)),
+        const supabase = createClient();
+        
+        const [incidentsData, scansData, exitsData, healthCardsData, exitCardsData] = await Promise.all([
+          // Get behavior incidents
+          supabase
+            .from('behavior_incidents')
+            .select('*')
+            .eq('student_id', student.id)
+            .order('incident_date', { ascending: false })
+            .limit(10)
+            .then(({ data }) => data || []),
+          
+          // Get attendance history (scan events)
+          supabase
+            .from('scan_events')
+            .select('*')
+            .eq('student_id_number', student.student_id_number!)
+            .order('scanned_at', { ascending: false })
+            .limit(10)
+            .then(({ data }) => data || []),
+          
+          // Get exit requests
+          supabase
+            .from('exit_requests')
+            .select('*')
+            .eq('school_id', student.school_id!)
+            .eq('student_id', student.id)
+            .order('created_at', { ascending: false })
+            .limit(10)
+            .then(({ data }) => data || []),
+          
+          // Get health cards
+          supabase
+            .from('health_cards')
+            .select('*')
+            .eq('student_id', student.id)
+            .eq('is_active', true)
+            .then(({ data }) => data || []),
+          
+          // Get exit cards
+          supabase
+            .from('exit_cards')
+            .select('*')
+            .eq('student_id', student.id)
+            .eq('is_active', true)
+            .then(({ data }) => data || []),
         ]);
 
         if (!cancelled) {
           setIncidents(incidentsData as any);
           setScanEvents(scansData as any);
-          setExitRequests(exitsData.filter((e) => e.student_id === student.id) as any);
+          setExitRequests(exitsData as any);
+          setHealthCards(healthCardsData as any);
+          setExitCards(exitCardsData as any);
         }
       } catch (error) {
         console.error('Failed to fetch student profile data:', error);
@@ -81,6 +129,8 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
           setIncidents([]);
           setScanEvents([]);
           setExitRequests([]);
+          setHealthCards([]);
+          setExitCards([]);
         }
       } finally {
         if (!cancelled) {
@@ -94,9 +144,9 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
     return () => {
       cancelled = true;
     };
-  }, [student.school_id, student.id]);
+  }, [student.school_id, student.id, student.student_id_number]);
 
-  const riskLevel = student.risk_score < 0.3 ? 'low' : student.risk_score < 0.6 ? 'medium' : 'high';
+  const riskLevel = Number(student.risk_score ?? 0) < 0.3 ? 'low' : Number(student.risk_score ?? 0) < 0.6 ? 'medium' : 'high';
   
   const riskConfig = {
     low: {
@@ -295,73 +345,74 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      {/* Backdrop */}
+      {/* Backdrop with blur */}
       <div 
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
-        style={{ opacity: isDragging ? Math.max(0.4 - dragOffset / 1000, 0) : 0.4 }}
+        className="absolute inset-0 bg-black/60 backdrop-blur-md transition-opacity duration-300"
+        style={{ opacity: isDragging ? Math.max(0.6 - dragOffset / 500, 0) : 0.6 }}
       />
       
-      {/* Bottom Sheet */}
+      {/* Bottom Sheet - iOS Style */}
       <div
         ref={sheetRef}
-        className="relative w-full h-[95vh] sm:h-auto sm:max-w-5xl bg-white sm:rounded-3xl shadow-2xl flex flex-col sm:max-h-[90vh] overflow-hidden transition-transform"
+        className="relative w-full max-w-2xl bg-white/95 backdrop-blur-2xl flex flex-col overflow-hidden transition-all duration-500 ease-out shadow-2xl"
         style={{
           transform: `translateY(${dragOffset}px)`,
-          borderTopLeftRadius: '28px',
-          borderTopRightRadius: '28px',
+          borderTopLeftRadius: '32px',
+          borderTopRightRadius: '32px',
+          maxHeight: '92vh',
+          boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.3)',
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Drag Handle (Mobile Only) */}
-        <div className="sm:hidden flex justify-center pt-3 pb-2 bg-white sticky top-0 z-10">
-          <div className="w-10 h-1 bg-slate-300 rounded-full" />
+        {/* Drag Handle */}
+        <div className="flex justify-center pt-3 pb-2 bg-transparent sticky top-0 z-20">
+          <div className="w-10 h-1.5 bg-slate-300/80 rounded-full" />
         </div>
 
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 sm:p-6 border-b border-slate-200/80 bg-white sticky top-0 z-10">
-          <div className="flex items-center gap-4">
-            <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br ${config.bg} flex items-center justify-center shadow-lg ring-2 ring-white border ${config.border}`}>
-              <span className={`text-xl sm:text-2xl font-bold ${config.text} tracking-tight`}>{initials}</span>
-              <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 sm:w-5 sm:h-5 ${riskLevel === 'low' ? 'bg-emerald-500' : riskLevel === 'medium' ? 'bg-amber-500' : 'bg-rose-500'} rounded-full border-2 border-white shadow-sm`}></div>
+        {/* Floating Header with Glassmorphism */}
+        <div className="px-6 py-4 bg-white/80 backdrop-blur-xl sticky top-0 z-10 border-b border-slate-200/50">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              {/* Avatar with gradient ring */}
+              <div className="relative">
+                <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${config.bg} flex items-center justify-center shadow-xl ring-4 ring-white/50`}>
+                  <span className={`text-2xl font-bold ${config.text} tracking-tight`}>{initials}</span>
+                </div>
+                {/* Status indicator */}
+                <div className={`absolute -bottom-1 -right-1 w-6 h-6 ${riskLevel === 'low' ? 'bg-emerald-500' : riskLevel === 'medium' ? 'bg-amber-500' : 'bg-rose-500'} rounded-full border-4 border-white shadow-lg`}></div>
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 tracking-tight">{student.full_name_en || student.full_name_ar}</h2>
+                <p className="text-sm text-slate-500 mt-0.5">Grade {student.grade}-{student.section}</p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Student Profile</h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5 hidden sm:block">Comprehensive overview</p>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handlePrint}
+                className="w-11 h-11 rounded-full bg-slate-100/80 hover:bg-slate-200/80 backdrop-blur-xl flex items-center justify-center transition-all active:scale-95 shadow-sm"
+              >
+                <Printer className="w-5 h-5 text-slate-700" />
+              </button>
+              <button
+                onClick={onClose}
+                className="w-11 h-11 rounded-full bg-slate-100/80 hover:bg-slate-200/80 backdrop-blur-xl flex items-center justify-center transition-all active:scale-95 shadow-sm"
+              >
+                <X className="w-5 h-5 text-slate-700" />
+              </button>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handlePrint}
-              className="hidden sm:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg shadow-indigo-500/25"
-            >
-              <Printer className="w-4 h-4" />
-              <span className="hidden md:inline">Print</span>
-            </button>
-            <button
-              onClick={handlePrint}
-              className="sm:hidden w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center"
-            >
-              <Printer className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onClose}
-              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors"
-            >
-              <X className="w-5 h-5 text-slate-600" />
-            </button>
           </div>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto overscroll-contain bg-slate-50">
-          <div className="p-4 sm:p-6" ref={printRef}>
+        {/* Content with smooth scroll */}
+        <div className="flex-1 overflow-y-auto overscroll-contain bg-gradient-to-b from-slate-50/50 to-white">
+          <div className="p-6 space-y-6" ref={printRef}>
             {/* Print Header (hidden on screen) */}
             <div className="print-header print-only" style={{ display: 'none' }}>
               <h1>تقرير ملف الطالب</h1>
@@ -370,8 +421,42 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
               <p>Generated on {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
             </div>
 
-            {/* Basic Information */}
-            <div className="mb-6 sm:mb-8 section">
+            {/* Loading State */}
+            {isLoading && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="space-y-4"
+              >
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-32 bg-slate-100 rounded-2xl animate-pulse" />
+                ))}
+              </motion.div>
+            )}
+
+            {/* Content */}
+            {!isLoading && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-6"
+              >
+                {/* Print Header (hidden on screen) */}
+                <div className="print-header print-only" style={{ display: 'none' }}>
+                  <h1>تقرير ملف الطالب</h1>
+                  <h2>Student Profile Report</h2>
+                  <p>تاريخ الإصدار: {new Date().toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                  <p>Generated on {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                </div>
+
+                {/* Basic Information */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.1 }}
+                  className="mb-6 sm:mb-8 section"
+                >
               <h3 className="flex items-center gap-2 sm:gap-3 text-base sm:text-lg font-bold text-slate-800 mb-4 sm:mb-5 pb-3 sm:pb-4 border-b border-slate-200/70 section-title">
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-sm">
                   <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
@@ -384,7 +469,7 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                     <div className="w-1 h-1 rounded-full bg-indigo-400"></div>
                     <span className="text-[10px] sm:text-xs">الاسم الكامل (عربي) / Full Name (Arabic)</span>
                   </div>
-                  <div className="text-sm sm:text-base font-bold text-slate-900 info-value" dir="rtl">{student.full_name_ar}</div>
+                  <div className="text-sm sm:text-base font-bold text-slate-900 info-value" dir="rtl">{student?.full_name_ar}</div>
                 </div>
                 <div className="group p-4 sm:p-5 bg-white rounded-xl sm:rounded-2xl border border-slate-200/60 hover:border-indigo-200 transition-all duration-200 hover:shadow-md hover:shadow-indigo-500/5 info-item">
                   <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 sm:mb-2.5 flex items-center gap-1.5 info-label">
@@ -412,7 +497,7 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                     <div className="w-1 h-1 rounded-full bg-indigo-400"></div>
                     <span className="text-[10px] sm:text-xs">الجنس / Gender</span>
                   </div>
-                  <div className="text-sm sm:text-base font-bold text-slate-900 info-value">{student.gender === 'male' ? 'ذكر / Male' : 'أنثى / Female'}</div>
+                  <div className="text-sm sm:text-base font-bold text-slate-900 info-value">{(student as any).gender === 'male' ? 'ذكر / Male' : 'أنثى / Female'}</div>
                 </div>
                 <div className={`group p-4 sm:p-5 bg-gradient-to-br ${config.bg} rounded-xl sm:rounded-2xl border ${config.border}/60 transition-all duration-200 hover:shadow-md info-item`}>
                   <div className={`text-xs font-semibold ${config.text} opacity-80 uppercase tracking-wider mb-2 sm:mb-2.5 flex items-center gap-1.5 info-label`}>
@@ -424,21 +509,79 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="hidden sm:block">
                         {riskLevel === 'low' ? <path d="M20 6 9 17l-5-5"></path> : riskLevel === 'medium' ? <><path d="M12 9v4"></path><path d="M12 17h.01"></path></> : <><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></>}
                       </svg>
-                      {riskLevel === 'low' ? 'منخفض' : riskLevel === 'medium' ? 'متوسط' : 'عالي'} / {config.label} - {Math.round(student.risk_score * 100)}%
+                      {riskLevel === 'low' ? 'منخفض' : riskLevel === 'medium' ? 'متوسط' : 'عالي'} / {config.label} - {Math.round(Number(student.risk_score ?? 0) * 100)}%
                     </span>
                   </div>
                 </div>
               </div>
-              {student.risk_explanation_ar && (
+              {(student as any).risk_explanation_ar && (
                 <div className="mt-3 sm:mt-4 p-4 sm:p-5 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl sm:rounded-2xl border-l-4 border-indigo-500 shadow-sm">
                   <div className="text-xs font-semibold text-indigo-600 uppercase tracking-wider mb-2 sm:mb-2.5 flex items-center gap-1.5 info-label">
                     <div className="w-1 h-1 rounded-full bg-indigo-500"></div>
                     <span className="text-[10px] sm:text-xs">شرح مستوى المخاطر / Risk Explanation</span>
                   </div>
-                  <div className="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed info-value" dir="rtl">{student.risk_explanation_ar}</div>
+                  <div className="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed info-value" dir="rtl">{(student as any).risk_explanation_ar}</div>
                 </div>
               )}
-            </div>
+              
+              {/* Health Cards Section - Premium UI */}
+              {healthCards.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.2 }}
+                  className="mt-6"
+                >
+                  <HealthCardDisplay healthCards={healthCards} isRTL={true} />
+                </motion.div>
+              )}
+              
+              {/* Exit Cards */}
+              {exitCards.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.3 }}
+                  className="mt-4 space-y-3"
+                >
+                  {exitCards.map((card: any, index: number) => (
+                    <motion.div
+                      key={card.id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.3, delay: 0.1 * index }}
+                      whileHover={{ scale: 1.02, transition: { duration: 0.2 } }}
+                      className="p-4 sm:p-5 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl sm:rounded-2xl border-l-4 border-purple-500 shadow-sm hover:shadow-md transition-shadow"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-purple-500 flex items-center justify-center flex-shrink-0">
+                          <MapPin className="w-5 h-5 text-white" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-1">
+                            بطاقة خروج / Exit Card
+                          </div>
+                          <div className="text-sm font-bold text-slate-900 mb-1">
+                            {card.title}
+                          </div>
+                          {card.description && (
+                            <div className="text-xs text-slate-600 mb-2">{card.description}</div>
+                          )}
+                          <div className="flex flex-wrap gap-2 text-xs">
+                            {card.allowed_times && (
+                              <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded-lg font-semibold">{card.allowed_times}</span>
+                            )}
+                            {card.allowed_days && (
+                              <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded-lg font-semibold">{card.allowed_days}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              )}
+            </motion.div>
 
             {/* Attendance History */}
             <div className="mb-6 sm:mb-8 section">
@@ -463,8 +606,8 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {scanEvents.map((event, idx) => (
                           <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(event.timestamp).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(event.timestamp).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(event.timestamp)).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(event.timestamp)).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</td>
                             <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden sm:table-cell" dir="rtl">{event.scanner_location}</td>
                             <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden md:table-cell">{event.card_type === 'standard' ? 'عادية / Standard' : event.card_type}</td>
                           </tr>
@@ -508,10 +651,10 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {incidents.map((incident) => (
                           <tr key={incident.id} className="hover:bg-slate-50/50 transition-colors">
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(incident.incident_time).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(incident.incident_time)).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
                             <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900" dir="rtl">{incident.incident_type}</td>
                             <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden sm:table-cell">{incident.severity_level.replace('level_', 'المستوى ')}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden md:table-cell" dir="rtl">{incident.details || incident.incident_type}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden md:table-cell" dir="rtl">{(incident as any).details || incident.incident_type}</td>
                             <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden lg:table-cell">{incident.resolution_status === 'pending' ? 'قيد الانتظار' : incident.resolution_status === 'resolved' ? 'تم الحل' : 'قيد المعالجة'}</td>
                           </tr>
                         ))}
@@ -554,9 +697,9 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {exitRequests.map((request) => (
                           <tr key={request.id} className="hover:bg-slate-50/50 transition-colors">
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(request.requested_at).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(request.requested_at)).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
                             <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 capitalize">{request.destination_id}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden sm:table-cell">{request.duration_minutes} دقيقة</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden sm:table-cell">{(request as any).duration_minutes || (request as any).expected_duration_minutes} دقيقة</td>
                             <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden md:table-cell">{request.status === 'pending' ? 'قيد الانتظار' : request.status === 'approved' ? 'موافق عليه' : request.status === 'returned' ? 'تم العودة' : 'متأخر'}</td>
                             <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden lg:table-cell" dir="rtl">{request.notes}</td>
                           </tr>
@@ -612,13 +755,15 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                     <span className="text-[10px] sm:text-xs">آخر مسح / Last Scan</span>
                   </div>
                   <div className="text-sm sm:text-base font-bold text-slate-900 info-value">
-                    {student.last_scan_at
-                      ? new Date(student.last_scan_at).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric', year: 'numeric' })
+                    {(student as any).last_scan_at
+                      ? new Date(String((student as any).last_scan_at)).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric', year: 'numeric' })
                       : 'أبداً / Never'}
                   </div>
                 </div>
               </div>
             </div>
+              </motion.div>
+            )}
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { getStudentsForClass } from '@/lib/services/attendance.service';
+import { getStudentsByClass } from '@/lib/queries/students';
 
 /**
  * GET /api/attendance/session
@@ -21,12 +21,35 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const result = await getStudentsForClass(grade, section, sessionId);
+    // Get school ID from authenticated user
+    const supabase = (await createClient()) as any;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
+    const { data: userData } = await supabase
+      .from('users')
+      .select('school_id')
+      .eq('id', user.id)
+      .single();
+
+    if (!userData?.school_id) {
+      return NextResponse.json(
+        { success: false, error: 'School not found' },
+        { status: 404 }
+      );
+    }
+
+    const students = await getStudentsByClass(userData.school_id, grade, section);
 
     return NextResponse.json({
       success: true,
-      students: result.students,
-      total: result.total,
+      students: students,
+      total: students.length,
     });
 
   } catch (error) {
@@ -47,7 +70,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
     const body = await request.json();
     
     const { sessionId, scannedPersonIds, classData } = body;

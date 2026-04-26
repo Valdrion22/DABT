@@ -181,7 +181,7 @@ export const getTodayAttendanceSummary = cache(async () => {
     
     // Count by status
     const byStatus = (logs || []).reduce((acc: any, log: any) => {
-      acc[log.status] = (acc[log.status] || 0) + 1;
+      acc[String(log.status)] = (acc[String(log.status)] || 0) + 1;
       return acc;
     }, {});
     
@@ -305,24 +305,24 @@ export const getAttendanceByGrade = cache(async () => {
     const gradeStats: Record<string, any> = {};
     
     (students || []).forEach((student: any) => {
-      if (!gradeStats[student.grade]) {
-        gradeStats[student.grade] = {
+      if (!gradeStats[String(student.grade)]) {
+        gradeStats[String(student.grade)] = {
           total: 0,
           present: 0,
           absent: 0,
           late: 0,
         };
       }
-      gradeStats[student.grade].total++;
+      gradeStats[String(student.grade)].total++;
     });
     
     (attendance || []).forEach((log: any) => {
-      const student: any = students?.find((s: any) => s.id === log.student_id);
-      if (student && gradeStats[student.grade]) {
+      const student: any = students?.find((s: any) => String(s.id) === String(log.student_id));
+      if (student && gradeStats[String(student.grade)]) {
         if (log.status === 'present') {
-          gradeStats[student.grade].present++;
+          gradeStats[String(student.grade)].present++;
         } else if (log.status === 'late') {
-          gradeStats[student.grade].late++;
+          gradeStats[String(student.grade)].late++;
         }
       }
     });
@@ -356,9 +356,9 @@ export async function getActiveSession() {
       return { data: null, error: 'Unauthorized' };
     }
     
-    // Get current user
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
+    // Get current user - SECURITY FIX: Use getUser() instead of getSession()
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (!user || userError) {
       return { data: null, error: 'Unauthorized' };
     }
     
@@ -366,7 +366,7 @@ export async function getActiveSession() {
     const { data: teacher } = await (supabase
       .from('users') as any)
       .select('id, person_id')
-      .eq('id', session.user.id)
+      .eq('id', user.id)
       .eq('role', 'teacher')
       .single();
     

@@ -1,10 +1,11 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { CheckCircle2, User, MapPin, Clock, FileText, Loader2, Users } from 'lucide-react';
+import { CheckCircle2, User, MapPin, Clock, FileText, Loader2, Users, Calendar, ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/types';
+import { useTranslation } from '@/lib/i18n';
 
 type Student = Database['public']['Tables']['students']['Row'];
 
@@ -46,6 +47,7 @@ export function Step5Review({
   isSubmitting,
   onSubmit 
 }: Step5ReviewProps) {
+  const { t } = useTranslation();
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -87,21 +89,31 @@ export function Step5Review({
 
   const getInitials = (nameAr: string | null) => {
     if (!nameAr) return '؟';
-    const parts = nameAr.split(' ');
+    const parts = String(nameAr).split(' ');
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}`;
     }
     return nameAr.substring(0, 2);
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center py-16">
-        <Loader2 className="w-12 h-12 text-purple-500 animate-spin mb-4" />
-        <p className="text-gray-600 font-semibold text-lg">Loading review...</p>
-      </div>
-    );
-  }
+  const formatTime = (date: Date) => {
+    return date.toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      hour12: true 
+    });
+  };
+
+  const calculateReturnTime = (exitTime: Date, durationMinutes: number) => {
+    const returnTime = new Date(exitTime);
+    returnTime.setMinutes(returnTime.getMinutes() + durationMinutes);
+    return returnTime;
+  };
+
+  // Current time as exit time (when request is created)
+  const exitTime = new Date();
+
+  // No loading spinner - show content immediately with cached data
 
   return (
     <div className="space-y-6 flex-1 flex flex-col">
@@ -119,8 +131,8 @@ export function Step5Review({
         >
           <CheckCircle2 className="w-8 h-8 text-white" />
         </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">Review & Submit</h2>
-        <p className="text-lg text-gray-600">Check everything looks good</p>
+        <h2 className="text-3xl font-black text-gray-900 mb-2">{t.exits.reviewAndSubmit}</h2>
+        <p className="text-lg text-gray-600">{t.exits.checkEverything}</p>
       </motion.div>
 
       {/* Review Cards */}
@@ -138,7 +150,7 @@ export function Step5Review({
               const destId = getStudentDestination(student.id);
               const destInfo = getDestinationInfo(destId);
               const duration = getDestinationDuration(destId);
-              const initials = getInitials(student.full_name_ar);
+              const initials = getInitials(student?.full_name_ar);
 
               return (
                 <div key={student.id} className="space-y-4">
@@ -148,7 +160,7 @@ export function Step5Review({
                       {initials}
                     </div>
                     <div className="flex-1">
-                      <p className="font-bold text-gray-900" dir="rtl">{student.full_name_ar}</p>
+                      <p className="font-bold text-gray-900" dir="rtl">{student?.full_name_ar}</p>
                       <p className="text-sm text-gray-600">Grade {student.grade}{student.section ? `-${student.section}` : ''}</p>
                     </div>
                   </div>
@@ -164,6 +176,41 @@ export function Step5Review({
                         <p className="text-sm text-gray-600 flex items-center gap-2">
                           <Clock className="w-4 h-4" />
                           {duration} minutes
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="h-px bg-gray-200" />
+
+                  {/* Time Information */}
+                  {destInfo && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-gray-700">
+                          <Calendar className="w-5 h-5 text-blue-600" />
+                          <span className="font-semibold">Exit Time:</span>
+                        </div>
+                        <span className="font-bold text-blue-600">{formatTime(exitTime)}</span>
+                      </div>
+                      
+                      <div className="flex items-center justify-center">
+                        <ArrowRight className="w-5 h-5 text-gray-400" />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-gray-700">
+                          <Clock className="w-5 h-5 text-orange-600" />
+                          <span className="font-semibold">Expected Return:</span>
+                        </div>
+                        <span className="font-bold text-orange-600">
+                          {formatTime(calculateReturnTime(exitTime, duration))}
+                        </span>
+                      </div>
+
+                      <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mt-2">
+                        <p className="text-sm text-amber-800 text-center">
+                          <span className="font-semibold">Duration:</span> {duration} minutes allowed
                         </p>
                       </div>
                     </div>
@@ -208,17 +255,40 @@ export function Step5Review({
                   </div>
                 </div>
 
+                {/* Time Information */}
+                <div className="bg-gradient-to-r from-blue-50 to-orange-50 rounded-xl p-4 mb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-blue-600" />
+                      <span className="text-sm font-semibold text-gray-700">Exit:</span>
+                    </div>
+                    <span className="font-bold text-blue-600">{formatTime(exitTime)}</span>
+                  </div>
+                  <div className="flex items-center justify-center my-1">
+                    <ArrowRight className="w-4 h-4 text-gray-400" />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-orange-600" />
+                      <span className="text-sm font-semibold text-gray-700">Return:</span>
+                    </div>
+                    <span className="font-bold text-orange-600">
+                      {formatTime(calculateReturnTime(exitTime, dest.duration))}
+                    </span>
+                  </div>
+                </div>
+
                 {/* Students List */}
                 <div className="space-y-2 pl-12">
                   {assignedStudents.map((student) => {
-                    const initials = getInitials(student.full_name_ar);
+                    const initials = getInitials(student?.full_name_ar);
                     return (
                       <div key={student.id} className="flex items-center gap-3 py-2">
                         <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-100 to-orange-200 text-orange-700 flex items-center justify-center font-bold text-sm">
                           {initials}
                         </div>
                         <div>
-                          <p className="font-semibold text-gray-900 text-sm" dir="rtl">{student.full_name_ar}</p>
+                          <p className="font-semibold text-gray-900 text-sm" dir="rtl">{student?.full_name_ar}</p>
                           <p className="text-xs text-gray-600">Grade {student.grade}{student.section ? `-${student.section}` : ''}</p>
                         </div>
                       </div>
@@ -272,7 +342,7 @@ export function Step5Review({
         ) : (
           <>
             <CheckCircle2 className="w-6 h-6" />
-            Submit Exit Request
+            {t.exits.submitExitRequest}
           </>
         )}
       </motion.button>

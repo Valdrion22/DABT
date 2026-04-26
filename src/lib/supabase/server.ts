@@ -98,7 +98,13 @@ export const createClient = cache(async (): Promise<TypedSupabaseClient> => {
  */
 export const getCurrentUser = cache(async () => {
   const supabase = await createClient();
+  
+  // SECURITY FIX: Use getUser() directly - it validates the session internally
   const { data: { user }, error } = await supabase.auth.getUser();
+  
+  if (error || !user) {
+    return null;
+  }
   
   if (error || !user) {
     return null;
@@ -155,16 +161,16 @@ export const getUserSchoolId = cache(async (): Promise<string | null> => {
  * }
  * ```
  */
-export async function requireAuth() {
+export const requireAuth = cache(async () => {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  
+
   if (error || !user) {
     throw new Error('Unauthorized: Authentication required');
   }
-  
+
   return user;
-}
+});
 
 /**
  * Require user to have specific role
@@ -249,11 +255,11 @@ export async function requireSchoolAccess(schoolId: string) {
  * }
  * ```
  */
-export async function getCurrentTeacher() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  
+export const getCurrentTeacher = cache(async () => {
+  const user = await getCurrentUser();
   if (!user) return null;
+
+  const supabase = await createClient();
   
   const { data: userData } = await supabase
     .from('users')
@@ -262,7 +268,7 @@ export async function getCurrentTeacher() {
     .single();
   
   return userData;
-}
+});
 
 /**
  * Typed query helpers for common server-side operations

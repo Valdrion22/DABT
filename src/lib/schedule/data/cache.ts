@@ -147,10 +147,10 @@ export class LRUCache<T> {
 
 /**
  * Schedule cache instance
- * 5-minute TTL for schedule data
+ * 15-minute TTL for schedule data (schedules don't change during the day)
  */
 export const scheduleCache = new LRUCache({
-  ttl: 300000, // 5 minutes
+  ttl: 900000, // 15 minutes (increased from 5 for better hit rate)
   maxSize: 200,
 });
 

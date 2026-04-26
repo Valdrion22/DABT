@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { NavItem } from './types';
-import { useShell } from './context';
+import { useTranslation } from '@/lib/i18n-stub';
 
 interface BottomNavProps {
   items: NavItem[];
@@ -13,7 +13,8 @@ interface BottomNavProps {
 
 export function BottomNav({ items, elevatedItem, onElevatedClick }: BottomNavProps) {
   const pathname = usePathname();
-  const { locale } = useShell();
+  const { language } = useTranslation();
+  const locale = language;
 
   const beforeItems = items.slice(0, 2);
   const afterItems = items.slice(2, 4);

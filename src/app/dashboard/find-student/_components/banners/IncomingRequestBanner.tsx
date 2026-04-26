@@ -28,7 +28,7 @@ function RequestBanner({
   const avatarColor = getAvatarColor(request.requestingTeacherId)
   const initials = getInitials(request.requestingTeacherNameAr)
   const timeAgo = formatScanTime(request.createdAt, 'ar')
-  const reasonLabel = REASON_LABELS[request.reason]?.ar ?? request.reasonCustom
+  const reasonLabel = REASON_LABELS[String(request.reason)]?.ar ?? request.reasonCustom
 
   const handleAction = async (action: () => Promise<void>) => {
     setIsProcessing(true)

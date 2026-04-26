@@ -193,11 +193,11 @@ function recordToSession(record: SessionRecord): ScanSession {
     classId: record.params.classId,
     teacherId: record.params.teacherId || '',
     mode: record.params.mode,
-    startedAt: new Date(record.startedAt),
+    startedAt: new Date(String(record.startedAt)),
     scannedStudents: record.scans,
     totalExpected: 0, // Will be loaded from roster
     sessionComplete: record.completed,
-    endedAt: record.completed ? new Date(record.lastUpdated) : undefined,
+    endedAt: record.completed ? new Date(String(record.lastUpdated)) : undefined,
   };
 }
 

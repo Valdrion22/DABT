@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Cairo } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
-import { LanguageProvider } from '@/components/language-provider';
+import { LanguageProvider } from '@/contexts/language-context';
 import { ViewportFix } from '@/components/viewport-fix';
 
 // Environment validation is handled at build time via next.config.js
@@ -41,7 +41,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ar" dir="rtl" className={cairo.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="ar" className={cairo.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        {/* Set language direction before React hydrates to prevent flash */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var lang = localStorage.getItem('dabt_language') || 'ar';
+                  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+                  document.documentElement.lang = lang;
+                } catch (e) {
+                  document.documentElement.dir = 'rtl';
+                  document.documentElement.lang = 'ar';
+                }
+              })();
+            `,
+          }}
+        />
+      </head>
       <body className="font-sans antialiased" suppressHydrationWarning>
         <ViewportFix />
         <LanguageProvider>

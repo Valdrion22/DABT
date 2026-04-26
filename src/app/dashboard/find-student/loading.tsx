@@ -4,10 +4,12 @@
  * Responsive: Mobile, Tablet, Desktop layouts
  */
 
-import { Skeleton } from '@/components/loading/skeletons';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingTimeout } from '@/components/ui/loading-timeout';
 
 export default function FindStudentLoading() {
   return (
+    <LoadingTimeout>
     <>
       {/* Mobile Layout - < 640px */}
       <div className="min-h-screen bg-gradient-to-br from-zinc-50 via-white to-zinc-50 md:hidden">
@@ -151,5 +153,6 @@ export default function FindStudentLoading() {
         </div>
       </div>
     </>
+    </LoadingTimeout>
   );
 }

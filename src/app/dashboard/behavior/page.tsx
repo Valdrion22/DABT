@@ -1,19 +1,21 @@
 import { Suspense } from 'react';
-import { getBehaviorIncidents } from '@/lib/api/server/queries/behavior';
-import { getStudents } from '@/lib/api/server/queries/students';
-import { BehaviorClientV2 } from './behavior-client-v2';
+import { getRecentBehaviorIncidents } from '@/lib/queries/behavior';
+import { getStudents, getCurrentUserSchoolId } from '@/lib/queries/students';
+import { BehaviorClient } from './behavior-client';
 import BehaviorLoading from './loading';
 
 export const dynamic = 'force-dynamic';
 
 async function BehaviorData() {
-  const [{ data: incidents }, { data: students }] = await Promise.all([
-    getBehaviorIncidents(),
-    getStudents(),
+  const schoolId = await getCurrentUserSchoolId();
+  
+  const [incidents, students] = await Promise.all([
+    getRecentBehaviorIncidents(schoolId, 50),
+    getStudents(schoolId),
   ]);
 
   return (
-    <BehaviorClientV2 incidents={incidents || []} students={students || []} />
+    <BehaviorClient incidents={incidents || []} students={students as any || []} />
   );
 }
 

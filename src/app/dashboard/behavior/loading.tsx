@@ -3,10 +3,12 @@
  * Matches the exact structure of behavior-client.tsx
  */
 
-import { Skeleton } from '@/components/loading/skeletons';
+import { Skeleton, DashboardHeroSkeleton, StatCardsSkeleton, BehaviorIncidentSkeleton, LeaderboardSkeleton } from '@/components/ui/skeleton';
+import { LoadingTimeout } from '@/components/ui/loading-timeout';
 
 export default function BehaviorLoading() {
   return (
+    <LoadingTimeout>
     <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-blue-50/20">
       <div className="mx-auto max-w-[1800px] p-4 md:p-6 lg:p-8 space-y-6">
         {/* Hero Header - Matches purple gradient hero */}
@@ -188,6 +190,7 @@ export default function BehaviorLoading() {
         </div>
       </div>
     </div>
+    </LoadingTimeout>
   );
 }
 

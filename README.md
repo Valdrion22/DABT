@@ -70,16 +70,7 @@ npm run dev:https        # HTTPS (port 2035) - Required for camera access
 Visit `http://localhost:2035` (or `https://localhost:2035` for HTTPS).
 
 **🔒 Need HTTPS?** (Required for camera/QR scanner)
-```powershell
-# Quick setup - automatically detects and uses mkcert or OpenSSL
-.\start-https.ps1
-
-# Or manual setup
-.\setup-https.ps1        # Using mkcert (recommended - no browser warnings)
-.\setup-https-simple.ps1 # Using OpenSSL (browser warnings expected)
-```
-
-📚 **Full HTTPS guide:** [HTTPS_SETUP.md](./HTTPS_SETUP.md)
+Configure HTTPS in your development environment for camera/QR scanner features.
 
 ### First-Time Setup
 

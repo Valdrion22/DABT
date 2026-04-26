@@ -52,12 +52,10 @@ export async function createOrGetSession(classData: ClassSessionData): Promise<s
 
     // If session exists, return its ID
     if (existingSession && existingSession.id) {
-      console.log('✅ Found existing session:', existingSession.id);
       return existingSession.id as string;
     }
 
     // Create new session
-    console.log('📝 Creating new session for:', classData);
     
     const { data: newSession, error: createError } = await (supabase as any)
       .from('class_sessions')
@@ -85,7 +83,6 @@ export async function createOrGetSession(classData: ClassSessionData): Promise<s
       throw new Error('Failed to create session: No ID returned');
     }
 
-    console.log('✅ Created new session:', newSession.id);
     return newSession.id as string;
 
   } catch (error) {
@@ -114,7 +111,6 @@ export async function saveAttendance(
     let finalSessionId = sessionId;
     
     if (!finalSessionId && classData) {
-      console.log('⚠️ No session ID provided, creating new session...');
       finalSessionId = await createOrGetSession(classData);
     }
 
@@ -131,7 +127,6 @@ export async function saveAttendance(
       created_at: new Date().toISOString()
     }));
 
-    console.log(`💾 Saving ${attendanceRecords.length} attendance records...`);
 
     // Insert attendance records
     const { data, error } = await (supabase as any)
@@ -144,7 +139,6 @@ export async function saveAttendance(
       throw new Error(`Failed to save attendance: ${error.message}`);
     }
 
-    console.log('✅ Attendance saved successfully:', data?.length, 'records');
 
     // Update session status
     await (supabase as any)

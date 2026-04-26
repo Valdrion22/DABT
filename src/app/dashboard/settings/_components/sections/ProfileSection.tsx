@@ -67,7 +67,7 @@ export function ProfileSection() {
           };
           
           setFormData({
-            fullNameAr: typedUserData.full_name_ar || "",
+            fullNameAr: typedUserData?.full_name_ar || "",
             fullNameEn: typedUserData.full_name_en || "",
             email: typedUserData.email || "",
             phone: typedUserData.phone || "",
@@ -160,7 +160,7 @@ export function ProfileSection() {
 
   const getInitials = () => {
     if (!formData.fullNameAr) return "؟";
-    const names = formData.fullNameAr.split(" ");
+    const names = formData.String(fullNameAr).split(" ");
     return names.length >= 2
       ? `${names[0][0]}${names[names.length - 1][0]}`
       : names[0][0];
@@ -174,7 +174,7 @@ export function ProfileSection() {
         description="قم بتحديث معلوماتك الشخصية وصورة الملف الشخصي"
       >
         <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-[#0071e3] dark:text-purple-600" />
+          <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
         </div>
       </SettingsSectionShell>
     );
@@ -189,15 +189,15 @@ export function ProfileSection() {
       >
         <div className="space-y-8">
           {/* Profile Avatar (Display Only) */}
-          <div className="flex items-center gap-4 pb-6 border-b border-black/[0.08] dark:border-zinc-800">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#0071e3] to-[#0077ed] flex items-center justify-center text-white text-2xl font-semibold ring-4 ring-[#0071e3]/10 dark:ring-purple-950/50">
+          <div className="flex items-center gap-4 pb-6 border-b border-black/[0.08]">
+            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-2xl font-semibold ring-4 ring-blue-50">
               {getInitials()}
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-[#1d1d1f] dark:text-zinc-50">
+              <h3 className="text-lg font-semibold text-gray-900">
                 {formData.fullNameAr}
               </h3>
-              <p className="text-sm text-[#86868b] dark:text-zinc-400 mt-0.5">
+              <p className="text-sm text-gray-500 mt-0.5">
                 {formData.role}
               </p>
             </div>
@@ -207,8 +207,8 @@ export function ProfileSection() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Name Arabic */}
             <div>
-              <label className="block text-sm font-medium text-[#1d1d1f] dark:text-zinc-300 mb-2">
-                الاسم الكامل (عربي) <span className="text-[#ff3b30]">*</span>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                الاسم الكامل (عربي) <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -216,15 +216,15 @@ export function ProfileSection() {
                 onChange={(e) =>
                   setFormData({ ...formData, fullNameAr: e.target.value })
                 }
-                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.1] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#1d1d1f] dark:text-zinc-50 focus:ring-2 focus:ring-[#0071e3] dark:focus:ring-purple-500 focus:border-transparent transition-all placeholder:text-[#86868b]"
+                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.1] bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all placeholder:text-gray-400"
                 dir="rtl"
               />
             </div>
 
             {/* Name English */}
             <div>
-              <label className="block text-sm font-medium text-[#1d1d1f] dark:text-zinc-300 mb-2">
-                الاسم الكامل (إنجليزي) <span className="text-[#ff3b30]">*</span>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                الاسم الكامل (إنجليزي) <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -232,15 +232,15 @@ export function ProfileSection() {
                 onChange={(e) =>
                   setFormData({ ...formData, fullNameEn: e.target.value })
                 }
-                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.1] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#1d1d1f] dark:text-zinc-50 focus:ring-2 focus:ring-[#0071e3] dark:focus:ring-purple-500 focus:border-transparent transition-all placeholder:text-[#86868b]"
+                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.1] bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all placeholder:text-gray-400"
                 dir="ltr"
               />
             </div>
 
             {/* Email */}
             <div>
-              <label className="block text-sm font-medium text-[#1d1d1f] dark:text-zinc-300 mb-2">
-                البريد الإلكتروني <span className="text-[#ff3b30]">*</span>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                البريد الإلكتروني <span className="text-red-500">*</span>
               </label>
               <input
                 type="email"
@@ -248,14 +248,14 @@ export function ProfileSection() {
                 onChange={(e) =>
                   setFormData({ ...formData, email: e.target.value })
                 }
-                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.1] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#1d1d1f] dark:text-zinc-50 focus:ring-2 focus:ring-[#0071e3] dark:focus:ring-purple-500 focus:border-transparent transition-all placeholder:text-[#86868b]"
+                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.1] bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all placeholder:text-gray-400"
                 dir="ltr"
               />
             </div>
 
             {/* Phone */}
             <div>
-              <label className="block text-sm font-medium text-[#1d1d1f] dark:text-zinc-300 mb-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 رقم الهاتف
               </label>
               <input
@@ -265,57 +265,58 @@ export function ProfileSection() {
                   setFormData({ ...formData, phone: e.target.value })
                 }
                 placeholder="+968 9123 4567"
-                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.1] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#1d1d1f] dark:text-zinc-50 focus:ring-2 focus:ring-[#0071e3] dark:focus:ring-purple-500 focus:border-transparent transition-all placeholder:text-[#86868b]"
+                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.1] bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all placeholder:text-gray-400"
                 dir="ltr"
               />
             </div>
 
             {/* School (read-only) */}
             <div>
-              <label className="block text-sm font-medium text-[#1d1d1f] dark:text-zinc-300 mb-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 المدرسة
               </label>
               <input
                 type="text"
                 value={formData.schoolNameAr}
                 readOnly
-                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.06] dark:border-zinc-700 bg-black/[0.02] dark:bg-zinc-800/50 text-[#86868b] dark:text-zinc-400 cursor-not-allowed"
+                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.06] bg-gray-50 text-gray-500 cursor-not-allowed"
                 dir="rtl"
               />
             </div>
 
             {/* Role (read-only) */}
             <div>
-              <label className="block text-sm font-medium text-[#1d1d1f] dark:text-zinc-300 mb-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 الدور الوظيفي
               </label>
               <input
                 type="text"
                 value={formData.role}
                 readOnly
-                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.06] dark:border-zinc-700 bg-black/[0.02] dark:bg-zinc-800/50 text-[#86868b] dark:text-zinc-400 cursor-not-allowed"
+                className="w-full px-4 py-3 rounded-[12px] border border-black/[0.06] bg-gray-50 text-gray-500 cursor-not-allowed"
                 dir="rtl"
               />
             </div>
           </div>
 
           {/* Save button */}
-          <div className="flex justify-end pt-4 border-t border-black/[0.08] dark:border-zinc-800">
+          <div className="flex justify-end pt-4 border-t border-black/[0.08]">
             <motion.button
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="px-6 py-3 bg-[#0071e3] hover:bg-[#0077ed] disabled:bg-[#0071e3]/50 dark:bg-purple-600 dark:hover:bg-purple-700 dark:disabled:bg-purple-400 text-white font-medium rounded-[12px] transition-all flex items-center gap-2 shadow-sm"
+              className="px-8 py-4 bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 disabled:from-blue-300 disabled:via-blue-400 disabled:to-blue-500 text-white font-semibold rounded-2xl transition-all flex items-center gap-2 shadow-lg shadow-blue-500/30"
               whileTap={{ scale: 0.98 }}
+              whileHover={{ scale: 1.02 }}
             >
               {isSaving ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-5 h-5 animate-spin" />
                   جاري الحفظ...
                 </>
               ) : (
                 <>
-                  <Check className="w-4 h-4" />
+                  <Check className="w-5 h-5" />
                   حفظ التغييرات
                 </>
               )}
@@ -338,8 +339,8 @@ export function ProfileSection() {
               px-6 py-3 rounded-[12px] shadow-lg flex items-center gap-3
               ${
                 toastType === "success"
-                  ? "bg-[#34c759] dark:bg-green-600 text-white"
-                  : "bg-[#ff3b30] dark:bg-red-600 text-white"
+                  ? "bg-green-500 text-white"
+                  : "bg-red-500 text-white"
               }
             `}
             >

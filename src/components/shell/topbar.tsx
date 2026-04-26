@@ -4,144 +4,63 @@ import { useState, useEffect, useRef } from 'react';
 import { Search, Bell, Settings, Globe, Command } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { UserProfile, CurrentClass } from './types';
-import { useShell } from './context';
 import { NotificationsPanel } from './notifications-panel';
-import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/contexts/auth-context';
+import { useTranslation } from '@/lib/i18n';
+import { useLanguageContext } from '@/contexts/language-context';
+import { useNotificationTracking } from '@/hooks/use-notification-tracking';
 
 interface TopbarProps {
   user: UserProfile;
   currentClass: CurrentClass | null;
-  notificationCount?: number;
   onSettingsOpen?: () => void;
-}
-
-interface Notification {
-  id: string;
-  title: string;
-  message: string;
-  time: string;
-  read: boolean;
 }
 
 export function Topbar({
   user,
   currentClass,
-  notificationCount = 0,
   onSettingsOpen,
 }: TopbarProps) {
-  const { locale, toggleLocale } = useShell();
   const { session } = useAuth();
+  const { t, isRTL, language } = useTranslation();
+  const { setLanguage  } = useLanguageContext();
   const [scrolled, setScrolled] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
+  
+  // Use tracking hook for unseen count + notifications
+  const { unseenCount, notifications, markAllAsSeen } = useNotificationTracking(session?.schoolId || null);
+
+  const toggleLocale = () => {
+    const newLang = language === 'ar' ? 'en' : 'ar';
+    setLanguage(newLang);
+  };
 
   // Helper function to get time ago
-  const getTimeAgo = (date: Date): string => {
+  const getTimeAgo = (dateStr: string): string => {
     const now = new Date();
+    const date = new Date(dateStr);
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
     
     if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+    if (diffMins < 60) return `${diffMins} min ago`;
     
     const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
     
     const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    return `${diffDays}d ago`;
   };
 
-  // Fetch real notifications from Supabase
-  useEffect(() => {
-    const fetchNotifications = async () => {
-      if (!session?.schoolId) return;
-      
-      const supabase = createClient();
-      const today = new Date().toISOString().split('T')[0];
-      
-      try {
-        // Get recent exit requests
-        const { data: exits } = await supabase
-          .from('exit_requests')
-          .select(`
-            id,
-            created_at,
-            status,
-            students (full_name_en, full_name_ar)
-          `)
-          .eq('school_id', session.schoolId)
-          .gte('created_at', `${today}T00:00:00`)
-          .order('created_at', { ascending: false })
-          .limit(5);
-        
-        // Get recent behavior incidents
-        const { data: incidents } = await supabase
-          .from('behavior_incidents')
-          .select(`
-            id,
-            created_at,
-            incident_type,
-            resolution_status,
-            students (full_name_en, full_name_ar)
-          `)
-          .eq('school_id', session.schoolId)
-          .gte('created_at', `${today}T00:00:00`)
-          .order('created_at', { ascending: false })
-          .limit(5);
-        
-        const notificationsList: Notification[] = [];
-        
-        // Add exit notifications
-        if (exits) {
-          exits.forEach((exit: any) => {
-            const studentName = exit.students?.full_name_en || exit.students?.full_name_ar || 'Student';
-            const timeAgo = getTimeAgo(new Date(exit.created_at));
-            notificationsList.push({
-              id: `exit-${exit.id}`,
-              title: exit.status === 'pending' ? 'New exit request' : 'Exit request updated',
-              message: `${studentName} - ${exit.status}`,
-              time: timeAgo,
-              read: exit.status !== 'pending',
-            });
-          });
-        }
-        
-        // Add behavior notifications
-        if (incidents) {
-          incidents.forEach((incident: any) => {
-            const studentName = incident.students?.full_name_en || incident.students?.full_name_ar || 'Student';
-            const timeAgo = getTimeAgo(new Date(incident.created_at));
-            notificationsList.push({
-              id: `incident-${incident.id}`,
-              title: 'Behavior incident',
-              message: `${studentName} - ${incident.incident_type}`,
-              time: timeAgo,
-              read: incident.resolution_status !== 'pending',
-            });
-          });
-        }
-        
-        // Sort by time (most recent first)
-        notificationsList.sort((a, b) => {
-          const timeA = new Date(a.time).getTime();
-          const timeB = new Date(b.time).getTime();
-          return timeB - timeA;
-        });
-        
-        setNotifications(notificationsList.slice(0, 10));
-      } catch (error) {
-        console.error('Error fetching notifications:', error);
-      }
-    };
-    
-    fetchNotifications();
-    
-    // Refresh every 2 minutes
-    const interval = setInterval(fetchNotifications, 120000);
-    return () => clearInterval(interval);
-  }, [session?.schoolId, getTimeAgo]);
+  // Convert tracking notifications to panel format
+  const panelNotifications = notifications.map(n => ({
+    id: n.id,
+    title: n.student_name || 'Notification',
+    message: n.status || '',
+    time: getTimeAgo(n.created_at),
+    read: n.is_read || false,
+  }));
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 8);
@@ -173,11 +92,11 @@ export function Topbar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [toggleLocale, onSettingsOpen]);
 
-  const isRTL = locale === 'ar';
   const searchPlaceholder = isRTL
     ? 'ابحث عن الطالب، أو اكتب "خروج" أو "حضور"...'
     : 'Search students, type \'exit\' or \'attendance\'...';
-  const inClassText = isRTL ? 'في حصة' : 'In Class';
+  const inClassText = t.dashboard.inClass;
+  const locale = language;
 
   return (
     <>
@@ -218,12 +137,17 @@ export function Topbar({
 
           <button
             ref={bellButtonRef}
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
+            onClick={() => {
+              setNotificationsOpen(!notificationsOpen);
+              if (!notificationsOpen) {
+                markAllAsSeen();
+              }
+            }}
             className="relative w-9 h-9 flex items-center justify-center rounded-lg text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-all duration-150"
-            aria-label={`Notifications${notificationCount > 0 ? ` (${notificationCount} unread)` : ''}`}
+            aria-label={`Notifications${unseenCount > 0 ? ` (${unseenCount} unread)` : ''}`}
           >
             <Bell className="w-[18px] h-[18px]" />
-            {notificationCount > 0 && (
+            {unseenCount > 0 && (
               <span className="absolute top-1.5 end-1.5 w-1.5 h-1.5 bg-red-500 rounded-full ring-[1.5px] ring-white" />
             )}
           </button>
@@ -273,10 +197,8 @@ export function Topbar({
       <NotificationsPanel
         open={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}
-        notifications={notifications}
-        onMarkAllRead={() => {
-          setNotifications(notifications.map(n => ({ ...n, read: true })));
-        }}
+        notifications={panelNotifications}
+        onMarkAllRead={markAllAsSeen}
         anchorRef={bellButtonRef}
       />
     </>

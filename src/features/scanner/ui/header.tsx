@@ -6,7 +6,8 @@
 'use client';
 
 import { ModeConfig } from '../config/modes';
-import { useTranslation, useLanguage } from '@/lib/i18n-stub';
+import { useTranslation } from '@/lib/i18n';
+import { useLanguageContext } from '@/contexts/language-context';
 
 interface ScannerHeaderProps {
   config: ModeConfig;

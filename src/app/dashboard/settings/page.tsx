@@ -27,17 +27,17 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[#f5f5f7] dark:bg-zinc-950" dir="rtl">
+    <div className="h-screen flex flex-col bg-gradient-to-br from-gray-50 via-white to-gray-50" dir="rtl">
       {/* Mobile header */}
-      <div className="md:hidden sticky top-0 z-20 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-black/5 dark:border-white/10">
+      <div className="md:hidden sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-black/[0.08]">
         <div className="flex items-center justify-between px-4 h-14">
-          <h1 className="text-lg font-semibold text-[#1d1d1f] dark:text-zinc-50">
+          <h1 className="text-lg font-semibold text-gray-900">
             الإعدادات
           </h1>
           {!isMobileMenuOpen && (
             <button
               onClick={() => setIsMobileMenuOpen(true)}
-              className="text-sm text-[#0071e3] dark:text-purple-400 font-medium"
+              className="text-sm text-blue-600 font-medium"
             >
               القائمة
             </button>
@@ -46,9 +46,9 @@ export default function SettingsPage() {
       </div>
 
       {/* Desktop header */}
-      <div className="hidden md:block sticky top-0 z-20 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-black/5 dark:border-white/10">
+      <div className="hidden md:block sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-black/[0.08]">
         <div className="px-8 h-16 flex items-center">
-          <h1 className="text-xl font-semibold text-[#1d1d1f] dark:text-zinc-50">
+          <h1 className="text-xl font-semibold text-gray-900">
             الإعدادات
           </h1>
         </div>
@@ -57,7 +57,7 @@ export default function SettingsPage() {
       {/* Main content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Desktop sidebar */}
-        <div className="hidden md:block w-64 border-l border-black/5 dark:border-white/10 bg-white/50 dark:bg-zinc-900 backdrop-blur-xl overflow-y-auto">
+        <div className="hidden md:block w-64 border-l border-black/[0.08] bg-white/50 backdrop-blur-xl overflow-y-auto">
           <CategoryNav
             activeCategory={activeCategory}
             onCategoryChange={setActiveCategory}
@@ -72,7 +72,7 @@ export default function SettingsPage() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="md:hidden fixed inset-0 z-30 bg-[#f5f5f7] dark:bg-zinc-900 pt-14"
+              className="md:hidden fixed inset-0 z-30 bg-gradient-to-br from-gray-50 via-white to-gray-50 pt-14"
             >
               <CategoryNav
                 activeCategory={activeCategory}

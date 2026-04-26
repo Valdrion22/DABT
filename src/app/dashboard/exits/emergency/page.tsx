@@ -12,7 +12,7 @@ import {
   User
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { apiService } from '@/lib/services/api.service';
+import { createClient } from '@/lib/supabase/client';
 
 interface Student {
   id: number;
@@ -33,11 +33,34 @@ export default function EmergencyExitPage() {
     let cancelled = false;
     (async () => {
       try {
-        // TODO: Replace with actual school UUID from user session
-        const roster = await apiService.getStudents('00000000-0000-0000-0000-000000000001');
-        const mapped: Student[] = roster.map((s) => ({
+        const supabase = createClient();
+        
+        // Get current user's school
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        
+        const { data: userData } = await supabase
+          .from('users')
+          .select('school_id')
+          .eq('id', user.id)
+          .single();
+        
+        if (!(userData as any)?.school_id) return;
+        
+        // Get students for the school
+        const { data: roster, error } = await supabase
+          .from('students')
+          .select('id, full_name_en, full_name_ar, grade, section')
+          .eq('school_id', (userData as any).school_id)
+          .eq('is_active', true)
+          .eq('is_deleted', false)
+          .order('full_name_ar');
+        
+        if (error) throw error;
+        
+        const mapped: Student[] = (roster || []).map((s: any) => ({
           id: s.id,
-          name: s.full_name_en || s.full_name_ar,
+          name: s.full_name_en || s?.full_name_ar,
           grade: String(s.grade),
           section: s.section,
         }));

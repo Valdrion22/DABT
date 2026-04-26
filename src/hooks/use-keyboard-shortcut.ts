@@ -127,7 +127,7 @@ export function useKeyboardShortcuts(
 
     // Cleanup all listeners
     return () => {
-      handlers.forEach((handler) => {
+      handlers.forEach((handler: any) => {
         window.removeEventListener('keydown', handler);
       });
     };

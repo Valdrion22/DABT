@@ -1,5 +1,5 @@
 /**
- * Error toast notification with retry action
+ * Error toast notification with retry action - Enhanced UI
  */
 
 import { motion, AnimatePresence } from 'framer-motion';
@@ -28,45 +28,42 @@ export function ErrorToast({
       {isVisible && (
         <motion.div
           className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md"
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
+          initial={{ y: 100, opacity: 0, scale: 0.95 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ y: 100, opacity: 0, scale: 0.95 }}
           transition={{
             type: 'spring',
-            stiffness: 380,
-            damping: 26,
+            stiffness: 400,
+            damping: 30,
           }}
         >
           <div
-            className="flex items-start gap-3 rounded-[14px] border p-4"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-hairline)',
-              boxShadow: 'var(--shadow-md)',
-              borderInlineStart: '4px solid var(--danger-500)',
-            }}
+            className="relative overflow-hidden flex items-start gap-4 rounded-2xl border-2 border-red-200 bg-gradient-to-br from-red-50 to-rose-50 p-4 shadow-2xl shadow-red-500/20 backdrop-blur-xl"
             dir={locale === 'ar' ? 'rtl' : 'ltr'}
           >
-            <div
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
-              style={{ backgroundColor: 'var(--danger-500)' }}
+            {/* Animated gradient accent */}
+            <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-red-500 to-rose-600" />
+            
+            <motion.div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 to-rose-600 shadow-lg shadow-red-500/30"
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{
+                type: 'spring',
+                stiffness: 500,
+                damping: 25,
+                delay: 0.1,
+              }}
             >
-              <AlertCircle className="h-4 w-4 text-white" />
-            </div>
-            <p
-              className="flex-1 text-sm leading-relaxed"
-              style={{ color: 'var(--text-primary)' }}
-            >
+              <AlertCircle className="h-5 w-5 text-white" strokeWidth={2.5} />
+            </motion.div>
+            <p className="flex-1 text-sm font-medium leading-relaxed text-red-900 pt-1">
               {message}
             </p>
             {onRetry && (
               <button
                 onClick={onRetry}
-                className="shrink-0 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-colors"
-                style={{
-                  color: 'var(--danger-500)',
-                  backgroundColor: 'transparent',
-                }}
+                className="shrink-0 rounded-lg px-4 py-2 text-sm font-semibold bg-red-600 text-white hover:bg-red-700 shadow-lg transition-all hover:shadow-xl hover:scale-105 active:scale-95"
               >
                 {retryText[locale]}
               </button>

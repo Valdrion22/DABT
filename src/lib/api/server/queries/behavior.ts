@@ -274,13 +274,13 @@ export const getBehaviorStatistics = cache(async () => {
     
     // Count by severity
     const bySeverity = (todayIncidents || []).reduce((acc: any, incident: any) => {
-      acc[incident.severity_level] = (acc[incident.severity_level] || 0) + 1;
+      acc[String(incident.severity_level)] = (acc[String(incident.severity_level)] || 0) + 1;
       return acc;
     }, {});
     
     // Count by status
     const byStatus = (todayIncidents || []).reduce((acc: any, incident: any) => {
-      acc[incident.resolution_status] = (acc[incident.resolution_status] || 0) + 1;
+      acc[String(incident.resolution_status)] = (acc[String(incident.resolution_status)] || 0) + 1;
       return acc;
     }, {});
     

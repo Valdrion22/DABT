@@ -4,10 +4,10 @@
  * Clean, modular, enterprise-grade architecture
  */
 
-import { getAttendanceEvents, getAttendanceDetail } from './attendance';
+import { getAttendanceEvents } from './attendance';
 import { getExitEvents } from './exits';
 import { getBehaviorEvents } from './behavior';
-import type { HistoryEvent, HistoryFilters, AttendanceDetail } from './types';
+import type { HistoryEvent, HistoryFilters } from './types';
 
 export * from './types';
 
@@ -23,7 +23,7 @@ export async function getHistoryEvents(filters: HistoryFilters): Promise<History
     ]);
 
     const events = [...attendance, ...exits, ...behavior];
-    
+
     // Sort by timestamp descending
     events.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 
@@ -35,15 +35,11 @@ export async function getHistoryEvents(filters: HistoryFilters): Promise<History
 }
 
 /**
- * Get detailed attendance information
+ * Get attendance detail by ID
+ * @deprecated Use getHistoryEvents with filters instead
  */
-export async function getAttendanceDetailById(id: string): Promise<AttendanceDetail | null> {
-  return getAttendanceDetail(id);
-}
-
-/**
- * Get session detail (alias for attendance detail)
- */
-export async function getSessionDetail(id: string): Promise<AttendanceDetail | null> {
-  return getAttendanceDetail(id);
+export async function getAttendanceDetailById(id: string) {
+  const { getAttendanceEvents } = await import('./attendance');
+  const events = await getAttendanceEvents({ dateRange: 'today' });
+  return events.find(e => e.id === id) || null;
 }

@@ -1,62 +1,191 @@
 /**
- * Teacher Schedule API Route
- * Lightweight API endpoint using the schedule service
+ * OPTIMIZED Teacher Schedule API
+ * 
+ * Replaces N+1 query pattern with single efficient query
+ * Reduces database requests from 2N+1 to 3 total queries
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getDailySchedule } from '@/lib/schedule';
-
-export const dynamic = 'force-dynamic';
-export const runtime = 'nodejs';
+import { createClient } from '@/lib/supabase/server';
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
+    const searchParams = request.nextUrl.searchParams;
     const teacherId = searchParams.get('teacherId');
-    const dateStr = searchParams.get('date');
-    
+
     if (!teacherId) {
       return NextResponse.json(
-        { error: 'teacherId is required' },
+        { error: 'Teacher ID required' },
         { status: 400 }
       );
     }
+
+    const supabase = await createClient();
     
-    const date = dateStr ? new Date(dateStr) : new Date();
-    
-    // Get schedule using the service
-    const schedule = await getDailySchedule(teacherId, date);
-    
-    // Transform to legacy format for backward compatibility
-    const legacySchedule = schedule.classes.map(cls => ({
-      id: cls.session.id,
-      period_number: cls.session.period.number,
-      period_name: cls.session.period.name,
-      start_time: cls.session.period.time.start,
-      end_time: cls.session.period.time.end,
-      subject: cls.session.subject,
-      grade: cls.session.grade,
-      section: cls.session.section,
-      room: cls.session.room,
-      session_id: cls.attendance?.sessionId || null,
-      attendance_taken: !!cls.attendance,
-      present_count: cls.attendance?.present || 0,
-      absent_count: cls.attendance?.absent || 0,
-      late_count: cls.attendance?.late || 0,
-      total_students: cls.attendance?.total || 0,
-      status: cls.status,
-    }));
-    
+    // Get user's school_id
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { data: userData } = await supabase
+      .from('users')
+      .select('school_id')
+      .eq('id', user.id)
+      .single();
+
+    const schoolId = userData?.school_id;
+    if (!schoolId) {
+      return NextResponse.json({ error: 'School ID not found' }, { status: 400 });
+    }
+
+    const today = new Date();
+    const dayOfWeek = today.getDay();
+    const todayStr = today.toISOString().split('T')[0];
+
+    // QUERY 1: Get teacher's class sessions with schedule templates (ONE query with JOIN)
+    const { data: sessions, error: sessionsError } = await supabase
+      .from('class_sessions')
+      .select(`
+        id,
+        subject,
+        grade,
+        section,
+        room,
+        period_id,
+        schedule_templates!inner (
+          period_number,
+          period_name,
+          start_time,
+          end_time
+        )
+      `)
+      .eq('teacher_id', teacherId)
+      .eq('school_id', schoolId)
+      .eq('day_of_week', dayOfWeek)
+      .eq('is_active', true)
+      .order('period_id', { ascending: true });
+
+    if (sessionsError) {
+      console.error('Error fetching sessions:', sessionsError);
+      return NextResponse.json({ error: sessionsError.message }, { status: 500 });
+    }
+
+    if (!sessions || sessions.length === 0) {
+      return NextResponse.json({
+        schedule: [],
+        stats: {
+          totalClasses: 0,
+          totalStudents: 0,
+          studentsMarked: 0,
+          attendanceRate: 0,
+        },
+      });
+    }
+
+    // QUERY 2: Get ALL attendance for today (ONE query, not N queries)
+    const { data: attendance, error: attendanceError } = await supabase
+      .from('scan_sessions')
+      .select('grade, section, subject, period_number, present_count, absent_count, late_count, status')
+      .eq('teacher_id', teacherId)
+      .eq('session_date', todayStr)
+      .eq('mode', 'attendance')
+      .eq('status', 'completed');
+
+    if (attendanceError) {
+      console.error('Error fetching attendance:', attendanceError);
+    }
+
+    // QUERY 3: Get ALL student counts (ONE query, not N queries)
+    const { data: students, error: studentsError } = await supabase
+      .from('students')
+      .select('grade, section')
+      .eq('school_id', schoolId)
+      .eq('is_active', true);
+
+    if (studentsError) {
+      console.error('Error fetching students:', studentsError);
+    }
+
+    // Build lookup maps (in-memory, no additional DB calls)
+    const attendanceMap = new Map<string, any>();
+    (attendance || []).forEach((a: any) => {
+      const key = `${a.grade}-${a.section}-${a.subject}-${a.period_number}`;
+      attendanceMap.set(key, a);
+    });
+
+    const studentCountMap = new Map<string, number>();
+    (students || []).forEach((s: any) => {
+      const key = `${s.grade}-${s.section}`;
+      studentCountMap.set(key, (studentCountMap.get(key) || 0) + 1);
+    });
+
+    // Build schedule with attendance data (no additional queries)
+    const now = new Date();
+    const currentTime = now.toTimeString().slice(0, 5); // HH:MM
+
+    const schedule = sessions.map((session: any) => {
+      const template = session.schedule_templates;
+      const classKey = `${session.grade}-${session.section}`;
+      const attendanceKey = `${session.grade}-${session.section}-${session.subject}-${template.period_number}`;
+
+      const attendanceRecord = attendanceMap.get(attendanceKey);
+      const totalStudents = studentCountMap.get(classKey) || 0;
+
+      // Determine status
+      let status: 'past' | 'current' | 'upcoming' = 'upcoming';
+      if (currentTime >= template.end_time) {
+        status = 'past';
+      } else if (currentTime >= template.start_time && currentTime < template.end_time) {
+        status = 'current';
+      }
+
+      return {
+        id: session.id,
+        period_number: template.period_number,
+        period_name: template.period_name,
+        start_time: template.start_time,
+        end_time: template.end_time,
+        subject: session.subject,
+        grade: session.grade,
+        section: session.section,
+        room: session.room,
+        session_id: attendanceRecord?.id || null,
+        attendance_taken: !!attendanceRecord,
+        present_count: attendanceRecord?.present_count || 0,
+        absent_count: attendanceRecord?.absent_count || 0,
+        late_count: attendanceRecord?.late_count || 0,
+        total_students: totalStudents,
+        status,
+      };
+    });
+
+    // Calculate stats (in-memory)
+    let totalStudents = 0;
+    let studentsMarked = 0;
+
+    schedule.forEach((cls: any) => {
+      totalStudents += cls.total_students;
+      if (cls.attendance_taken) {
+        studentsMarked += cls.present_count + cls.absent_count + cls.late_count;
+      }
+    });
+
+    const attendanceRate = totalStudents > 0 ? Math.round((studentsMarked / totalStudents) * 100) : 0;
+
     return NextResponse.json({
-      schedule: legacySchedule,
-      stats: schedule.stats,
-      date: schedule.date.toISOString(),
-      dayOfWeek: schedule.dayOfWeek,
+      schedule,
+      stats: {
+        totalClasses: schedule.length,
+        totalStudents,
+        studentsMarked,
+        attendanceRate,
+      },
     });
   } catch (error) {
-    console.error('❌ Schedule API error:', error);
+    console.error('Unexpected error:', error);
     return NextResponse.json(
-      { error: 'Failed to fetch schedule' },
+      { error: 'Internal server error' },
       { status: 500 }
     );
   }

@@ -69,7 +69,8 @@ export function UltraFastStudentList({
         }}
       >
         {virtualItems.map((virtualRow) => {
-          const student = students[virtualRow.index];
+          const student = students[String(virtualRow.index)];
+  if (!student) return null;
           
           return (
             <StudentRow

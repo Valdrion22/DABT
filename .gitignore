@@ -54,7 +54,7 @@ next-env.d.ts
 *.old.*
 
 # Organized backup folder (local only)
-.backup/
+.archive/
 
 # IDE and Editor folders
 .claude/

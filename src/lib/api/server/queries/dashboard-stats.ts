@@ -23,9 +23,9 @@ export const getTeacherDashboardStats = cache(async (schoolId?: string) => {
       return { data: null, error: 'Unauthorized' };
     }
     
-    // Get current user
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
+    // Get current user - SECURITY FIX: Use getUser() instead of getSession()
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (!user || userError) {
       return { data: null, error: 'Unauthorized' };
     }
     
@@ -33,7 +33,7 @@ export const getTeacherDashboardStats = cache(async (schoolId?: string) => {
     const { data: teacher } = await (supabase
       .from('users') as any)
       .select('id, person_id, role')
-      .eq('id', session.user.id)
+      .eq('id', user.id)
       .eq('school_id', resolvedSchoolId)
       .single();
     
@@ -266,7 +266,7 @@ export async function getAttendanceStats(startDate: string, endDate: string, sch
     
     // Group by date and status
     const stats = data.reduce((acc: any, log: any) => {
-      const date = log.scanned_at.split('T')[0];
+      const date = log.String(scanned_at).split('T')[0];
       if (!acc[date]) {
         acc[date] = { present: 0, absent: 0, late: 0, excused: 0 };
       }
@@ -313,13 +313,13 @@ export const getBehaviorStats = cache(async (schoolId?: string) => {
     
     // Count by severity
     const bySeverity = data.reduce((acc: any, incident: any) => {
-      acc[incident.severity_level] = (acc[incident.severity_level] || 0) + 1;
+      acc[String(incident.severity_level)] = (acc[String(incident.severity_level)] || 0) + 1;
       return acc;
     }, {});
     
     // Count by status
     const byStatus = data.reduce((acc: any, incident: any) => {
-      acc[incident.resolution_status] = (acc[incident.resolution_status] || 0) + 1;
+      acc[String(incident.resolution_status)] = (acc[String(incident.resolution_status)] || 0) + 1;
       return acc;
     }, {});
     
@@ -405,7 +405,7 @@ export async function getRecentActivity(limit: number = 10, schoolId?: string) {
         student: e.students?.full_name_ar,
         data: e,
       })),
-    ].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    ].sort((a, b) => new Date(String(b.timestamp)).getTime() - new Date(String(a.timestamp)).getTime())
       .slice(0, limit);
     
     return { data: activities, error: null };

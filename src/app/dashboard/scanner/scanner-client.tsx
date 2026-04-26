@@ -8,6 +8,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/hooks/use-language';
+import { useTranslation } from '@/lib/i18n';
 import { Header } from '@/features/scanner/components/Header';
 import { Viewport } from '@/features/scanner/components/Viewport';
 import { CornerMarkers } from '@/features/scanner/components/CornerMarkers';
@@ -45,7 +46,8 @@ import '@/features/scanner/tokens.css';
 export function ScannerClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isLoaded: translationsReady, language } = useLanguage();
+  const { language } = useLanguage();
+  const { t } = useTranslation();
   
   // Mode from URL - redirect to mode selection if missing
   const modeParam = searchParams.get('mode');
@@ -88,7 +90,7 @@ export function ScannerClient() {
   const [studentRoster, setStudentRoster] = useState<Student[]>([]);
   const [isLoadingStudents, setIsLoadingStudents] = useState(true);
 
-  // Fetch real students from Supabase
+  // Fetch real students using Server Action
   useEffect(() => {
     async function fetchStudents() {
       if (!classContext.grade || !classContext.section) {
@@ -97,23 +99,19 @@ export function ScannerClient() {
       }
 
       try {
-        const params = new URLSearchParams({
-          grade: classContext.grade,
-          section: classContext.section,
-        });
+        // Use query function instead of API route
+        const { getStudentsForSession } = await import('@/lib/queries/attendance');
+        const { getCurrentUserSchoolId } = await import('@/lib/queries/students');
         
-        if (classContext.sessionId) {
-          params.append('session', classContext.sessionId);
-        }
+        const schoolId = await getCurrentUserSchoolId();
+        const students = await getStudentsForSession(
+          schoolId,
+          classContext.grade,
+          classContext.section,
+          classContext.sessionId || undefined
+        );
 
-        const response = await fetch(`/api/attendance/session?${params}`);
-        const data = await response.json();
-
-        if (data.success && data.students) {
-          setStudentRoster(data.students);
-        } else {
-          console.error('Failed to load students:', data.error);
-        }
+        setStudentRoster(students);
       } catch (error) {
         console.error('Error fetching students:', error);
       } finally {
@@ -172,6 +170,7 @@ export function ScannerClient() {
   // Initialize camera on mount
   useEffect(() => {
     camera.requestCamera();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Start scanning when ready
@@ -182,6 +181,7 @@ export function ScannerClient() {
     return () => {
       scanner.stopScanning();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera.isReady]);
 
   // Save session on changes
@@ -189,6 +189,7 @@ export function ScannerClient() {
     if (roster.scannedIds.size > 0) {
       saveSession(mode, Array.from(roster.scannedIds));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roster.scannedIds, mode]);
 
   // Handlers
@@ -210,41 +211,58 @@ export function ScannerClient() {
     
     try {
       if (mode === 'attendance') {
-        const classData = classContext.grade && classContext.section && classContext.subject && classContext.period
-          ? {
-              grade: classContext.grade,
-              section: classContext.section,
-              subject: decodeURIComponent(classContext.subject),
-              period: parseInt(classContext.period),
-            }
-          : undefined;
-
         // Convert scanned IDs (person_ids) to numbers
         const scannedPersonIds = Array.from(roster.scannedIds).map(id => parseInt(id, 10));
 
-        const response = await fetch('/api/attendance/session', {
+        // Use API route for attendance
+        const response = await fetch('/api/scanner/attendance', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             sessionId: classContext.sessionId,
-            scannedPersonIds,
-            classData,
+            personIds: scannedPersonIds,
+            grade: classContext.grade,
+            section: classContext.section,
+            subject: classContext.subject ? decodeURIComponent(classContext.subject) : undefined,
+            period: classContext.period ? parseInt(classContext.period) : undefined,
+            presentCount: roster.presentCount,
+            absentCount: roster.absentCount,
           }),
         });
 
-        const result = await response.json();
-
-        if (result.success) {
-          setSuccessMessage(`Attendance saved · ${roster.presentCount} present, ${roster.absentCount} absent`);
-          setShowSuccessToast(true);
-          
-          setTimeout(() => {
-            clearSession();
-            router.back();
-          }, 1500);
-        } else {
-          throw new Error(result.error || 'Failed to save attendance');
+        if (!response.ok) {
+          throw new Error('Failed to save attendance');
         }
+
+        setSuccessMessage(`Attendance saved · ${roster.presentCount} present, ${roster.absentCount} absent`);
+        setShowSuccessToast(true);
+        
+        setTimeout(() => {
+          clearSession();
+          router.back();
+        }, 1500);
+      } else if (mode === 'exit_return') {
+        const exitId = searchParams.get('exitId');
+        const qrData = Array.from(roster.scannedIds)[0];
+
+        const response = await fetch('/api/scanner/exit-return', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ qrData, exitId }),
+        });
+
+        if (!response.ok) {
+          const resData = await response.json();
+          throw new Error(resData.error || 'Failed to save return');
+        }
+
+        setSuccessMessage(locale === 'ar' ? 'تم تسجيل العودة بنجاح' : 'Return marked successfully');
+        setShowSuccessToast(true);
+        
+        setTimeout(() => {
+          clearSession();
+          router.back();
+        }, 1500);
       } else {
         // Other modes
         setSuccessMessage(`${config.titleEn} completed successfully`);
@@ -270,8 +288,8 @@ export function ScannerClient() {
 
   const torchVisible = torch.isSupported && (isLowLight || torch.isEnabled);
 
-  // Wait for translations to load
-  if (!translationsReady || isLoadingStudents) {
+  // Wait for students to load
+  if (isLoadingStudents) {
     return (
       <div
         className="relative min-h-screen flex items-center justify-center"
@@ -280,7 +298,7 @@ export function ScannerClient() {
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
           <p style={{ color: 'var(--text-secondary)' }}>
-            {isLoadingStudents ? 'Loading students...' : 'Loading...'}
+            Loading students...
           </p>
         </div>
       </div>

@@ -3,10 +3,12 @@
  * Matches the exact structure of exits-client.tsx
  */
 
-import { Skeleton } from '@/components/loading/skeletons';
+import { Skeleton, ExitRequestSkeleton } from '@/components/ui/skeleton';
+import { LoadingTimeout } from '@/components/ui/loading-timeout';
 
 export default function ExitsLoading() {
   return (
+    <LoadingTimeout>
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-purple-50/30">
       {/* Sticky Header - Matches real header */}
       <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-slate-200/60 shadow-sm animate-slideUp">
@@ -138,5 +140,6 @@ export default function ExitsLoading() {
         </div>
       </div>
     </div>
+    </LoadingTimeout>
   );
 }

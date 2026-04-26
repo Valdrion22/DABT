@@ -21,7 +21,7 @@ export function useStudentStatus(studentId: string | null) {
     queryKey: ['student-status', studentId],
     queryFn: () => fetchStudentStatus(studentId!),
     enabled: !!studentId,
-    staleTime: 10_000,
+    // Use global cache config (60 min)
   })
 
   // Sync query data into local state

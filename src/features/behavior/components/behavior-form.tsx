@@ -13,7 +13,9 @@ import {
   VIOLATION_OPTIONS,
   SEVERITY_LEVELS } from '@/lib/types/behavior';
 import { StudentHistoryPanel } from './student-history-panel';
-import { apiService } from '@/lib/services/api.service';
+import { getStudentById } from '@/lib/queries/students';
+import { getStudentBehaviorIncidents } from '@/lib/queries/behavior';
+import { useTranslation } from '@/lib/i18n';
 
 // ─── PROPS ───────────────────────────────────────────────────────────────────
 
@@ -42,6 +44,8 @@ export function BehaviorForm({
   onSubmit,
   onCancel
 }: BehaviorFormProps) {
+  const { t } = useTranslation();
+  
   // ── State ──────────────────────────────────────────────────────────────────
   
   const [formData, setFormData] = useState<BehaviorFormData>({
@@ -74,8 +78,8 @@ export function BehaviorForm({
     setIsLoadingHistory(true);
     try {
       const [student, incidents] = await Promise.all([
-        apiService.getStudentById(studentId),
-        apiService.getBehaviorIncidents(studentId),
+        getStudentById(studentId),
+        getStudentBehaviorIncidents(studentId),
       ]);
 
       const now = Date.now();
@@ -231,8 +235,8 @@ export function BehaviorForm({
             <Flag className="h-6 w-6 text-red-600" strokeWidth={2} />
           </div>
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">Record Behavior Incident</h2>
-            <p className="text-sm text-slate-500">Document student behavior for tracking and intervention</p>
+            <h2 className="text-2xl font-bold text-slate-900">{t.dashboard.recordBehaviorIncident}</h2>
+            <p className="text-sm text-slate-500">{t.dashboard.documentStudentBehavior}</p>
           </div>
         </div>
 
@@ -406,7 +410,7 @@ export function BehaviorForm({
             )}
             <div className="flex items-center gap-2 text-slate-600">
               <Clock className="h-4 w-4" />
-              <span>{new Date(context.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span>{new Date(String(context.timestamp)).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
             </div>
           </div>
         </div>

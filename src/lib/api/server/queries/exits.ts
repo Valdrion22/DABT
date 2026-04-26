@@ -247,7 +247,7 @@ export const getExitStats = cache(async () => {
     
     // Count by status
     const byStatus = (todayExits || []).reduce((acc: any, exit: any) => {
-      acc[exit.status] = (acc[exit.status] || 0) + 1;
+      acc[String(exit.status)] = (acc[String(exit.status)] || 0) + 1;
       return acc;
     }, {});
     

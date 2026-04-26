@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import { Plus, Minus, ChevronDown, ChevronUp } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 
 interface DestinationWithTime {
   id: string;
@@ -110,6 +111,7 @@ export function Step2Destination({
   onContinue,
   mode = 'single'
 }: Step2DestinationProps) {
+  const { t } = useTranslation();
   const [expandedCategories, setExpandedCategories] = useState<string[]>(['learning']);
   const [selectedForTimeAdjust, setSelectedForTimeAdjust] = useState<string | null>(null);
 
@@ -167,11 +169,11 @@ export function Step2Destination({
         >
           <span className="text-3xl">📍</span>
         </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">Where to?</h2>
+        <h2 className="text-3xl font-black text-gray-900 mb-2">{t.exits.whereTo}</h2>
         <p className="text-lg text-gray-600">
           {mode === 'single' 
-            ? 'Select destination and adjust time' 
-            : `Choose destinations • ${selectedDestinations.length} selected`
+            ? t.exits.selectDestination 
+            : `${t.exits.chooseDestinations} • ${selectedDestinations.length} ${t.exits.selected}`
           }
         </p>
       </motion.div>

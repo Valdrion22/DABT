@@ -33,10 +33,25 @@ export function useSmartStudents(
     queryFn: async () => {
       const startTime = performance.now();
       const supabase = createClient();
-      const { data: { session } } = await supabase.auth.getSession();
-      const schoolId = session?.user?.user_metadata?.school_id;
       
-      if (!schoolId) throw new Error('No school ID');
+      // Use getUser() instead of getSession() for security
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      
+      if (userError) {
+        console.error('Auth error:', userError);
+        throw new Error(`Authentication error: ${userError.message}`);
+      }
+      
+      if (!user) {
+        throw new Error('No active session. Please log in again.');
+      }
+      
+      const schoolId = user?.user_metadata?.school_id;
+      
+      if (!schoolId) {
+        console.error('User metadata:', user?.user_metadata);
+        throw new Error('School ID not found in user profile. Please contact support.');
+      }
       
       // If smart context is enabled and we have a teacher ID, get context
       let contextFilters = filters;
@@ -86,14 +101,13 @@ export function useSmartStudents(
         if (contextFilters?.search) {
           const searchLower = contextFilters.search.toLowerCase();
           filtered = filtered.filter((s: any) =>
-            s.full_name_ar?.toLowerCase().includes(searchLower) ||
+            s?.full_name_ar?.toLowerCase().includes(searchLower) ||
             s.full_name_en?.toLowerCase().includes(searchLower) ||
             s.student_id_number?.includes(searchLower)
           );
         }
         
         const endTime = performance.now();
-        console.log(`⚡ Students loaded from cache in ${(endTime - startTime).toFixed(2)}ms`);
         
         return {
           students: filtered,
@@ -126,7 +140,10 @@ export function useSmartStudents(
       
       const { data, error } = await query.order('full_name_ar');
       
-      if (error) throw error;
+      if (error) {
+        console.error('Database query error:', error);
+        throw new Error(`Database error: ${error.message}`);
+      }
       
       // Cache the results
       if (!contextFilters?.search && data) {
@@ -136,7 +153,6 @@ export function useSmartStudents(
       }
       
       const endTime = performance.now();
-      console.log(`🔄 Students loaded from database in ${(endTime - startTime).toFixed(2)}ms`);
       
       return {
         students: data || [],
@@ -147,6 +163,8 @@ export function useSmartStudents(
     },
     staleTime: CACHE_CONFIG.STALE_TIME.SEMI_STATIC,
     gcTime: 60 * 60 * 1000,
+    retry: 2, // Retry failed requests twice
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 3000), // Exponential backoff
   });
 }
 
@@ -204,7 +222,6 @@ export async function prefetchPredictedStudents(
       })
     );
     
-    console.log(`✅ Prefetched students for ${classesToPrefetch.length} classes`);
   } catch (error) {
     console.error('Failed to prefetch students:', error);
   }

@@ -12,12 +12,13 @@ import { z } from 'zod';
 // Validation schemas
 const BehaviorIncidentSchema = z.object({
   student_id: z.number().int().positive(),
+  type: z.enum(['positive', 'negative']),
   incident_type: z.string().min(1),
   severity_level: z.enum(['level_1', 'level_2', 'level_3']),
+  description: z.string().min(1),
   description_ar: z.string().optional(),
   location: z.string().optional(),
-  incident_time: z.string().datetime(),
-  timer_duration: z.number().int().positive().optional(),
+  incident_time: z.string(),
 });
 
 export async function createBehaviorIncident(incident: unknown) {
@@ -36,7 +37,7 @@ export async function createBehaviorIncident(incident: unknown) {
     // Get teacher info from users table
     const { data: teacher } = await supabase
       .from('users')
-      .select('school_id, person_id')
+      .select('school_id, person_id, id')
       .eq('id', session.user.id)
       .eq('role', 'teacher')
       .single();
@@ -59,25 +60,21 @@ export async function createBehaviorIncident(incident: unknown) {
       return { error: 'Student not found', success: false };
     }
 
-    // Create incident
+    // Create incident - use created_by (UUID) not person_id
     const { data, error } = await supabase
       .from('behavior_incidents')
       .insert({
         ...validatedIncident,
         school_id: teacher.school_id,
-        reported_by: teacher.person_id,
+        created_by: teacher.id, // UUID from users.id
         resolution_status: 'pending',
-        timer_start:
-          validatedIncident.severity_level === 'level_3'
-            ? new Date().toISOString()
-            : null,
       })
       .select()
       .single();
 
     if (error) {
       console.error('Database error:', error);
-      return { error: 'Failed to create incident', success: false };
+      return { error: `Failed to create incident: ${error.message || JSON.stringify(error)}`, success: false };
     }
 
     // Revalidate behavior pages

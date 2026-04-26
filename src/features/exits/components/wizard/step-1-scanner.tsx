@@ -110,7 +110,7 @@ export function Step1Scanner({
 
   const getInitials = (nameAr: string | null) => {
     if (!nameAr) return '؟';
-    const parts = nameAr.split(' ');
+    const parts = String(nameAr).split(' ');
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}`;
     }
@@ -137,7 +137,7 @@ export function Step1Scanner({
           <QrCode className="w-7 h-7 text-white" />
         </motion.div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-2xl font-black text-gray-900">Scan Students</h2>
+          <h2 className="text-2xl font-black text-gray-900">{t.wizard.scanStudents}</h2>
           <p className="text-sm text-gray-500">
             {mode === 'single'
               ? 'Point camera at QR code'
@@ -190,7 +190,7 @@ export function Step1Scanner({
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="text-center">
                 <div className="w-14 h-14 border-4 border-purple-400 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                <p className="text-white/80 font-semibold text-sm">Initializing camera...</p>
+                <p className="text-white/80 font-semibold text-sm">{t.wizard.initializingCamera}</p>
               </div>
             </div>
           )}
@@ -201,7 +201,7 @@ export function Step1Scanner({
                 <div className="w-16 h-16 rounded-2xl bg-red-500/20 flex items-center justify-center mx-auto mb-4">
                   <QrCode className="w-8 h-8 text-red-400" />
                 </div>
-                <p className="text-white font-bold text-lg mb-1">Camera Unavailable</p>
+                <p className="text-white font-bold text-lg mb-1">{t.wizard.cameraUnavailable}</p>
                 <p className="text-sm text-white/60 mb-4">{error}</p>
                 <button
                   onClick={onSwitchToList}
@@ -228,7 +228,7 @@ export function Step1Scanner({
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-gray-900 text-sm truncate" dir="rtl">
-                  {lastScanned.full_name_ar || lastScanned.full_name_en}
+                  {lastScanned?.full_name_ar || lastScanned.full_name_en}
                 </p>
                 <p className="text-xs text-gray-500">
                   Grade {lastScanned.grade}{lastScanned.section ? `-${lastScanned.section}` : ''}
@@ -262,7 +262,7 @@ export function Step1Scanner({
             <div className="p-4 space-y-2 max-h-[240px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
               <AnimatePresence mode="popLayout">
                 {scannedStudents.map((student, index) => {
-                  const initials = getInitials(student.full_name_ar);
+                  const initials = getInitials(student?.full_name_ar);
                   const gradeSection = `Grade ${student.grade}${student.section ? `-${student.section}` : ''}`;
 
                   return (
@@ -280,7 +280,7 @@ export function Step1Scanner({
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-900 text-sm truncate" dir="rtl">
-                          {student.full_name_ar || student.full_name_en}
+                          {student?.full_name_ar || student.full_name_en}
                         </p>
                         <p className="text-xs text-gray-500">{gradeSection}</p>
                       </div>

@@ -26,7 +26,7 @@ export async function getHistoryEventsClient(filters: HistoryFilters): Promise<H
     // Convert timestamp strings back to Date objects
     return result.data.map((event: any) => ({
       ...event,
-      timestamp: new Date(event.timestamp)
+      timestamp: new Date(String(event.timestamp))
     }));
   } catch (error) {
     console.error('Error fetching history events:', error);

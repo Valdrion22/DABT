@@ -4,10 +4,12 @@
  * Premium loading with smooth staggered animations
  */
 
-import { DashboardHeroSkeleton, StatCardsSkeleton, ChartSkeleton, LeaderboardSkeleton } from '@/components/loading/skeletons';
+import { DashboardHeroSkeleton, StatCardsSkeleton, ChartSkeleton, LeaderboardSkeleton } from '@/components/ui/skeleton';
+import { LoadingTimeout } from '@/components/ui/loading-timeout';
 
 export default function PrincipalDashboardLoading() {
   return (
+    <LoadingTimeout>
     <div className="min-h-screen bg-slate-50 p-6">
       <DashboardHeroSkeleton />
       
@@ -24,6 +26,7 @@ export default function PrincipalDashboardLoading() {
         </div>
       </div>
     </div>
+    </LoadingTimeout>
   );
 }
 

@@ -9,10 +9,44 @@ import { enrichClass, calculateStats } from '../core/calculator';
 import {
   fetchClassSessions,
   fetchAttendanceSnapshots,
+  fetchStudentCounts,
 } from '../data/repository';
 import { createAttendanceKey } from '../utils/keys';
 import { scheduleCache, attendanceCache } from '../data/cache';
 import { perfMonitor } from '../monitoring/performance';
+import { createServiceClient } from '@/lib/supabase/service';
+
+// Cache school_id lookups in memory
+const schoolIdCache = new Map<string, string>();
+
+/**
+ * Get teacher's school_id (cached)
+ * This enables better database index usage
+ */
+async function getTeacherSchoolId(teacherId: string): Promise<string | undefined> {
+  // Check memory cache first
+  if (schoolIdCache.has(teacherId)) {
+    return schoolIdCache.get(teacherId);
+  }
+  
+  try {
+    const supabase = createServiceClient();
+    const { data } = await supabase
+      .from('users')
+      .select('school_id')
+      .eq('id', teacherId)
+      .single<{ school_id: string }>();
+    
+    if (data?.school_id) {
+      schoolIdCache.set(teacherId, data.school_id);
+      return data.school_id;
+    }
+  } catch (error) {
+    console.error('Error fetching school_id:', error);
+  }
+  
+  return undefined;
+}
 
 /**
  * Get teacher's daily schedule with real-time status
@@ -23,37 +57,55 @@ export async function getDailySchedule(
   teacherId: string,
   date: Date = new Date()
 ): Promise<DailySchedule> {
+  // Normalize date BEFORE tracking to avoid corruption
+  const normalizedDate = new Date(date);
+  normalizedDate.setHours(0, 0, 0, 0);
+  const dateStr = normalizedDate.toISOString().split('T')[0];
+  
+  console.log('📅 getDailySchedule called:', { teacherId, dateStr });
+  
   return perfMonitor.track('getDailySchedule', async () => {
     const startTime = performance.now();
+    const dayOfWeek = normalizedDate.getDay() as any;
     
-    // Normalize date to avoid cache misses from time differences
-    const normalizedDate = new Date(date);
-    normalizedDate.setHours(0, 0, 0, 0);
-    const cacheKey = `schedule:${teacherId}:${normalizedDate.getTime()}`;
+    console.log('📆 Day of week:', dayOfWeek, '(0=Sunday, 1=Monday, etc.)');
+    
+    // OPTIMIZED: Use day of week in cache key for better hit rate
+    const cacheKey = `schedule:${teacherId}:${dayOfWeek}:${dateStr}`;
     
     // Check cache
     const cacheCheckTime = performance.now();
     const cached = scheduleCache.get(cacheKey);
     if (cached) {
       const cacheHitTime = performance.now() - startTime;
-      if (cacheHitTime > 5) {
-        console.log(`[PERF] Cache hit took ${cacheHitTime.toFixed(2)}ms`);
-      }
+      console.log('✅ Cache hit for schedule:', cacheKey);
       return enrichScheduleWithRealtime(cached as DailySchedule, normalizedDate);
     }
     
+    console.log('❌ Cache miss for schedule:', cacheKey);
+    
     const cacheMissTime = performance.now() - cacheCheckTime;
-    console.log(`[PERF] Cache miss, fetching data (cache check: ${cacheMissTime.toFixed(2)}ms)`);
+    
+    // Get school_id from teacher context (if available)
+    // This enables better index usage in queries
+    const schoolId = await getTeacherSchoolId(teacherId);
+    console.log('🏫 Teacher school_id:', schoolId);
     
     // Fetch data in parallel
-    const dayOfWeek = normalizedDate.getDay() as any;
     const fetchStart = performance.now();
-    const [sessions, attendanceMap] = await Promise.all([
-      fetchClassSessions(teacherId, dayOfWeek),
-      fetchAttendanceSnapshots(teacherId, normalizedDate),
+    const [sessions, attendanceMap, studentCountMap] = await Promise.all([
+      fetchClassSessions(teacherId, dayOfWeek, schoolId),
+      fetchAttendanceSnapshots(teacherId, normalizedDate, schoolId),
+      schoolId ? fetchStudentCounts(schoolId) : Promise.resolve(new Map<string, number>()),
     ]);
     const fetchTime = performance.now() - fetchStart;
-    console.log(`[PERF] Parallel fetch took ${fetchTime.toFixed(2)}ms (sessions: ${sessions.length}, attendance: ${attendanceMap.size})`);
+    
+    console.log('📊 Fetched data:', {
+      sessionsCount: sessions.length,
+      attendanceCount: attendanceMap.size,
+      studentCountsCount: studentCountMap.size,
+      fetchTimeMs: fetchTime.toFixed(2)
+    });
   
   // Build schedule classes
   const buildStart = performance.now();
@@ -74,15 +126,25 @@ export async function getDailySchedule(
     
     const attendance = attendanceMap.get(attendanceKey) || null;
     
+    // Get student count for this class
+    const classKey = `${session.grade}-${session.section}`;
+    const studentCount = studentCountMap.get(classKey) || 0;
+    
+    // If attendance is taken, use attendance total; otherwise use class enrollment
+    const totalStudents = attendance?.total || studentCount;
+    
     classes[i] = enrichClass({
       session,
       status: 'upcoming',
-      attendance,
+      attendance: attendance ? {
+        ...attendance,
+        total: totalStudents, // Ensure total includes class size
+      } : null,
       progress: 0,
+      totalStudents, // Add total students to the class object
     }, currentMinutes, isToday);
   }
   const buildTime = performance.now() - buildStart;
-  console.log(`[PERF] Build schedule took ${buildTime.toFixed(2)}ms`);
   
   // Sessions are already sorted by period_id from query
   
@@ -97,10 +159,22 @@ export async function getDailySchedule(
     scheduleCache.set(cacheKey, schedule);
     
     const totalTime = performance.now() - startTime;
-    console.log(`[PERF] Total getDailySchedule: ${totalTime.toFixed(2)}ms`);
+    
+    console.log('📊 Schedule built:', {
+      classesCount: classes.length,
+      stats: schedule.stats,
+      totalTimeMs: totalTime.toFixed(2)
+    });
+    
+    if (classes.length === 0) {
+      console.warn('⚠️ No classes found! Check:');
+      console.warn('   1. Does teacher have class_sessions for day', dayOfWeek, '?');
+      console.warn('   2. Is teacher_id correct?', teacherId);
+      console.warn('   3. Are class_sessions.is_active = true?');
+    }
     
     return schedule;
-  }, { teacherId, date: date.toISOString() });
+  }, { teacherId, date: dateStr });
 }
 
 /**
@@ -133,7 +207,8 @@ export function invalidateScheduleCache(teacherId: string, date?: Date): void {
   if (date) {
     const normalizedDate = new Date(date);
     normalizedDate.setHours(0, 0, 0, 0);
-    const cacheKey = `schedule:${teacherId}:${normalizedDate.getTime()}`;
+    const dayOfWeek = normalizedDate.getDay() as any;
+    const cacheKey = `schedule:${teacherId}:${dayOfWeek}:${normalizedDate.toISOString().split('T')[0]}`;
     scheduleCache.invalidate(cacheKey);
   } else {
     // Invalidate all for this teacher (brute force)

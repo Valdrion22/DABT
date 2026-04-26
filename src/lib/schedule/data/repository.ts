@@ -13,16 +13,20 @@ import type { ClassSession, AttendanceSnapshot, DayOfWeek } from '../core/types'
 /**
  * Fetch class sessions for a teacher on a specific day
  * Uses service client to bypass RLS for joins
- * OPTIMIZED: Reduced select fields, added order by for index usage
+ * OPTIMIZED: Added school_id filter, reduced select fields, optimized order
  */
 export async function fetchClassSessions(
   teacherId: string,
-  dayOfWeek: DayOfWeek
+  dayOfWeek: DayOfWeek,
+  schoolId?: string
 ): Promise<ClassSession[]> {
   const startTime = performance.now();
   const serviceClient = createServiceClient();
   
-  const { data, error } = await serviceClient
+  console.log('📚 Fetching class sessions:', { teacherId, dayOfWeek, schoolId });
+  
+  // Build query with school_id if provided (critical for index usage)
+  let query = serviceClient
     .from('class_sessions')
     .select(`
       id,
@@ -31,10 +35,7 @@ export async function fetchClassSessions(
       section,
       room,
       period_id,
-      day_of_week,
-      teacher_id,
       schedule_templates!inner (
-        id,
         period_number,
         period_name,
         start_time,
@@ -46,23 +47,34 @@ export async function fetchClassSessions(
     .eq('day_of_week', dayOfWeek)
     .eq('is_active', true)
     .order('period_id', { ascending: true });
+  
+  // Add school_id filter if provided (enables better index usage)
+  if (schoolId) {
+    query = query.eq('school_id', schoolId);
+  }
+  
+  const { data, error } = await query;
 
   const queryTime = performance.now() - startTime;
-  console.log(`[PERF] fetchClassSessions query: ${queryTime.toFixed(2)}ms (rows: ${data?.length || 0})`);
 
   if (error) {
     console.error('❌ Error fetching class sessions:', error);
     return [];
   }
 
-  if (!data || data.length === 0) return [];
+  console.log(`✅ Found ${data?.length || 0} class sessions in ${queryTime.toFixed(2)}ms`);
+
+  if (!data || data.length === 0) {
+    console.warn('⚠️ No class sessions found for teacher:', teacherId, 'on day:', dayOfWeek);
+    return [];
+  }
 
   // Transform to domain model (no filter needed with !inner)
   const transformStart = performance.now();
   const result = data.map((row: any) => ({
     id: row.id,
     period: {
-      id: row.schedule_templates.id,
+      id: row.period_id,
       number: row.schedule_templates.period_number,
       name: row.schedule_templates.period_name,
       time: {
@@ -75,63 +87,122 @@ export async function fetchClassSessions(
     grade: row.grade,
     section: row.section,
     room: row.room,
-    teacherId: row.teacher_id,
-    dayOfWeek: row.day_of_week,
+    teacherId: teacherId,
+    dayOfWeek: dayOfWeek,
     isActive: true,
   }));
   const transformTime = performance.now() - transformStart;
-  console.log(`[PERF] fetchClassSessions transform: ${transformTime.toFixed(2)}ms`);
   
   return result;
 }
 
 /**
+ * Fetch student counts per class (grade-section)
+ * Returns map of grade-section to student count
+ * OPTIMIZED: Use count aggregation instead of fetching all rows
+ */
+export async function fetchStudentCounts(
+  schoolId: string
+): Promise<Map<string, number>> {
+  const supabase = createServiceClient() as any;
+  
+  // Use RPC or aggregation if available, otherwise fall back to client-side count
+  // For now, fetch minimal data (just grade/section, no other fields)
+  const { data, error } = await supabase
+    .from('students')
+    .select('grade, section', { count: 'exact', head: false })
+    .eq('school_id', schoolId)
+    .eq('is_active', true)
+    .eq('is_deleted', false);
+  
+  if (error) {
+    console.error('❌ Error fetching student counts:', error);
+    return new Map();
+  }
+  
+  if (!data || data.length === 0) return new Map();
+  
+  // Count students per grade-section (client-side aggregation)
+  const countMap = new Map<string, number>();
+  for (const student of data as any[]) {
+    const key = `${student.grade}-${student.section}`;
+    countMap.set(key, (countMap.get(key) || 0) + 1);
+  }
+  
+  return countMap;
+}
+
+/**
  * Fetch attendance snapshots for a specific date
  * Returns map of session key to attendance data
- * OPTIMIZED: Select only needed fields, use composite index, use service client
+ * OPTIMIZED: Added school_id and mode filters for better index usage
  */
 export async function fetchAttendanceSnapshots(
   teacherId: string,
-  date: Date
+  date: Date,
+  schoolId?: string
 ): Promise<Map<string, AttendanceSnapshot>> {
   const startTime = performance.now();
   const supabase = createServiceClient();
   const dateStr = date.toISOString().split('T')[0];
   
-  const { data, error } = await supabase
+  console.log('📊 Fetching attendance snapshots:', { teacherId, dateStr, schoolId });
+  
+  // Build query with school_id if provided
+  let query = supabase
     .from('scan_sessions')
-    .select('id,grade,section,subject,period_number,present_count,absent_count,late_count,total_students,created_at')
-    .eq('teacher_id', teacherId)
+    .select('id,grade,section,subject,period_number,unique_students,present_count,absent_count,late_count,total_students,created_at')
     .eq('session_date', dateStr)
-    .in('status', ['active', 'completed']);
+    .eq('mode', 'attendance')
+    .eq('status', 'completed');
+  
+  // Add filters
+  if (schoolId) {
+    query = query.eq('school_id', schoolId);
+  }
+  if (teacherId) {
+    query = query.eq('teacher_id', teacherId);
+  }
+  
+  const { data, error } = await query;
 
   const queryTime = performance.now() - startTime;
-  console.log(`[PERF] fetchAttendanceSnapshots query: ${queryTime.toFixed(2)}ms (rows: ${data?.length || 0})`);
 
   if (error) {
     console.error('❌ Error fetching attendance:', error);
     return new Map();
   }
 
-  if (!data || data.length === 0) return new Map();
+  console.log(`✅ Found ${data?.length || 0} attendance sessions in ${queryTime.toFixed(2)}ms`);
+
+  if (!data || data.length === 0) {
+    console.log('⚠️ No attendance data found for date:', dateStr);
+    return new Map();
+  }
 
   // Build map with composite key: grade-section-subject-period
-  const mapStart = performance.now();
   const map = new Map<string, AttendanceSnapshot>();
   
   for (const row of data as any[]) {
     const key = `${row.grade}-${row.section}-${row.subject}-${row.period_number}`;
+    const present = row.present_count || row.unique_students || 0;
+    const absent = row.absent_count || 0;
+    const late = row.late_count || 0;
+    const total = row.total_students || (present + absent + late);
+    
+    console.log(`  Attendance for ${key}:`, { present, absent, late, total });
+    
     map.set(key, {
       sessionId: row.id,
-      present: row.present_count || 0,
-      absent: row.absent_count || 0,
-      late: row.late_count || 0,
-      total: row.total_students || 0,
-      takenAt: new Date(row.created_at),
+      present,
+      absent,
+      late,
+      total,
+      takenAt: new Date(String(row.created_at)),
     });
   }
-  const mapTime = performance.now() - mapStart;
-  console.log(`[PERF] fetchAttendanceSnapshots map build: ${mapTime.toFixed(2)}ms`);
+  
+  console.log(`✅ Built attendance map with ${map.size} entries`);
   
   return map;
 }

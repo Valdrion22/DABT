@@ -10,7 +10,9 @@ import {
   FileText,
   Search,
   Flag,
-  Calendar 
+  Calendar,
+  Clock,
+  BookOpen,
 } from 'lucide-react';
 import type { NavigationConfig } from './navigation.config';
 
@@ -157,7 +159,7 @@ export const principalNavigation: NavigationConfig = {
   ]
 };
 
-// Student Affairs Navigation (Behavior Specialist)
+// Student Affairs Navigation (QR Printing Specialist)
 export const studentAffairsNavigation: NavigationConfig = {
   sections: [
     {
@@ -166,39 +168,15 @@ export const studentAffairsNavigation: NavigationConfig = {
       items: [
         {
           icon: LayoutDashboard,
-          label: 'Dashboard',
-          href: '/dashboard',
-          ariaLabel: 'Navigate to Dashboard'
-        },
-        {
-          icon: Flag,
-          label: 'Behavior Management',
-          href: '/dashboard/behavior',
-          ariaLabel: 'Manage behavior incidents'
+          label: 'QR Printing',
+          href: '/dashboard/student-affairs',
+          ariaLabel: 'Navigate to QR Printing Dashboard'
         },
         {
           icon: Users,
           label: 'Students',
           href: '/dashboard/find-student',
           ariaLabel: 'Search students'
-        },
-      ]
-    },
-    {
-      id: 'context',
-      title: 'Context (View Only)',
-      items: [
-        {
-          icon: Calendar,
-          label: 'Attendance',
-          href: '/dashboard/principal/attendance',
-          ariaLabel: 'View attendance (read-only)'
-        },
-        {
-          icon: LogOut,
-          label: 'Exits',
-          href: '/dashboard/exits',
-          ariaLabel: 'View exits (read-only)'
         },
       ]
     },
@@ -223,48 +201,48 @@ export const studentAffairsNavigation: NavigationConfig = {
   ]
 };
 
-// Absence Officer Navigation (Attendance Specialist)
-export const absenceOfficerNavigation: NavigationConfig = {
+// Attendance Officer Navigation (Attendance Monitoring Specialist)
+export const attendanceOfficerNavigation: NavigationConfig = {
   sections: [
     {
-      id: 'main-menu',
-      title: 'Main Menu',
+      id: 'absences',
+      title: 'Absence Management',
       items: [
         {
           icon: LayoutDashboard,
-          label: 'Dashboard',
-          href: '/dashboard',
-          ariaLabel: 'Navigate to Dashboard'
+          label: 'Overview',
+          href: '/dashboard/absences',
+          ariaLabel: 'Navigate to Absences Overview'
         },
         {
           icon: Calendar,
-          label: 'Attendance Management',
-          href: '/dashboard/principal/attendance',
-          ariaLabel: 'Manage attendance records'
+          label: 'Daily Absences',
+          href: '/dashboard/absences/daily',
+          ariaLabel: 'Manage daily absences'
         },
         {
-          icon: Users,
-          label: 'Students',
-          href: '/dashboard/find-student',
+          icon: Clock,
+          label: 'First Period & Late',
+          href: '/dashboard/absences/first-period',
+          ariaLabel: 'First period and late management'
+        },
+        {
+          icon: Search,
+          label: 'Student Search',
+          href: '/dashboard/absences/students',
           ariaLabel: 'Search students'
         },
-      ]
-    },
-    {
-      id: 'context',
-      title: 'Context (View Only)',
-      items: [
         {
-          icon: Flag,
-          label: 'Behavior',
-          href: '/dashboard/principal/behavior',
-          ariaLabel: 'View behavior (read-only)'
+          icon: BookOpen,
+          label: 'Classes',
+          href: '/dashboard/absences/classes',
+          ariaLabel: 'View by class'
         },
         {
-          icon: LogOut,
-          label: 'Exits',
-          href: '/dashboard/exits',
-          ariaLabel: 'View exits (read-only)'
+          icon: FileText,
+          label: 'Audit Log',
+          href: '/dashboard/absences/audit',
+          ariaLabel: 'View audit log'
         },
       ]
     },
@@ -274,9 +252,9 @@ export const absenceOfficerNavigation: NavigationConfig = {
       items: [
         {
           icon: Settings,
-          label: 'Settings',
-          href: '/settings',
-          ariaLabel: 'Navigate to Settings'
+          label: 'Policy',
+          href: '/dashboard/absences/policy',
+          ariaLabel: 'View absence policy'
         },
         {
           icon: HelpCircle,
@@ -289,9 +267,12 @@ export const absenceOfficerNavigation: NavigationConfig = {
   ]
 };
 
+
+
+
 /**
  * Get navigation configuration based on user role
- * @param role - User role (teacher, principal, vice_principal, student_affairs, absence_officer, yard_supervisor)
+ * @param role - User role (teacher, principal, vice_principal, student_affairs, attendance_officer, yard_supervisor)
  * @returns Navigation configuration for the role
  */
 export function getNavigationByRole(role: string): NavigationConfig {
@@ -301,8 +282,8 @@ export function getNavigationByRole(role: string): NavigationConfig {
       return principalNavigation;
     case 'student_affairs':
       return studentAffairsNavigation;
-    case 'absence_officer':
-      return absenceOfficerNavigation;
+    case 'attendance_officer':
+      return attendanceOfficerNavigation;
     case 'yard_supervisor':
     case 'teacher':
     default:

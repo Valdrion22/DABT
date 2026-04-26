@@ -414,7 +414,7 @@ export function clearNavigationCache(): void {
  * @example
  * if (isNavigationItem(unknownValue)) {
  *   // TypeScript now knows unknownValue is NavigationItem
- *   console.log(unknownValue.label);
+ *   
  * }
  */
 export function isNavigationItem(value: unknown): value is NavigationItem {
@@ -488,7 +488,7 @@ export function getAllNavigationItems(): readonly NavigationItem[] {
  * @example
  * const dashboardItem = findNavigationItem('/dashboard');
  * if (dashboardItem) {
- *   console.log(`Found: ${dashboardItem.label}`);
+ *   
  * }
  */
 export function findNavigationItem(href: string): NavigationItem | undefined {
@@ -512,7 +512,7 @@ export function findNavigationItem(href: string): NavigationItem | undefined {
  * @example
  * const section = findNavigationSection('/dashboard');
  * if (section) {
- *   console.log(`Found in section: ${section.title}`);
+ *   
  * }
  */
 export function findNavigationSection(href: string): NavigationSection | undefined {
@@ -554,8 +554,8 @@ export function isValidNavigationRoute(href: string): boolean {
  * @returns Object containing navigation statistics
  * @example
  * const stats = getNavigationStats();
- * console.log(`Total items: ${stats.totalItems}`);
- * console.log(`Sections: ${stats.sectionCount}`);
+ * 
+ * 
  */
 export function getNavigationStats() {
   const allItems = getAllNavigationItems();
@@ -600,33 +600,26 @@ export function debugNavigationConfig(): void {
   const stats = getNavigationStats();
   
   console.group('[Navigation Config] Structure');
-  console.log(`Total sections: ${stats.sectionCount}`);
-  console.log(`Total items: ${stats.totalItems}`);
-  console.log(`Unique hrefs: ${stats.uniqueHrefs}`);
   
   if (stats.hasDuplicateHrefs) {
     console.warn('⚠️  Duplicate hrefs detected!');
   }
   
   // Show cache status
-  console.log(`Cache status: ${cachedNavigationItems ? 'Initialized' : 'Not initialized'}`);
   
   // Show validation status (lenient for Next.js serialization)
   try {
     validateNavigationConfig(navigationConfig);
-    console.log('✅ Validation: Passed');
   } catch (error) {
     console.error('❌ Validation: Failed', error);
   }
   
-  console.log('');
   
   navigationConfig.sections.forEach(section => {
     console.group(`📁 ${section.title} (${section.id}) - ${section.items.length} items`);
     section.items.forEach(item => {
       const ariaInfo = item.ariaLabel ? ` [aria: "${item.ariaLabel}"]` : '';
       const iconInfo = typeof item.icon === 'function' ? '✓' : '✗';
-      console.log(`  📄 ${item.label} → ${item.href} [icon: ${iconInfo}]${ariaInfo}`);
     });
     console.groupEnd();
   });

@@ -38,7 +38,7 @@ export async function getTeacherScheduleForDay(
   const dayOfWeek = date.getDay();
   
   // DEBUG: Log the date and day of week
-  console.log('🔍 getTeacherScheduleForDay:', {
+  console.log('Schedule query:', {
     teacherId,
     date: date.toISOString(),
     dayOfWeek,
@@ -56,7 +56,7 @@ export async function getTeacherScheduleForDay(
     .select('id, teacher_id, day_of_week')
     .limit(5);
   
-  console.log('🔍 Sample class_sessions in DB:', {
+  console.log('All sessions check:', {
     count: allSessions?.length || 0,
     sample: allSessions,
     error: allError?.message
@@ -68,11 +68,11 @@ export async function getTeacherScheduleForDay(
     .select('id, day_of_week, subject')
     .eq('teacher_id', teacherId);
   
-  console.log('🔍 All classes for this teacher:', {
+  console.log('Teacher sessions check:', {
     teacherId,
     count: teacherSessions?.length || 0,
     byDay: teacherSessions?.reduce((acc: any, s: any) => {
-      acc[s.day_of_week] = (acc[s.day_of_week] || 0) + 1;
+      acc[String(s.day_of_week)] = (acc[String(s.day_of_week)] || 0) + 1;
       return acc;
     }, {}),
     error: teacherError?.message
@@ -105,7 +105,7 @@ export async function getTeacherScheduleForDay(
     .eq('day_of_week', dayOfWeek)
     .eq('is_active', true);
 
-  console.log('📊 Query result:', {
+  console.log('Class sessions result:', {
     error: sessionsError?.message,
     count: classSessions?.length || 0,
     firstSession: classSessions?.[0],

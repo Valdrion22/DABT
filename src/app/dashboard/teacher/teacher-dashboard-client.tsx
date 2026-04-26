@@ -13,6 +13,7 @@
 import { useRouter } from 'next/navigation';
 import { useRealtimeStats } from '@/hooks/use-realtime-stats';
 import { UnifiedDashboardShell } from '@/components/layout/unified-dashboard-shell';
+import { useTranslation } from '@/lib/i18n';
 import {
   QrCode,
   LogOut,
@@ -41,6 +42,7 @@ export function TeacherDashboardClient({
   userName,
 }: TeacherDashboardClientProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   
   // Use real-time hook for live stats updates
   const stats = useRealtimeStats(initialStats);
@@ -126,21 +128,21 @@ export function TeacherDashboardClient({
           color: '#10B981',
         },
         {
-          label: 'Students Marked',
+          label: t.teacher.studentsMarked,
           labelAr: 'الطلاب المسجلون',
           value: `${stats.studentsMarked || 0}/${stats.totalStudents || 0}`,
           icon: Users,
           color: '#3B82F6',
         },
         {
-          label: 'Classes Today',
+          label: t.stats.classesToday,
           labelAr: 'الحصص اليوم',
           value: stats.classesToday || 0,
           icon: Calendar,
           color: '#22C55E',
         },
         {
-          label: 'Needs Attention',
+          label: t.stats.needsAttention,
           labelAr: 'يحتاج انتباه',
           value: stats.needsAttention || 0,
           icon: AlertTriangle,
@@ -181,7 +183,7 @@ export function TeacherDashboardClient({
               bgColor: '#F3E8FF',
             },
             {
-              label: 'Students Marked',
+              label: t.teacher.studentsMarked,
               labelAr: 'الطلاب المسجلون',
               value: stats.studentsMarked || 0,
               subValue: `/ ${stats.totalStudents || 0}`,
@@ -191,7 +193,7 @@ export function TeacherDashboardClient({
               bgColor: '#DBEAFE',
             },
             {
-              label: 'Classes Today',
+              label: t.stats.classesToday,
               labelAr: 'الحصص اليوم',
               value: stats.classesToday || 0,
               trend: `${stats.classesCompleted || 0} completed`,
@@ -200,10 +202,10 @@ export function TeacherDashboardClient({
               bgColor: '#DCFCE7',
             },
             {
-              label: 'Needs Attention',
+              label: t.stats.needsAttention,
               labelAr: 'يحتاج انتباه',
               value: stats.needsAttention || 0,
-              trend: (stats.needsAttention || 0) > 0 ? 'Immediate review required' : 'All students marked',
+              trend: (stats.needsAttention || 0) > 0 ? t.teacher.immediateReviewRequired : t.teacher.allStudentsMarked,
               icon: AlertTriangle,
               color: '#F59E0B',
               bgColor: '#FEF3C7',
@@ -252,12 +254,12 @@ export function TeacherDashboardClient({
 
       {/* Recent Activity */}
       <section className="bg-white rounded-[22px] shadow-sm p-6">
-        <h2 className="text-lg font-bold mb-4 text-slate-700">Recent Activity</h2>
+        <h2 className="text-lg font-bold mb-4 text-slate-700">{t.stats.recentActivity}</h2>
         <div className="space-y-3">
           {initialActivity.length === 0 ? (
             <div className="text-center py-8 text-slate-400">
               <CheckCircle2 className="w-12 h-12 mx-auto mb-2 text-slate-300" />
-              <p>No recent activity</p>
+              <p>{t.stats.noRecentActivity}</p>
             </div>
           ) : (
             initialActivity.slice(0, 5).map((activity: any, index: number) => (
@@ -272,7 +274,7 @@ export function TeacherDashboardClient({
                      'Exit request'}
                   </p>
                   <p className="text-xs text-gray-500">
-                    {activity.student || 'Student'} - {new Date(activity.timestamp).toLocaleTimeString()}
+                    {activity.student || 'Student'} - {new Date(String(activity.timestamp)).toLocaleTimeString()}
                   </p>
                 </div>
               </div>
@@ -287,14 +289,13 @@ export function TeacherDashboardClient({
     <UnifiedDashboardShell
       greeting={`${greeting.en}, ${userName}!`}
       greetingAr={`${greeting.ar}، ${userName}!`}
-      subtitle={stats ? `You have ${stats.classesToday || 0} classes today and ${stats.studentsMarked || 0} students marked.` : 'Loading...'}
+      subtitle={stats ? t.teacher.youHaveClassesToday.replace('{classes}', String(stats.classesToday || 0)).replace('{students}', String(stats.studentsMarked || 0)) : t.common.loading}
       subtitleAr={stats ? `لديك ${stats.classesToday || 0} حصص اليوم و ${stats.studentsMarked || 0} طالب مسجل.` : 'جاري التحميل...'}
       heroMetrics={heroMetrics}
       quickActions={quickActions}
       onRefresh={async () => {
         window.location.reload();
       }}
-      onNotifications={() => router.push('/notifications')}
       onSettings={() => router.push('/dashboard/settings')}
     >
       {mainContent}

@@ -14,14 +14,14 @@ interface ToggleProps {
 function Toggle({ label, checked, onChange }: ToggleProps) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
-      <div className="text-sm font-medium text-zinc-900 dark:text-zinc-50">
+      <div className="text-sm font-medium text-gray-900">
         {label}
       </div>
       <button
         onClick={() => onChange(!checked)}
         className={`
           relative w-12 h-7 rounded-full transition-colors duration-200 flex-shrink-0
-          ${checked ? "bg-purple-600" : "bg-zinc-300 dark:bg-zinc-700"}
+          ${checked ? "bg-blue-600" : "bg-gray-300"}
         `}
       >
         <motion.div
@@ -62,7 +62,7 @@ export function AppPreferencesSection() {
       <div className="space-y-8">
         {/* Language */}
         <div>
-          <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-3">
+          <label className="block text-sm font-medium text-gray-700 mb-3">
             لغة الواجهة
           </label>
           <select
@@ -70,7 +70,7 @@ export function AppPreferencesSection() {
             onChange={(e) =>
               setPreferences({ ...preferences, language: e.target.value })
             }
-            className="w-full md:w-96 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+            className="w-full md:w-96 px-4 py-3 rounded-xl border border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
           >
             <option value="ar">العربية</option>
             <option value="en">English</option>
@@ -79,7 +79,7 @@ export function AppPreferencesSection() {
 
         {/* Theme */}
         <div>
-          <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-3">
+          <label className="block text-sm font-medium text-gray-700 mb-3">
             المظهر
           </label>
           <select
@@ -87,7 +87,7 @@ export function AppPreferencesSection() {
             onChange={(e) =>
               setPreferences({ ...preferences, theme: e.target.value })
             }
-            className="w-full md:w-96 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+            className="w-full md:w-96 px-4 py-3 rounded-xl border border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
           >
             <option value="system">تلقائي (حسب النظام)</option>
             <option value="light">فاتح</option>
@@ -97,7 +97,7 @@ export function AppPreferencesSection() {
 
         {/* Default exit duration */}
         <div>
-          <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-3">
+          <label className="block text-sm font-medium text-gray-700 mb-3">
             مدة الخروج الافتراضية
           </label>
           <select
@@ -108,7 +108,7 @@ export function AppPreferencesSection() {
                 defaultExitDuration: parseInt(e.target.value),
               })
             }
-            className="w-full md:w-96 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+            className="w-full md:w-96 px-4 py-3 rounded-xl border border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
           >
             <option value="5">5 دقائق</option>
             <option value="10">10 دقائق</option>
@@ -120,7 +120,7 @@ export function AppPreferencesSection() {
 
         {/* Session auto-end */}
         <div>
-          <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-3">
+          <label className="block text-sm font-medium text-gray-700 mb-3">
             إنهاء الجلسة تلقائياً
           </label>
           <select
@@ -131,7 +131,7 @@ export function AppPreferencesSection() {
                 sessionAutoEnd: parseInt(e.target.value),
               })
             }
-            className="w-full md:w-96 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+            className="w-full md:w-96 px-4 py-3 rounded-xl border border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
           >
             <option value="0">معطل</option>
             <option value="45">بعد 45 دقيقة</option>
@@ -141,8 +141,8 @@ export function AppPreferencesSection() {
         </div>
 
         {/* Toggles */}
-        <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800">
-          <h3 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-4">
+        <div className="pt-4 border-t border-gray-200">
+          <h3 className="text-sm font-medium text-gray-700 mb-4">
             خيارات إضافية
           </h3>
           <div className="space-y-1">
@@ -171,21 +171,22 @@ export function AppPreferencesSection() {
         </div>
 
         {/* Save button */}
-        <div className="flex justify-end pt-4 border-t border-zinc-200 dark:border-zinc-800">
+        <div className="flex justify-end pt-4 border-t border-gray-200">
           <motion.button
             onClick={handleSave}
             disabled={isSaving}
-            className="px-6 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 text-white font-medium rounded-xl transition-colors flex items-center gap-2"
+            className="px-8 py-4 bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 disabled:from-blue-300 disabled:via-blue-400 disabled:to-blue-500 text-white font-semibold rounded-2xl transition-all flex items-center gap-2 shadow-lg shadow-blue-500/30"
             whileTap={{ scale: 0.98 }}
+            whileHover={{ scale: 1.02 }}
           >
             {isSaving ? (
               <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 جاري الحفظ...
               </>
             ) : (
               <>
-                <Check className="w-4 h-4" />
+                <Check className="w-5 h-5" />
                 حفظ التفضيلات
               </>
             )}

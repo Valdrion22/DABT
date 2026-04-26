@@ -43,7 +43,7 @@ function getUserInitials(name: string): string {
   }
 
   // Split by whitespace and filter empty strings
-  const words = trimmedName.split(/\s+/).filter(word => word.length > 0);
+  const words = String(trimmedName).split(/\s+/).filter(word => word.length > 0);
   
   if (words.length === 0) {
     return '??';

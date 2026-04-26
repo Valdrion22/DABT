@@ -1,47 +1,26 @@
 /**
  * Language Hook
  * 
- * Manages language state (Arabic/English) with localStorage persistence
+ * Re-exports the global language context for backwards compatibility
+ * All language state is now managed by the global LanguageContext
  * 
  * Features:
  * - Persistent language preference
  * - RTL/LTR direction management
  * - Translation helper
  * 
- * @version 1.0.0
+ * @version 2.0.0 - Now uses global LanguageContext
  */
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
+import { useLanguageContext } from '@/contexts/language-context';
 
 export type Language = 'ar' | 'en';
 
-const STORAGE_KEY = 'dabt_language';
-const DEFAULT_LANGUAGE: Language = 'en'; // English first (changed from 'ar')
-
 export function useLanguage() {
-  const [language, setLanguageState] = useState<Language>(DEFAULT_LANGUAGE);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  // Load language from localStorage on mount
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as Language | null;
-    if (stored && (stored === 'ar' || stored === 'en')) {
-      setLanguageState(stored);
-    }
-    setIsLoaded(true);
-  }, []);
-
-  // Save language to localStorage
-  const setLanguage = useCallback((newLanguage: Language) => {
-    setLanguageState(newLanguage);
-    localStorage.setItem(STORAGE_KEY, newLanguage);
-    
-    // Update document direction
-    document.documentElement.dir = newLanguage === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = newLanguage;
-  }, []);
+  const { language, setLanguage, isRTL, isLoaded } = useLanguageContext();
 
   // Translation helper - supports both key-based and direct translation
   const t = useCallback((keyOrAr: string, en?: string) => {
@@ -56,8 +35,9 @@ export function useLanguage() {
   return {
     language,
     setLanguage,
-    isRTL: language === 'ar',
+    isRTL,
     isLoaded,
     t,
+    direction: isRTL ? 'rtl' : 'ltr', // Added for compatibility
   };
 }

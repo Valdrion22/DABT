@@ -64,7 +64,7 @@ function validateFormat(data: string): ValidationResult {
 
   // RASID format
   if (data.startsWith('RASID-')) {
-    const parts = data.split('-');
+    const parts = String(data).split('-');
     if (parts.length >= 3) {
       return { isValid: true, confidence: 0.9 };
     }

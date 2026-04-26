@@ -85,7 +85,7 @@ export function Step3Assign({
 
   const getInitials = (nameAr: string | null) => {
     if (!nameAr) return '؟';
-    const parts = nameAr.split(' ');
+    const parts = String(nameAr).split(' ');
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}`;
     }
@@ -131,8 +131,8 @@ export function Step3Assign({
         >
           <Users className="w-8 h-8 text-white" />
         </motion.div>
-        <h2 className="text-3xl font-black text-gray-900 mb-2">Assign Students</h2>
-        <p className="text-lg text-gray-600">Drag students to their destinations</p>
+        <h2 className="text-3xl font-black text-gray-900 mb-2">{t.wizard.assignStudents}</h2>
+        <p className="text-lg text-gray-600">{t.wizard.dragStudentsToDestinations}</p>
       </motion.div>
 
       {/* Unassigned Students Pool */}
@@ -151,7 +151,7 @@ export function Step3Assign({
           </div>
           <div className="space-y-2">
             {getUnassignedStudents().map((student) => {
-              const initials = getInitials(student.full_name_ar);
+              const initials = getInitials(student?.full_name_ar);
               return (
                 <motion.div
                   key={student.id}
@@ -165,7 +165,7 @@ export function Step3Assign({
                     {initials}
                   </div>
                   <div className="flex-1">
-                    <p className="font-bold text-gray-900" dir="rtl">{student.full_name_ar}</p>
+                    <p className="font-bold text-gray-900" dir="rtl">{student?.full_name_ar}</p>
                     <p className="text-xs text-gray-600">Grade {student.grade}{student.section ? `-${student.section}` : ''}</p>
                   </div>
                 </motion.div>
@@ -214,12 +214,12 @@ export function Step3Assign({
               <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 min-h-[100px]">
                 {assignedStudents.length === 0 ? (
                   <div className="text-center py-6 text-white/60">
-                    <p className="text-sm font-semibold">Drag students here</p>
+                    <p className="text-sm font-semibold">{t.wizard.dragStudentsHere}</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {assignedStudents.map((student) => {
-                      const initials = getInitials(student.full_name_ar);
+                      const initials = getInitials(student?.full_name_ar);
                       return (
                         <motion.div
                           key={student.id}
@@ -235,7 +235,7 @@ export function Step3Assign({
                             {initials}
                           </div>
                           <div className="flex-1">
-                            <p className="font-bold text-gray-900 text-sm" dir="rtl">{student.full_name_ar}</p>
+                            <p className="font-bold text-gray-900 text-sm" dir="rtl">{student?.full_name_ar}</p>
                             <p className="text-xs text-gray-600">Grade {student.grade}{student.section ? `-${student.section}` : ''}</p>
                           </div>
                           <button
@@ -255,7 +255,7 @@ export function Step3Assign({
               {getUnassignedStudents().length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {getUnassignedStudents().slice(0, 3).map((student) => {
-                    const initials = getInitials(student.full_name_ar);
+                    const initials = getInitials(student?.full_name_ar);
                     return (
                       <motion.button
                         key={student.id}

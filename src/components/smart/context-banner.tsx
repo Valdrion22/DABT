@@ -72,8 +72,8 @@ export function ContextBanner({ teacherId, onFiltersChange }: ContextBannerProps
     
     loadContext();
     
-    // Refresh every 30 seconds
-    const interval = setInterval(loadContext, 30000);
+    // Refresh every 5 minutes (class periods don't change faster than this)
+    const interval = setInterval(loadContext, 300000);
     return () => clearInterval(interval);
   }, [teacherId, onFiltersChange]);
   

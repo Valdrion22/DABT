@@ -3,10 +3,12 @@
  * Matches the exact structure of teacher-dashboard-client.tsx
  */
 
-import { Skeleton } from '@/components/loading/skeletons';
+import { Skeleton, DashboardHeroSkeleton, QuickActionsSkeleton, KPICardSkeleton } from '@/components/ui/skeleton';
+import { LoadingTimeout } from '@/components/ui/loading-timeout';
 
 export default function TeacherDashboardLoading() {
   return (
+    <LoadingTimeout>
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-purple-50/30">
       <div className="max-w-[1600px] mx-auto p-6 space-y-8">
         {/* Hero Section with Gradient */}
@@ -89,6 +91,7 @@ export default function TeacherDashboardLoading() {
         </section>
       </div>
     </div>
+    </LoadingTimeout>
   );
 }
 

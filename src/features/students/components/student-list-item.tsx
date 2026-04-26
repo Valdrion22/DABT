@@ -11,7 +11,7 @@ interface StudentListItemProps {
 }
 
 export function StudentListItem({ student, onClick }: StudentListItemProps) {
-  const riskLevel = student.risk_score < 0.3 ? 'low' : student.risk_score < 0.6 ? 'medium' : 'high';
+  const riskLevel = Number(student.risk_score ?? 0) < 0.3 ? 'low' : Number(student.risk_score ?? 0) < 0.6 ? 'medium' : 'high';
   
   const riskConfig = {
     low: {
@@ -62,7 +62,7 @@ export function StudentListItem({ student, onClick }: StudentListItemProps) {
       <div className="flex-1 min-w-0 text-left">
         <div className="flex items-center gap-2 mb-1">
           <h3 className="font-semibold text-slate-900 truncate" dir="rtl">
-            {student.full_name_ar}
+            {student?.full_name_ar}
           </h3>
           <span className="text-xs text-slate-500 flex-shrink-0">
             Grade {student.grade}-{student.section}
@@ -76,7 +76,7 @@ export function StudentListItem({ student, onClick }: StudentListItemProps) {
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full ${config.dotBg}`} />
           <span className={`text-sm font-semibold ${config.text}`}>
-            {Math.round(student.risk_score * 100)}%
+            {Math.round(Number(student.risk_score ?? 0) * 100)}%
           </span>
         </div>
         <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-violet-600 transition-colors" />

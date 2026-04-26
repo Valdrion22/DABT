@@ -28,7 +28,7 @@ export async function setTorch(
     });
     return true;
   } catch (error) {
-    logger.warn('Failed to set torch:', error);
+    logger.warn('Failed to set torch', { error });
     return false;
   }
 }
@@ -80,7 +80,7 @@ export async function detectLowLight(
     
     return luminance < threshold;
   } catch (error) {
-    logger.warn('Low light detection failed:', error);
+    logger.warn('Low light detection failed', { error });
     return false;
   }
 }

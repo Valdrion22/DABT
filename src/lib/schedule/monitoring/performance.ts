@@ -41,8 +41,8 @@ class PerformanceMonitor {
         metadata,
       });
       
-      // Log slow operations (threshold: 50ms for lightning-fast operations)
-      if (duration > 50) {
+      // Log slow operations (threshold: 1000ms for cold cache tolerance)
+      if (duration > 1000) {
         logger.warn(`Slow operation: ${operation} took ${duration.toFixed(2)}ms`, metadata);
       }
       

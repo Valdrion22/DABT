@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, UserCheck, UserX, Search, QrCode, Clock, TrendingUp, Award, AlertCircle } from 'lucide-react';
+import { X, Check, UserCheck, UserX, Search, QrCode, Clock, TrendingUp, Award, AlertCircle, ArrowLeft } from 'lucide-react';
 
 // Define AttendanceStudent type locally since it's not exported from scanner-client
 interface AttendanceStudent {
@@ -29,6 +29,75 @@ interface AttendanceStudentListProps {
 
 type FilterMode = 'all' | 'present' | 'absent';
 
+// QR Scanner Hook
+function useQRScanner(
+  videoRef: React.RefObject<HTMLVideoElement | null>,
+  enabled: boolean,
+  onScan: (data: string) => void,
+) {
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const lastScanRef = useRef<string>('');
+  const lastScanTimeRef = useRef<number>(0);
+  const readerRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (!enabled || !videoRef.current) return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { BrowserQRCodeReader } = await import('@zxing/library');
+        const reader = new BrowserQRCodeReader();
+        readerRef.current = reader;
+
+        if (cancelled) return;
+
+        // Use decodeFromConstraints with video element
+        const controls = await (reader as any).decodeFromConstraints(
+          { video: { facingMode: 'environment' } },
+          videoRef.current!,
+          (result: any, err: any) => {
+            if (cancelled) return;
+            if (result) {
+              setCameraReady(true);
+              const text = result.getText();
+              const now = Date.now();
+              if (text === lastScanRef.current && now - lastScanTimeRef.current < 2000) return;
+              lastScanRef.current = text;
+              lastScanTimeRef.current = now;
+              onScan(text);
+            }
+          },
+        );
+
+        if (!cancelled) setCameraReady(true);
+      } catch (err: any) {
+        if (!cancelled) {
+          setCameraError(
+            err?.name === 'NotAllowedError'
+              ? 'Camera permission denied'
+              : err?.name === 'NotFoundError'
+              ? 'No camera found'
+              : 'Camera error'
+          );
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (readerRef.current) {
+        readerRef.current.reset();
+        readerRef.current = null;
+      }
+      setCameraReady(false);
+    };
+  }, [enabled, videoRef, onScan]);
+
+  return { cameraReady, cameraError };
+}
+
 export function AttendanceStudentList({
   students,
   presentCount,
@@ -41,8 +110,63 @@ export function AttendanceStudentList({
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
+  const [scanningStudent, setScanningStudent] = useState<AttendanceStudent | null>(null);
+  const [cameraEnabled, setCameraEnabled] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const isRTL = locale === 'ar';
+
+  // Handle QR scan
+  const handleQRData = (data: string) => {
+    if (!scanningStudent) return;
+    
+    // Try to parse as JSON { person_id: ... }
+    try {
+      const parsed = JSON.parse(data);
+      if (parsed.person_id && Number(parsed.person_id) === scanningStudent.personId) {
+        onMarkPresent(scanningStudent.id);
+        setScanningStudent(null);
+        setCameraEnabled(false);
+        return;
+      }
+    } catch {}
+    
+    // Try as plain number
+    const num = parseInt(data, 10);
+    if (!isNaN(num) && num === scanningStudent.personId) {
+      onMarkPresent(scanningStudent.id);
+      setScanningStudent(null);
+      setCameraEnabled(false);
+      return;
+    }
+    
+    // Try URL with person_id param
+    try {
+      const url = new URL(data);
+      const pid = url.searchParams.get('person_id') || url.searchParams.get('id');
+      if (pid && Number(pid) === scanningStudent.personId) {
+        onMarkPresent(scanningStudent.id);
+        setScanningStudent(null);
+        setCameraEnabled(false);
+        return;
+      }
+    } catch {}
+  };
+
+  const { cameraReady, cameraError } = useQRScanner(videoRef, cameraEnabled, handleQRData);
+
+  // Start scanning for a student
+  const handleStartScan = (student: AttendanceStudent) => {
+    setScanningStudent(student);
+    setCameraEnabled(true);
+    setExpandedStudentId(null);
+  };
+
+  // Cancel scanning
+  const handleCancelScan = () => {
+    setScanningStudent(null);
+    setCameraEnabled(false);
+  };
 
   // Filter students based on mode and search
   const filteredStudents = useMemo(() => {
@@ -77,9 +201,8 @@ export function AttendanceStudentList({
     }
   };
 
-  const handleMarkPresentClick = (studentId: string) => {
-    onMarkPresent(studentId);
-    setExpandedStudentId(null);
+  const handleMarkPresentClick = (student: AttendanceStudent) => {
+    handleStartScan(student);
   };
 
   return (
@@ -91,7 +214,7 @@ export function AttendanceStudentList({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={scanningStudent ? undefined : onClose}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
           />
 
@@ -101,63 +224,190 @@ export function AttendanceStudentList({
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed inset-x-0 bottom-0 z-50 bg-white dark:bg-zinc-900 rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col"
+            className="fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col"
           >
+            {/* Scanner Mode - Inside Sheet */}
+            {scanningStudent ? (
+              <>
+                {/* Scanner Header */}
+                <div className="px-6 py-4 border-b border-gray-200">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <motion.button
+                        whileTap={{ scale: 0.9 }}
+                        onClick={handleCancelScan}
+                        className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
+                      >
+                        <ArrowLeft className="w-5 h-5 text-gray-700" />
+                      </motion.button>
+                      <div>
+                        <h2 className="text-lg font-bold text-gray-900">
+                          {isRTL ? `مسح بطاقة ${scanningStudent.nameAr}` : `Scan ${scanningStudent.nameEn}'s Card`}
+                        </h2>
+                        <p className="text-xs text-gray-500">
+                          {isRTL ? 'ضع البطاقة أمام الكاميرا' : 'Place card in front of camera'}
+                        </p>
+                      </div>
+                    </div>
+                    <motion.button
+                      whileTap={{ scale: 0.95 }}
+                      onClick={handleCancelScan}
+                      className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm font-semibold text-gray-700 transition-colors"
+                    >
+                      {isRTL ? 'إلغاء' : 'Cancel'}
+                    </motion.button>
+                  </div>
+                </div>
+
+                {/* Camera Viewport */}
+                <div className="flex-1 relative bg-gray-100 min-h-[400px]">
+                  <video
+                    ref={videoRef}
+                    className="absolute inset-0 w-full h-full object-cover rounded-b-3xl"
+                    playsInline
+                    muted
+                    autoPlay
+                  />
+
+                  {/* Camera not ready */}
+                  {!cameraReady && !cameraError && (
+                    <div className="absolute inset-0 bg-white flex items-center justify-center rounded-b-3xl">
+                      <div className="text-center">
+                        <div className="w-12 h-12 border-3 border-purple-200 border-t-purple-600 rounded-full animate-spin mx-auto mb-4" />
+                        <p className="text-sm text-gray-600 font-medium">
+                          {isRTL ? 'جاري تشغيل الكاميرا...' : 'Starting camera...'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Camera error */}
+                  {cameraError && (
+                    <div className="absolute inset-0 bg-white flex items-center justify-center rounded-b-3xl">
+                      <div className="text-center px-8">
+                        <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                          <AlertCircle className="w-8 h-8 text-red-600" />
+                        </div>
+                        <p className="text-sm text-gray-700 font-medium mb-2">{cameraError}</p>
+                        <button
+                          onClick={() => {
+                            setCameraEnabled(false);
+                            setTimeout(() => setCameraEnabled(true), 100);
+                          }}
+                          className="text-sm text-purple-600 font-semibold hover:text-purple-700 transition-colors"
+                        >
+                          {isRTL ? 'إعادة المحاولة' : 'Retry'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Scan frame overlay */}
+                  {cameraReady && (
+                    <div className="absolute inset-0 pointer-events-none">
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="w-56 h-56 relative">
+                          {/* Corner brackets - Purple brand color */}
+                          <div className="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-purple-600 rounded-tl-2xl" />
+                          <div className="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-purple-600 rounded-tr-2xl" />
+                          <div className="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-purple-600 rounded-bl-2xl" />
+                          <div className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-purple-600 rounded-br-2xl" />
+
+                          {/* Scan line */}
+                          <motion.div
+                            className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-purple-600 to-transparent"
+                            animate={{ top: ['15%', '85%', '15%'] }}
+                            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Instruction text */}
+                      <div className="absolute bottom-8 left-0 right-0 flex justify-center px-4">
+                        <div className="px-6 py-3 rounded-2xl bg-white/95 backdrop-blur-xl shadow-lg border border-gray-200">
+                          <p className="text-sm font-semibold text-gray-900 text-center">
+                            {isRTL ? 'ضع رمز QR في المربع' : 'Place QR code in the frame'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Student Info Footer */}
+                <div className="px-6 py-4 bg-white border-t border-gray-200">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-purple-100 flex items-center justify-center flex-shrink-0">
+                      <UserCheck className="w-7 h-7 text-purple-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-gray-900 text-lg truncate">
+                        {scanningStudent[isRTL ? 'nameAr' : 'nameEn']}
+                      </p>
+                      <p className="text-sm text-gray-500">
+                        {scanningStudent.studentId} • {scanningStudent.grade} - {scanningStudent.section}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
             {/* Handle */}
             <div className="flex justify-center pt-3 pb-2">
               <div className="w-12 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
             </div>
 
             {/* Header */}
-            <div className="px-6 py-4 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="px-6 py-4 border-b border-gray-200">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
+                  <h2 className="text-xl font-bold text-gray-900">
                     {isRTL ? 'قائمة الطلاب' : 'Student List'}
                   </h2>
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  <p className="text-sm text-gray-500">
                     {students.length} {isRTL ? 'طالب' : 'students'}
                   </p>
                 </div>
                 <motion.button
                   whileTap={{ scale: 0.9 }}
                   onClick={onClose}
-                  className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 flex items-center justify-center transition-colors"
+                  className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
                 >
-                  <X className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
+                  <X className="w-5 h-5 text-gray-600" />
                 </motion.button>
               </div>
               
               {/* Quick stats cards */}
               <div className="grid grid-cols-3 gap-2">
-                <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-xl p-3 border border-emerald-200 dark:border-emerald-800">
+                <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
                   <div className="flex items-center gap-2 mb-1">
-                    <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                    <UserCheck className="w-4 h-4 text-emerald-600" />
+                    <span className="text-xs text-emerald-600 font-medium">
                       {isRTL ? 'حاضر' : 'Present'}
                     </span>
                   </div>
-                  <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">{presentCount}</p>
+                  <p className="text-2xl font-bold text-emerald-700">{presentCount}</p>
                 </div>
                 
-                <div className="bg-red-50 dark:bg-red-900/20 rounded-xl p-3 border border-red-200 dark:border-red-800">
+                <div className="bg-red-50 rounded-xl p-3 border border-red-200">
                   <div className="flex items-center gap-2 mb-1">
-                    <UserX className="w-4 h-4 text-red-600 dark:text-red-400" />
-                    <span className="text-xs text-red-600 dark:text-red-400 font-medium">
+                    <UserX className="w-4 h-4 text-red-600" />
+                    <span className="text-xs text-red-600 font-medium">
                       {isRTL ? 'غائب' : 'Absent'}
                     </span>
                   </div>
-                  <p className="text-2xl font-bold text-red-700 dark:text-red-300">{absentCount}</p>
+                  <p className="text-2xl font-bold text-red-700">{absentCount}</p>
                 </div>
                 
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-3 border border-blue-200 dark:border-blue-800">
+                <div className="bg-purple-50 rounded-xl p-3 border border-purple-200">
                   <div className="flex items-center gap-2 mb-1">
-                    <TrendingUp className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                    <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">
+                    <TrendingUp className="w-4 h-4 text-purple-600" />
+                    <span className="text-xs text-purple-600 font-medium">
                       {isRTL ? 'النسبة' : 'Rate'}
                     </span>
                   </div>
-                  <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+                  <p className="text-2xl font-bold text-purple-700">
                     {Math.round((presentCount / students.length) * 100)}%
                   </p>
                 </div>
@@ -169,19 +419,19 @@ export function AttendanceStudentList({
             {/* Search */}
             <div className="px-6 py-3">
               <div className="relative">
-                <Search className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400`} />
+                <Search className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400`} />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={isRTL ? 'ابحث عن طالب...' : 'Search student...'}
-                  className={`w-full h-11 ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all`}
+                  className={`w-full h-11 ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} rounded-xl bg-gray-100 border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all`}
                   dir={isRTL ? 'rtl' : 'ltr'}
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300`}
+                    className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600`}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -191,23 +441,23 @@ export function AttendanceStudentList({
 
             {/* Filter Tabs */}
             <div className="px-6 pb-3">
-              <div className="flex gap-2 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
+              <div className="flex gap-2 p-1 bg-gray-100 rounded-xl">
                 <button
                   onClick={() => setFilterMode('all')}
                   className={`
                     flex-1 h-10 rounded-lg text-sm font-semibold transition-all relative overflow-hidden
                     ${
                       filterMode === 'all'
-                        ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-md'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                        ? 'bg-white text-gray-900 shadow-md'
+                        : 'text-gray-600 hover:text-gray-900'
                     }
                   `}
                 >
                   <span className="relative z-10">{isRTL ? 'الكل' : 'All'}</span>
                   <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${
                     filterMode === 'all' 
-                      ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300' 
-                      : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400'
+                      ? 'bg-purple-100 text-purple-700' 
+                      : 'bg-gray-200 text-gray-600'
                   }`}>
                     {students.length}
                   </span>
@@ -218,16 +468,16 @@ export function AttendanceStudentList({
                     flex-1 h-10 rounded-lg text-sm font-semibold transition-all relative overflow-hidden
                     ${
                       filterMode === 'present'
-                        ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-md'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                        ? 'bg-white text-gray-900 shadow-md'
+                        : 'text-gray-600 hover:text-gray-900'
                     }
                   `}
                 >
                   <span className="relative z-10">{isRTL ? 'حاضر' : 'Present'}</span>
                   <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${
                     filterMode === 'present' 
-                      ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300' 
-                      : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400'
+                      ? 'bg-emerald-100 text-emerald-700' 
+                      : 'bg-gray-200 text-gray-600'
                   }`}>
                     {presentCount}
                   </span>
@@ -238,16 +488,16 @@ export function AttendanceStudentList({
                     flex-1 h-10 rounded-lg text-sm font-semibold transition-all relative overflow-hidden
                     ${
                       filterMode === 'absent'
-                        ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-md'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                        ? 'bg-white text-gray-900 shadow-md'
+                        : 'text-gray-600 hover:text-gray-900'
                     }
                   `}
                 >
                   <span className="relative z-10">{isRTL ? 'غائب' : 'Absent'}</span>
                   <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${
                     filterMode === 'absent' 
-                      ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300' 
-                      : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400'
+                      ? 'bg-red-100 text-red-700' 
+                      : 'bg-gray-200 text-gray-600'
                   }`}>
                     {absentCount}
                   </span>
@@ -282,8 +532,8 @@ export function AttendanceStudentList({
                             w-full p-4 rounded-xl text-left transition-all relative overflow-hidden
                             ${
                               student.isPresent
-                                ? 'bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-900/20 dark:to-emerald-900/10 border-2 border-emerald-200 dark:border-emerald-800'
-                                : 'bg-white dark:bg-zinc-800 border-2 border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-700 hover:shadow-md'
+                                ? 'bg-gradient-to-br from-emerald-50 to-emerald-100/50 border-2 border-emerald-200'
+                                : 'bg-white border-2 border-gray-200 hover:border-purple-300 hover:shadow-md'
                             }
                             ${isExpanded ? 'shadow-xl ring-2 ring-purple-500 ring-offset-2' : ''}
                           `}
@@ -302,7 +552,7 @@ export function AttendanceStudentList({
                                 ${
                                   student.isPresent
                                     ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30'
-                                    : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'
+                                    : 'bg-gray-200 text-gray-500'
                                 }
                               `}
                               >
@@ -315,20 +565,20 @@ export function AttendanceStudentList({
 
                               {/* Student Info */}
                               <div className="flex-1 min-w-0">
-                                <p className="font-bold text-zinc-900 dark:text-white truncate">
+                                <p className="font-bold text-gray-900 truncate">
                                   {student[isRTL ? 'nameAr' : 'nameEn']}
                                 </p>
                                 <div className="flex items-center gap-2 mt-0.5">
-                                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                                  <span className="text-xs text-gray-500">
                                     {student.studentId}
                                   </span>
                                   {student.isPresent && (
                                     <>
-                                      <span className="text-zinc-300 dark:text-zinc-600">•</span>
-                                      <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                                      <span className="text-gray-300">•</span>
+                                      <div className="flex items-center gap-1 text-emerald-600">
                                         <Clock className="w-3 h-3" />
                                         <span className="text-xs font-medium">
-                                          {student.scannedAt && new Date(student.scannedAt).toLocaleTimeString(
+                                          {student.scannedAt && new Date(String(student.scannedAt)).toLocaleTimeString(
                                             isRTL ? 'ar' : 'en',
                                             { hour: '2-digit', minute: '2-digit' }
                                           )}
@@ -344,14 +594,14 @@ export function AttendanceStudentList({
                             {student.isPresent ? (
                               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
                                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                <span className="text-xs font-semibold text-emerald-700">
                                   {isRTL ? 'حاضر' : 'Present'}
                                 </span>
                               </div>
                             ) : (
-                              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-                                <AlertCircle className="w-3 h-3 text-red-600 dark:text-red-400" />
-                                <span className="text-xs font-semibold text-red-700 dark:text-red-300">
+                              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200">
+                                <AlertCircle className="w-3 h-3 text-red-600" />
+                                <span className="text-xs font-semibold text-red-700">
                                   {isRTL ? 'غائب' : 'Absent'}
                                 </span>
                               </div>
@@ -372,8 +622,8 @@ export function AttendanceStudentList({
                               <div className="pt-3 space-y-2">
                                 <motion.button
                                   whileTap={{ scale: 0.98 }}
-                                  onClick={() => handleMarkPresentClick(student.id)}
-                                  className="w-full h-14 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/40 transition-all relative overflow-hidden group"
+                                  onClick={() => handleMarkPresentClick(student)}
+                                  className="w-full h-14 rounded-xl bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-bold flex items-center justify-center gap-3 shadow-lg shadow-purple-500/40 transition-all relative overflow-hidden group"
                                 >
                                   {/* Shimmer effect */}
                                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
@@ -385,7 +635,7 @@ export function AttendanceStudentList({
                                 </motion.button>
                                 
                                 {/* Info text */}
-                                <p className="text-xs text-center text-zinc-500 dark:text-zinc-400 px-4">
+                                <p className="text-xs text-center text-gray-500 px-4">
                                   {isRTL 
                                     ? 'سيتم فتح الماسح الضوئي لتأكيد حضور الطالب'
                                     : 'Scanner will open to confirm student presence'}
@@ -406,16 +656,18 @@ export function AttendanceStudentList({
                     animate={{ opacity: 1 }}
                     className="flex flex-col items-center justify-center py-12 text-center"
                   >
-                    <div className="w-16 h-16 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center mb-4">
-                      <Search className="w-8 h-8 text-zinc-400" />
+                    <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+                      <Search className="w-8 h-8 text-gray-400" />
                     </div>
-                    <p className="text-zinc-600 dark:text-zinc-400 font-medium">
+                    <p className="text-gray-600 font-medium">
                       {isRTL ? 'لا توجد نتائج' : 'No results found'}
                     </p>
                   </motion.div>
                 )}
               </div>
             </div>
+            </>
+            )}
           </motion.div>
         </>
       )}

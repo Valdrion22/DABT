@@ -16,7 +16,6 @@ export function AccountSection() {
     setIsExporting(true);
     await new Promise((resolve) => setTimeout(resolve, 2000));
     // Simulate download
-    console.log("Exporting data...");
     setIsExporting(false);
   };
 
@@ -46,22 +45,22 @@ export function AccountSection() {
       >
         <div className="space-y-6">
           {/* Export data */}
-          <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <div className="p-4 rounded-xl border border-gray-200 bg-white">
             <div className="flex items-start gap-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex-shrink-0">
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex-shrink-0">
                 <Download className="w-5 h-5" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-base font-medium text-zinc-900 dark:text-zinc-50">
+                <h3 className="text-base font-medium text-gray-900">
                   تصدير بياناتي
                 </h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                <p className="text-sm text-gray-500 mt-1">
                   احصل على نسخة من جميع بياناتك (الجلسات، الحضور، الخروج، السلوك) بصيغة Excel
                 </p>
                 <button
                   onClick={handleExport}
                   disabled={isExporting}
-                  className="mt-3 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                  className="mt-3 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 disabled:from-blue-300 disabled:to-blue-400 text-white text-sm font-semibold rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-blue-500/20"
                 >
                   {isExporting ? (
                     <>
@@ -80,21 +79,21 @@ export function AccountSection() {
           </div>
 
           {/* Clear history */}
-          <div className="p-4 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/20">
+          <div className="p-4 rounded-xl border border-red-200 bg-red-50">
             <div className="flex items-start gap-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex-shrink-0">
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-red-100 text-red-600 flex-shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-base font-medium text-zinc-900 dark:text-zinc-50">
+                <h3 className="text-base font-medium text-gray-900">
                   مسح سجل الجلسات
                 </h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                <p className="text-sm text-gray-500 mt-1">
                   حذف جميع الجلسات والبيانات المرتبطة بها. هذا الإجراء لا يمكن التراجع عنه.
                 </p>
                 <button
                   onClick={() => setShowClearConfirm(true)}
-                  className="mt-3 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                  className="mt-3 px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-sm font-semibold rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-red-500/20"
                 >
                   <Trash2 className="w-4 h-4" />
                   مسح السجل
@@ -104,22 +103,22 @@ export function AccountSection() {
           </div>
 
           {/* Sign out all devices */}
-          <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <div className="p-4 rounded-xl border border-gray-200 bg-white">
             <div className="flex items-start gap-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 flex-shrink-0">
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gray-100 text-gray-600 flex-shrink-0">
                 <LogOut className="w-5 h-5" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-base font-medium text-zinc-900 dark:text-zinc-50">
+                <h3 className="text-base font-medium text-gray-900">
                   تسجيل الخروج من جميع الأجهزة
                 </h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                <p className="text-sm text-gray-500 mt-1">
                   إنهاء جميع الجلسات النشطة على جميع الأجهزة
                 </p>
                 <button
                   onClick={handleSignOutAll}
                   disabled={isSigningOut}
-                  className="mt-3 px-4 py-2 bg-zinc-600 hover:bg-zinc-700 disabled:bg-zinc-400 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                  className="mt-3 px-6 py-3 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 disabled:from-gray-300 disabled:to-gray-400 text-white text-sm font-semibold rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-gray-500/20"
                 >
                   {isSigningOut ? (
                     <>
@@ -154,19 +153,19 @@ export function AccountSection() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl shadow-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden"
+              className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden"
             >
               {/* Header */}
-              <div className="p-6 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="p-6 border-b border-gray-200">
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400">
+                  <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-red-100 text-red-600">
                     <AlertTriangle className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+                    <h3 className="text-lg font-semibold text-gray-900">
                       تأكيد مسح السجل
                     </h3>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    <p className="text-sm text-gray-500 mt-0.5">
                       هذا الإجراء لا يمكن التراجع عنه
                     </p>
                   </div>
@@ -175,9 +174,9 @@ export function AccountSection() {
 
               {/* Content */}
               <div className="p-6 space-y-4">
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                <p className="text-sm text-gray-600">
                   سيتم حذف جميع الجلسات والبيانات المرتبطة بها بشكل دائم. للمتابعة، يرجى كتابة{" "}
-                  <span className="font-mono font-semibold text-red-600 dark:text-red-400" dir="ltr">
+                  <span className="font-mono font-semibold text-red-600" dir="ltr">
                     DELETE
                   </span>{" "}
                   في الحقل أدناه:
@@ -188,21 +187,21 @@ export function AccountSection() {
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder="DELETE"
-                  className="w-full px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all font-mono"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all font-mono"
                   dir="ltr"
                 />
               </div>
 
               {/* Actions */}
-              <div className="p-6 border-t border-zinc-200 dark:border-zinc-800 flex gap-3">
+              <div className="p-6 border-t border-gray-200 flex gap-3">
                 <button
                   onClick={handleClearHistory}
                   disabled={deleteConfirmText !== "DELETE" || isClearing}
-                  className="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white font-medium rounded-xl transition-colors"
+                  className="flex-1 px-6 py-4 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 disabled:from-red-300 disabled:to-red-400 text-white font-semibold rounded-2xl transition-all shadow-lg shadow-red-500/30"
                 >
                   {isClearing ? (
                     <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       جاري المسح...
                     </div>
                   ) : (
@@ -215,7 +214,7 @@ export function AccountSection() {
                     setDeleteConfirmText("");
                   }}
                   disabled={isClearing}
-                  className="px-4 py-3 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium rounded-xl transition-colors"
+                  className="px-6 py-4 text-gray-700 bg-gray-100 hover:bg-gray-200 font-semibold rounded-2xl transition-all"
                 >
                   إلغاء
                 </button>
