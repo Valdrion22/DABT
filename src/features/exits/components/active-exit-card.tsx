@@ -9,7 +9,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Clock, AlertTriangle, MapPin, User } from 'lucide-react';
 import { ReturnButton } from './return-button';
-import { calculateOverdueLevel } from '@/lib/exits/warning-escalation';
+import { calculateOverdueLevel } from '@/lib/exits/warning-levels';
 
 interface ActiveExitCardProps {
   exit: {
