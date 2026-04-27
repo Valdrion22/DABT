@@ -6,7 +6,9 @@ import { createClient } from '@/lib/supabase/client';
 import { ErrorBoundary } from '@/lib/error-handling/error-boundary';
 import { useTranslation } from '@/lib/i18n';
 import { ReturnButton } from '@/features/exits/components/return-button';
+import { ActiveExitCard } from '@/features/exits/components/active-exit-card';
 import { checkOverdueExitsClient } from '@/lib/exits/check-overdue';
+import { escalateLateReturns } from '@/lib/exits/warning-escalation';
 import { 
   Users, 
   QrCode, 
@@ -78,10 +80,12 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
   useEffect(() => {
     // Initial check
     checkOverdueExitsClient();
+    escalateLateReturns();
     
     // Poll every 30 seconds while page is open
     const interval = setInterval(() => {
       checkOverdueExitsClient();
+      escalateLateReturns();
     }, 30000); // 30 seconds
     
     return () => clearInterval(interval);
@@ -429,6 +433,64 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
             </div>
           </motion.button>
         </section>
+
+        {/* Active Exits - Live Countdown */}
+        {recentDepartures.filter(r => r.status === 'in_transit' || r.status === 'overdue').length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="rounded-3xl bg-white border-2 border-slate-200 shadow-sm p-6"
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg">
+                <Activity className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">
+                  {isRTL ? 'الطلاب خارج الآن' : 'Students Out Now'}
+                </h2>
+                <p className="text-sm text-slate-600">
+                  {isRTL ? 'مراقبة مباشرة' : 'Live monitoring'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {recentDepartures
+                .filter(r => r.status === 'in_transit' || r.status === 'overdue')
+                .map((record) => {
+                  const student = students.find(s => String(s.id) === String(record.id));
+                  const exit = exitRequests.find(e => e.id === record.id);
+                  
+                  if (!student || !exit) return null;
+
+                  return (
+                    <ActiveExitCard
+                      key={record.id}
+                      exit={{
+                        id: exit.id,
+                        student_id: exit.student_id,
+                        destination_id: exit.destination_id || 'other',
+                        requested_at: exit.requested_at,
+                        expected_return_at: exit.expected_return_at || new Date().toISOString(),
+                        requires_scan_return: record.requiresScanReturn,
+                        status: exit.status
+                      }}
+                      student={{
+                        id: student.id,
+                        full_name_ar: student.full_name_ar || 'غير معروف',
+                        full_name_en: student.full_name_en,
+                        grade: student.grade,
+                        section: student.section || ''
+                      }}
+                      isRTL={isRTL}
+                    />
+                  );
+                })}
+            </div>
+          </motion.div>
+        )}
 
         {/* Monitoring Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

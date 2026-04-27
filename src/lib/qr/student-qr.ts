@@ -19,13 +19,12 @@ export interface StudentQRData {
  * @returns QR code data string
  */
 export function generateStudentQrData(student: {
-  person_id: number;
   id: number;
   school_id: string; // UUID
   card_type?: 'standard' | 'pulse';
 }): string {
   const data: StudentQRData = {
-    personId: student.person_id,
+    personId: student.id,
     studentId: student.id,
     schoolId: student.school_id,
     cardType: student.card_type || 'standard',

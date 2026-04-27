@@ -537,11 +537,11 @@ export const getSectionPeriodAttendance = cache(async (
       full_name_ar: student.full_name_ar,
       full_name_en: student.full_name_en,
       periods: {
-        1: studentAttendanceMap.get(student.person_id)?.has(1) ? 'present' : 'absent',
-        2: studentAttendanceMap.get(student.person_id)?.has(2) ? 'present' : 'absent',
-        3: studentAttendanceMap.get(student.person_id)?.has(3) ? 'present' : 'absent',
-        4: studentAttendanceMap.get(student.person_id)?.has(4) ? 'present' : 'absent',
-        5: studentAttendanceMap.get(student.person_id)?.has(5) ? 'present' : 'absent',
+        1: studentAttendanceMap.get(student.id)?.has(1) ? 'present' : 'absent',
+        2: studentAttendanceMap.get(student.id)?.has(2) ? 'present' : 'absent',
+        3: studentAttendanceMap.get(student.id)?.has(3) ? 'present' : 'absent',
+        4: studentAttendanceMap.get(student.id)?.has(4) ? 'present' : 'absent',
+        5: studentAttendanceMap.get(student.id)?.has(5) ? 'present' : 'absent',
       },
     }));
     

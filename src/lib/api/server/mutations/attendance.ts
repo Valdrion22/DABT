@@ -147,7 +147,7 @@ export async function getStudentAttendanceHistory(
     const { data, error } = await supabase
       .from('scan_events')
       .select('*')
-      .eq('person_id', student.person_id)
+      .eq('person_id', student.id)
       .eq('school_id', teacher.school_id)
       .gte('timestamp', startDate.toISOString())
       .order('timestamp', { ascending: false });

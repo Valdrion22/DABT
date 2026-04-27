@@ -53,10 +53,13 @@ CREATE TABLE IF NOT EXISTS health_cards (
   notes text,
   
   created_at timestamp with time zone DEFAULT now(),
-  updated_at timestamp with time zone DEFAULT now(),
-  
-  UNIQUE(student_id, condition_type, is_active) WHERE is_active = true
+  updated_at timestamp with time zone DEFAULT now()
 );
+
+-- Create unique partial index for active health cards
+CREATE UNIQUE INDEX IF NOT EXISTS idx_health_cards_student_condition_active 
+  ON health_cards(student_id, condition_type) 
+  WHERE is_active = true;
 
 -- Create indexes for performance
 CREATE INDEX IF NOT EXISTS idx_exit_requests_requested_by ON exit_requests(requested_by);

@@ -251,7 +251,7 @@ export async function createExitRequest(
     // Verify student belongs to teacher's school
     const { data: student, error: studentError } = await supabase
       .from('students')
-      .select('id, school_id, has_special_permissions')
+      .select('id, school_id')
       .eq('id', studentId)
       .single();
 
@@ -263,56 +263,27 @@ export async function createExitRequest(
       return { success: false, error: 'Cannot create exit for students from other schools' };
     }
 
-    // Check health card for special rules
-    let requiresScanReturn = true;
-    let minDuration = durationMinutes;
+    // Use duration calculator for health card rules
+    const { calculateExitAllowedDuration } = await import('@/lib/exits/duration-calculator');
     
-    if (student.has_special_permissions) {
-      const [healthCard, currentPeriod] = await Promise.all([
-        getActiveHealthCard(supabase, studentId),
-        getCurrentPeriodInfo(supabase, teacher.school_id),
-      ]);
-      
-      if (healthCard) {
-        requiresScanReturn = healthCard.requires_scan_return ?? true;
-        if (healthCard.min_exit_duration_minutes && healthCard.min_exit_duration_minutes > durationMinutes) {
-          minDuration = healthCard.min_exit_duration_minutes;
-        }
-
-        const periodType = currentPeriod?.period_type;
-        const isAssemblyPeriod = periodType === 'assembly';
-        const isRecessPeriod = periodType === 'break' || periodType === 'lunch';
-
-        if (isAssemblyPeriod && healthCard.allow_assembly_entry === false) {
-          return {
-            success: false,
-            error: 'This student cannot be issued an exit during assembly according to the active health card.',
-          };
-        }
-
-        if (isRecessPeriod && healthCard.allow_recess_entry === false) {
-          return {
-            success: false,
-            error: 'This student cannot be issued an exit during recess according to the active health card.',
-          };
-        }
-
-        if (healthCard.max_exits_per_day && healthCard.max_exits_per_day > 0) {
-          const todaysExitCount = await getStudentExitCountForToday(
-            supabase,
-            teacher.school_id,
-            studentId
-          );
-
-          if (todaysExitCount >= healthCard.max_exits_per_day) {
-            return {
-              success: false,
-              error: `This student has reached the daily exit limit (${healthCard.max_exits_per_day}).`,
-            };
-          }
-        }
-      }
+    let durationResult;
+    try {
+      durationResult = await calculateExitAllowedDuration({
+        studentId,
+        schoolId: teacher.school_id,
+        destinationId: destinationId || 'other',
+        teacherId: session.user.id
+      });
+    } catch (error) {
+      // Duration calculator throws on validation errors (max exits, period restrictions)
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Exit validation failed'
+      };
     }
+
+    const minDuration = Math.max(durationMinutes, durationResult.minimumMinutes);
+    const requiresScanReturn = durationResult.requiresScanReturn;
 
     // Create exit request matching actual DB schema
     // Teacher auto-approves when creating exit request

@@ -776,7 +776,6 @@ function ScannerView({ action, onComplete, onCancel }: ScannerViewProps) {
 
   const qrData = currentStudent
     ? generateStudentQrData({
-        person_id: currentStudent.person_id,
         id: currentStudent.id,
         school_id: currentStudent.school_id,
         card_type: currentStudent.card_type,
