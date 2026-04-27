@@ -82,7 +82,7 @@ export async function middleware(request: NextRequest) {
                             pathname.startsWith('/history');
 
     // Public routes
-    const isPublicRoute = pathname === '/login' || pathname === '/';
+    const isPublicRoute = pathname === '/auth/login' || pathname === '/' || pathname === '/terms' || pathname === '/privacy';
 
     // OPTIMIZATION: Only check auth for protected/public routes
     if (isProtectedRoute || isPublicRoute) {
@@ -95,7 +95,7 @@ export async function middleware(request: NextRequest) {
 
       // Redirect to login if accessing protected route without valid user
       if (isProtectedRoute && (!user || userError)) {
-        const loginUrl = new URL('/login', request.url);
+        const loginUrl = new URL('/auth/login', request.url);
         response = NextResponse.redirect(loginUrl);
         // Clear any stale auth cookies
         response.cookies.delete('sb-access-token');
@@ -104,7 +104,7 @@ export async function middleware(request: NextRequest) {
       }
 
       // Redirect to dashboard if accessing login while authenticated
-      if (isPublicRoute && user && pathname === '/login') {
+      if (isPublicRoute && user && pathname === '/auth/login') {
         return NextResponse.redirect(new URL('/dashboard', request.url));
       }
     }
