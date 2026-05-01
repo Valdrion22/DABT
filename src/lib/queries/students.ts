@@ -41,6 +41,9 @@ export interface Student {
  */
 export async function getStudents(schoolId: string) {
   const supabase = await createClient()
+  // #region agent log
+  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H1',location:'src/lib/queries/students.ts:getStudents',message:'Direct Supabase read path reached',data:{query:'students:list_active'},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
 
   const { data, error } = await supabase
     .from('students')
@@ -63,6 +66,9 @@ export async function getStudentsByClass(
   section: string
 ) {
   const supabase = await createClient()
+  // #region agent log
+  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H1',location:'src/lib/queries/students.ts:getStudentsByClass',message:'Direct Supabase class read reached',data:{query:'students:by_class',grade,section},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
 
   const { data, error } = await supabase
     .from('students')

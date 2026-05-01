@@ -22,7 +22,21 @@ export async function GET(
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  const studentId = parseInt(params.id);
+  const studentId = parseInt(params.id, 10);
+  if (Number.isNaN(studentId)) {
+    return NextResponse.json({ error: 'Invalid student ID' }, { status: 400 });
+  }
+
+  const searchParams = request.nextUrl.searchParams;
+  const range = searchParams.get('range');
+  const rangeToDays: Record<string, number> = {
+    '7d': 7,
+    '30d': 30,
+  };
+  const days = range ? rangeToDays[range] : undefined;
+  const rangeStartIso = days
+    ? new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
+    : null;
 
   // Fetch student
   const { data: student, error: studentError } = await supabase
@@ -43,49 +57,28 @@ export async function GET(
     .eq('student_id', studentId)
     .eq('is_active', true);
 
-  // Fetch timeline (simplified - combine multiple sources)
-  const { data: attendanceLogs } = await supabase
-    .from('attendance_logs')
-    .select('id, scanned_at, status')
+  // Unified timeline source
+  let timelineQuery = supabase
+    .from('student_events')
+    .select('id, event_type, event_timestamp, metadata')
     .eq('student_id', studentId)
-    .order('scanned_at', { ascending: false })
-    .limit(20);
+    .eq('school_id', userData.school_id)
+    .order('event_timestamp', { ascending: false })
+    .limit(120);
 
-  const { data: exitRequests } = await (supabase
-    .from('exit_requests')
-    .select('id, requested_at, status, destination_id')
-    .eq('student_id', studentId)
-    .order('requested_at', { ascending: false })
-    .limit(20) as any);
+  if (rangeStartIso) {
+    timelineQuery = timelineQuery.gte('event_timestamp', rangeStartIso);
+  }
 
-  const { data: behaviorIncidents } = await (supabase
-    .from('behavior_incidents')
-    .select('id, created_at, type, severity_level')
-    .eq('student_id', studentId)
-    .order('created_at', { ascending: false })
-    .limit(20) as any);
+  const { data: eventRows } = await timelineQuery;
 
-  // Combine timeline
-  const timeline = [
-    ...(attendanceLogs || []).map((log: any) => ({
-      id: `attendance-${log.id}`,
-      event_type: 'attendance',
-      timestamp: log.scanned_at,
-      data: log,
-    })),
-    ...(exitRequests || []).map((exit: any) => ({
-      id: `exit-${exit.id}`,
-      event_type: 'exit',
-      timestamp: exit.requested_at,
-      data: exit,
-    })),
-    ...(behaviorIncidents || []).map((incident: any) => ({
-      id: `behavior-${incident.id}`,
-      event_type: 'behavior',
-      timestamp: incident.created_at,
-      data: incident,
-    })),
-  ].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  const timeline = (eventRows || []).map((event: any) => ({
+    id: event.id,
+    // Keep UI-compatible event naming.
+    event_type: event.event_type === 'admin_referral' ? 'referral' : event.event_type,
+    timestamp: event.event_timestamp,
+    data: event.metadata || {},
+  }));
 
   return NextResponse.json({
     student,

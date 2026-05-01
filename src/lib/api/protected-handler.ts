@@ -23,6 +23,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withRateLimit, RATE_LIMITS } from '@/lib/middleware/rate-limit';
 import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 import { createClient } from '@/lib/supabase/server';
+import { PRINCIPAL_ROLES } from '@/lib/auth/role-groups';
 
 export interface ProtectedHandlerConfig {
   /** Rate limit preset or custom config */
@@ -241,7 +242,7 @@ export const ProtectedHandlers = {
         rateLimit: 'READ',
         requireAuth: true,
         requireCSRF: false,
-        requiredRole: ['principal', 'assistant_principal'],
+        requiredRole: [...PRINCIPAL_ROLES],
       },
       handler
     ),

@@ -1,25 +1,29 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 export async function GET(request: NextRequest) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { searchParams } = new URL(request.url);
-  const schoolId = searchParams.get('school_id');
+  const { data: userData } = await supabase
+    .from('users')
+    .select('school_id')
+    .eq('id', user.id)
+    .single();
 
-  if (!schoolId) {
-    return NextResponse.json({ error: 'school_id required' }, { status: 400 });
+  if (!userData?.school_id) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   const { data: profiles, error } = await supabase
     .from('printer_profiles')
     .select('*')
-    .eq('school_id', schoolId)
+    .eq('school_id', userData.school_id)
     .eq('user_id', user.id)
     .order('is_default', { ascending: false })
     .order('last_used_at', { ascending: false });
@@ -33,17 +37,20 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const csrfCheck = await withCSRFProtection(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+  }
+
   const body = await request.json();
   const {
-    school_id,
-    user_id,
     profile_name,
     cards_per_page_default,
     feed_direction,
@@ -54,9 +61,9 @@ export async function POST(request: NextRequest) {
     is_default,
   } = body;
 
-  if (!school_id || !profile_name) {
+  if (!profile_name) {
     return NextResponse.json(
-      { error: 'school_id and profile_name required' },
+      { error: 'profile_name required' },
       { status: 400 }
     );
   }
@@ -68,15 +75,15 @@ export async function POST(request: NextRequest) {
     .eq('id', user.id)
     .single();
 
-  if (!userData || userData.school_id !== school_id) {
+  if (!userData?.school_id) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   const { data: profile, error } = await supabase
     .from('printer_profiles')
     .insert({
-      school_id,
-      user_id: user_id || user.id,
+      school_id: userData.school_id,
+      user_id: user.id,
       profile_name,
       cards_per_page_default: cards_per_page_default || 8,
       feed_direction: feed_direction || 'top_to_bottom',
@@ -98,11 +105,16 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const csrfCheck = await withCSRFProtection(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
   }
 
   const body = await request.json();
@@ -132,11 +144,16 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const csrfCheck = await withCSRFProtection(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
   }
 
   const { searchParams } = new URL(request.url);

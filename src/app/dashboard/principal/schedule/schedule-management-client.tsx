@@ -109,7 +109,7 @@ export function ScheduleManagementClient({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button
-                onClick={() => router.push('/dashboard/principal')}
+                onClick={() => router.push('/dashboard')}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <ArrowLeft className="w-5 h-5 text-slate-600" />
@@ -232,7 +232,7 @@ export function ScheduleManagementClient({
               </h3>
               <div className="space-y-3">
                 <button
-                  onClick={() => router.push('/dashboard/principal/schedule/teachers')}
+                  onClick={() => router.push('/dashboard/schedule/teachers')}
                   className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors text-left"
                 >
                   <Users className="w-5 h-5 text-purple-600" />
@@ -246,7 +246,7 @@ export function ScheduleManagementClient({
                   </div>
                 </button>
                 <button
-                  onClick={() => router.push('/dashboard/principal/schedule/templates')}
+                  onClick={() => router.push('/dashboard/schedule/templates')}
                   className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors text-left"
                 >
                   <Settings className="w-5 h-5 text-blue-600" />
@@ -260,7 +260,7 @@ export function ScheduleManagementClient({
                   </div>
                 </button>
                 <button
-                  onClick={() => router.push('/dashboard/principal/schedule/audit')}
+                  onClick={() => router.push('/dashboard/schedule/audit')}
                   className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors text-left"
                 >
                   <Clock className="w-5 h-5 text-green-600" />

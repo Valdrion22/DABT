@@ -138,7 +138,10 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-slate-400" />
             <span className="text-slate-700">
-              {event.data.destination_id || (language === 'ar' ? 'وجهة غير محددة' : 'Unknown destination')}
+              {event.data.destination_name ||
+                event.data.destination ||
+                event.data.destination_id ||
+                (language === 'ar' ? 'وجهة غير محددة' : 'Unknown destination')}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -176,7 +179,9 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
               event.data.severity_level === 'level_2' ? 'bg-amber-100 text-amber-700' :
               'bg-yellow-100 text-yellow-700'
             }`}>
-              {language === 'ar' ? `مستوى ${event.data.severity_level.split._[1]}` : event.data.severity_level}
+              {language === 'ar'
+                ? `مستوى ${String(event.data.severity_level).split('_')[1] || ''}`
+                : event.data.severity_level}
             </span>
           )}
         </div>

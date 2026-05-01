@@ -9,7 +9,7 @@
 
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -77,6 +77,12 @@ export function DashboardClient({
   const queryClient = useQueryClient();
   const { t, language } = useTranslation();
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H6',location:'src/app/dashboard/dashboard-client.tsx:mount',message:'Dashboard client mounted',data:{role,schoolId,hasSession:Boolean(session)},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
+  }, [role, schoolId, session]);
   
   // Enable unified realtime updates across ALL dashboards
   useUnifiedRealtime({
@@ -92,6 +98,7 @@ export function DashboardClient({
   // CRITICAL: For teachers, personId is set to authUser.id (UUID) which matches class_sessions.teacher_id
   // This is configured in parseUser() in src/lib/auth/parser.ts
   const teacherId = session?.personId;
+  const userId = session?.userId || '';
   
   // Debug: Log session data to diagnose issues
   console.log('🔍 Dashboard Session:', {
@@ -373,7 +380,7 @@ export function DashboardClient({
     setIsRefreshing(true);
     try {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['teacher-schedule'] }),
+        queryClient.invalidateQueries({ queryKey: ['teacher-schedule-optimized'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard-pending-counts'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard-activity'] }),
       ]);
@@ -384,11 +391,9 @@ export function DashboardClient({
     }
   }, [isRefreshing, queryClient, router]);
   
-  // Redirect to role-specific dashboards (except student_affairs - now handled inline)
+  // Redirect to role-specific dashboards
   React.useEffect(() => {
-    if (role === 'principal' || role === 'vice_principal') {
-      router.push('/dashboard/principal');
-    } else if (role === 'attendance_officer') {
+    if (role === 'attendance_officer') {
       router.push('/dashboard/absences');
     }
   }, [role, router]);

@@ -3,8 +3,6 @@
  * Get school start/end times from schedule templates
  */
 
-'use server';
-
 import { createClient } from '@/lib/supabase/server';
 
 interface SchoolHours {

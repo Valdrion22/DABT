@@ -15,8 +15,8 @@ function revalidateBehaviorPaths() {
   revalidatePath('/dashboard/student-affairs');
   revalidatePath('/dashboard/student-affairs/referrals');
   revalidatePath('/dashboard/student-affairs/profile');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/referrals');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/referrals');
   revalidatePath('/dashboard/referrals');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard');

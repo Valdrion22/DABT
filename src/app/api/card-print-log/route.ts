@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 function revalidateCardPaths() {
   revalidatePath('/dashboard/cards');
@@ -10,8 +11,8 @@ function revalidateCardPaths() {
   revalidatePath('/dashboard/student-affairs/cards');
   revalidatePath('/dashboard/student-affairs/print-all');
   revalidatePath('/dashboard/student-affairs/print-student');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/cards');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/cards');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard/teacher/cards');
   revalidatePath('/dashboard');
@@ -25,19 +26,29 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { searchParams } = new URL(request.url);
-  const schoolId = searchParams.get('school_id');
-  const studentId = searchParams.get('student_id');
-  const limit = parseInt(searchParams.get('limit') || '50');
+  const { data: userData } = await supabase
+    .from('users')
+    .select('school_id')
+    .eq('id', user.id)
+    .single();
 
-  if (!schoolId) {
-    return NextResponse.json({ error: 'school_id required' }, { status: 400 });
+  if (!userData?.school_id) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const requestedSchoolId = searchParams.get('school_id');
+  const studentId = searchParams.get('student_id');
+  const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '50', 10), 1), 200);
+
+  if (requestedSchoolId && requestedSchoolId !== userData.school_id) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   let query = supabase
     .from('card_print_log')
     .select('*, students(full_name_ar, full_name_en), users(full_name_ar, full_name_en)')
-    .eq('school_id', schoolId)
+    .eq('school_id', userData.school_id)
     .order('printed_at', { ascending: false })
     .limit(limit);
 
@@ -61,6 +72,11 @@ export async function POST(request: NextRequest) {
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const csrfCheck = await withCSRFProtection(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
   }
 
   const body = await request.json();
@@ -221,6 +237,11 @@ export async function PATCH(request: NextRequest) {
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const csrfCheck = await withCSRFProtection(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
   }
 
   const body = await request.json();

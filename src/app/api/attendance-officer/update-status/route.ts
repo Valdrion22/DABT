@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { updateAttendanceStatus } from '@/lib/api/server/mutations/attendance-officer';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,11 @@ export async function POST(request: NextRequest) {
     
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
     }
     
     // Verify role

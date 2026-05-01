@@ -5,6 +5,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUserSchoolId } from './students'
+import { cachedQuery } from '@/lib/cache/supabase-turso-adapter'
 
 export interface ScanSession {
   id: string
@@ -45,16 +46,28 @@ export interface ScheduleClass {
 export async function getTodaysSessions(schoolId?: string) {
   const supabase = await createClient()
   const effectiveSchoolId = schoolId || await getCurrentUserSchoolId()
+  if (!effectiveSchoolId) {
+    throw new Error('No school ID found')
+  }
   
   const today = new Date().toISOString().split('T')[0]
 
-  const { data, error } = await supabase
-    .from('scan_sessions')
-    .select('*')
-    .eq('school_id', effectiveSchoolId)
-    .gte('started_at', `${today}T00:00:00`)
-    .lte('started_at', `${today}T23:59:59`)
-    .order('started_at', { ascending: false })
+  const { data, error } = await cachedQuery(
+    supabase,
+    'scan_sessions',
+    effectiveSchoolId,
+    async () => {
+      const result = await supabase
+        .from('scan_sessions')
+        .select('*')
+        .eq('school_id', effectiveSchoolId)
+        .gte('started_at', `${today}T00:00:00`)
+        .lte('started_at', `${today}T23:59:59`)
+        .order('started_at', { ascending: false })
+      return { data: result.data, error: result.error }
+    },
+    { ttl: 60, resourceType: 'attendance', cacheKey: `todays_sessions:${today}` }
+  )
 
   if (error) throw error
   return data as any as ScanSession[]
@@ -65,6 +78,9 @@ export async function getTodaysSessions(schoolId?: string) {
  */
 export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
   const supabase = await createClient()
+  // #region agent log
+  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H3',location:'src/lib/queries/attendance.ts:getTeacherScheduleToday',message:'Teacher schedule flow entered',data:{path:'attendance_schedule_today'},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
   
   const { data: { user }, error: userError } = await supabase.auth.getUser()
   if (userError || !user) {
@@ -265,29 +281,54 @@ export async function getClassAttendanceStats(
   const effectiveStartDate = startDate || today
   const effectiveEndDate = endDate || today
 
-  // Get all sessions for this class in date range
-  const { data: sessions, error: sessionsError } = await supabase
-    .from('scan_sessions')
-    .select('id, unique_students, started_at')
-    .eq('school_id', schoolId)
-    .eq('grade', grade)
-    .eq('section', section)
-    .eq('mode', 'attendance')
-    .eq('status', 'completed')
-    .gte('started_at', `${effectiveStartDate}T00:00:00`)
-    .lte('started_at', `${effectiveEndDate}T23:59:59`)
+  const { data: classStatsData, error: classStatsError } = await cachedQuery(
+    supabase,
+    'attendance_class_stats',
+    schoolId,
+    async () => {
+      const { data: sessions, error: sessionsError } = await supabase
+        .from('scan_sessions')
+        .select('id, unique_students, started_at')
+        .eq('school_id', schoolId)
+        .eq('grade', grade)
+        .eq('section', section)
+        .eq('mode', 'attendance')
+        .eq('status', 'completed')
+        .gte('started_at', `${effectiveStartDate}T00:00:00`)
+        .lte('started_at', `${effectiveEndDate}T23:59:59`)
 
-  if (sessionsError) throw sessionsError
+      if (sessionsError) return { data: null, error: sessionsError }
 
-  // Get total students in class
-  const { count: totalStudents } = await supabase
-    .from('students')
-    .select('*', { count: 'exact', head: true })
-    .eq('school_id', schoolId)
-    .eq('grade', grade)
-    .eq('section', section)
-    .eq('is_active', true)
-    .eq('is_deleted', false)
+      const { count: totalStudents, error: totalStudentsError } = await supabase
+        .from('students')
+        .select('*', { count: 'exact', head: true })
+        .eq('school_id', schoolId)
+        .eq('grade', grade)
+        .eq('section', section)
+        .eq('is_active', true)
+        .eq('is_deleted', false)
+
+      if (totalStudentsError) return { data: null, error: totalStudentsError }
+
+      return {
+        data: {
+          sessions: sessions || [],
+          totalStudents: totalStudents || 0,
+        },
+        error: null,
+      }
+    },
+    {
+      ttl: 120,
+      resourceType: 'attendance',
+      cacheKey: `class_stats:${grade}:${section}:${effectiveStartDate}:${effectiveEndDate}`,
+    }
+  )
+
+  if (classStatsError || !classStatsData) throw classStatsError || new Error('Failed to load class stats')
+
+  const sessions = classStatsData.sessions as Array<{ id: string; unique_students: number | null; started_at: string }>
+  const totalStudents = classStatsData.totalStudents as number
 
   const totalSessions = sessions?.length || 0
   const totalPresent = (sessions as any[])?.reduce((sum: number, s: any) => sum + (s.unique_students || 0), 0) || 0
@@ -315,42 +356,57 @@ export async function getStudentsForSession(
 ) {
   const supabase = await createClient()
 
-  // Get all students in the class
-  const { data: students, error: studentsError } = await supabase
-    .from('students')
-    .select('id, person_id, full_name_en, full_name_ar, student_id_number, photo_url, grade, section')
-    .eq('school_id', schoolId)
-    .eq('grade', grade)
-    .eq('section', section)
-    .eq('is_active', true)
-    .eq('is_deleted', false)
-    .order('full_name_ar')
+  const { data, error } = await cachedQuery(
+    supabase,
+    'students',
+    schoolId,
+    async () => {
+      const { data: students, error: studentsError } = await supabase
+        .from('students')
+        .select('id, person_id, full_name_en, full_name_ar, student_id_number, photo_url, grade, section')
+        .eq('school_id', schoolId)
+        .eq('grade', grade)
+        .eq('section', section)
+        .eq('is_active', true)
+        .eq('is_deleted', false)
+        .order('full_name_ar')
 
-  if (studentsError) throw studentsError
+      if (studentsError) return { data: null, error: studentsError }
 
-  // If session ID provided, get already scanned students
-  let scannedPersonIds: number[] = []
-  if (sessionId) {
-    const { data: scanEvents } = await supabase
-      .from('scan_events')
-      .select('person_id')
-      .eq('session_id', sessionId)
+      let scannedPersonIds: number[] = []
+      if (sessionId) {
+        const { data: scanEvents } = await supabase
+          .from('scan_events')
+          .select('person_id')
+          .eq('session_id', sessionId)
 
-    scannedPersonIds = (scanEvents as any[])?.map((e: any) => e.person_id) || []
-  }
+        scannedPersonIds = (scanEvents as any[])?.map((e: any) => e.person_id) || []
+      }
 
-  // Map to scanner format
-  return (students as any[])?.map((s: any) => ({
-    id: s.person_id?.toString() || s.id.toString(),
-    name: s?.full_name_ar || s.full_name_en || 'Unknown',
-    nameEn: s.full_name_en,
-    nameAr: s?.full_name_ar,
-    studentId: s.student_id_number,
-    photo: s.photo_url,
-    grade: s.grade,
-    section: s.section,
-    isPresent: scannedPersonIds.includes(s.person_id || 0),
-  })) || []
+      return {
+        data: (students as any[])?.map((s: any) => ({
+          id: s.person_id?.toString() || s.id.toString(),
+          name: s?.full_name_ar || s.full_name_en || 'Unknown',
+          nameEn: s.full_name_en,
+          nameAr: s?.full_name_ar,
+          studentId: s.student_id_number,
+          photo: s.photo_url,
+          grade: s.grade,
+          section: s.section,
+          isPresent: scannedPersonIds.includes(s.person_id || 0),
+        })) || [],
+        error: null,
+      }
+    },
+    {
+      ttl: sessionId ? 30 : 300,
+      resourceType: 'students',
+      cacheKey: `session_students:${grade}:${section}:${sessionId || 'none'}`,
+    }
+  )
+
+  if (error) throw error
+  return data || []
 }
 
 

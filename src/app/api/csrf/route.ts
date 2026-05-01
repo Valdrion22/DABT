@@ -15,7 +15,7 @@
 import { NextRequest } from 'next/server';
 import { getCSRFToken } from '@/lib/middleware/csrf-protection';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   return getCSRFToken(request);

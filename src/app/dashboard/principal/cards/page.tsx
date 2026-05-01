@@ -1,30 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { CardsOverviewClient } from './cards-overview-client';
 
 export default async function CardsOverviewPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) redirect('/login');
-
-  const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role, id')
-    .eq('id', user.id)
-    .single();
-
-  if (!userData || !userData.school_id) redirect('/login');
-  
-  if (userData.role !== 'principal' && userData.role !== 'assistant_principal') {
-    redirect('/dashboard');
-  }
-
-  return (
-    <CardsOverviewClient
-      schoolId={userData.school_id}
-      userId={userData.id}
-      userRole={userData.role}
-    />
-  );
+  redirect('/dashboard/cards');
 }

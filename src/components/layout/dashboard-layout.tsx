@@ -241,7 +241,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           label: 'Analytics',
           labelAr: 'التحليلات',
           icon: BarChart3,
-          href: '/dashboard/principal/analytics',
+          href: '/dashboard/analytics',
         },
         {
           id: 'settings',

@@ -9,6 +9,10 @@ let reader: BrowserQRCodeReader | null = null;
 let frameCount = 0;
 let adaptiveScale = 0.5;
 let lastDecodeTime = 0;
+let gpuCanvas: OffscreenCanvas | null = null;
+let gpuCtx: OffscreenCanvasRenderingContext2D | null = null;
+let cpuCanvas: HTMLCanvasElement | null = null;
+let cpuCtx: CanvasRenderingContext2D | null = null;
 
 // Prediction model for ROI
 interface ROI {
@@ -16,6 +20,11 @@ interface ROI {
   y: number;
   width: number;
   height: number;
+}
+
+interface ExtractOptions {
+  frameSkip?: number;
+  scaleMultiplier?: number;
 }
 
 const roiHistory: ROI[] = [];
@@ -63,35 +72,48 @@ export async function decode(
  */
 export function extractFrame(
   video: HTMLVideoElement,
-  useGPU: boolean = true
+  useGPU: boolean = true,
+  options: ExtractOptions = {}
 ): ImageData | null {
-  // Frame skip optimization (every 3rd frame)
+  const frameSkip = Math.max(1, Math.floor(options.frameSkip ?? 3));
+  const scaleMultiplier = Math.max(0.5, Math.min(1.5, options.scaleMultiplier ?? 1));
+
+  // Frame skip optimization (configurable by mode)
   frameCount++;
-  if (frameCount % 3 !== 0) {
+  if (frameCount % frameSkip !== 0) {
     return null;
   }
 
   // Adaptive resolution
   updateAdaptiveScale();
 
-  const width = Math.floor(video.videoWidth * adaptiveScale);
-  const height = Math.floor(video.videoHeight * adaptiveScale);
+  const effectiveScale = Math.max(0.25, Math.min(1.25, adaptiveScale * scaleMultiplier));
+  const width = Math.floor(video.videoWidth * effectiveScale);
+  const height = Math.floor(video.videoHeight * effectiveScale);
 
   if (width === 0 || height === 0) return null;
 
   // Try GPU-accelerated extraction
   if (useGPU && typeof OffscreenCanvas !== 'undefined') {
     try {
-      const canvas = new OffscreenCanvas(width, height);
-      const ctx = canvas.getContext('2d', {
-        alpha: false,
-        desynchronized: true,
-        willReadFrequently: false, // GPU mode
-      });
+      if (!gpuCanvas) {
+        gpuCanvas = new OffscreenCanvas(width, height);
+      }
+      if (!gpuCtx) {
+        gpuCtx = gpuCanvas.getContext('2d', {
+          alpha: false,
+          desynchronized: true,
+          willReadFrequently: false, // GPU mode
+        });
+      }
+      if (gpuCanvas.width !== width || gpuCanvas.height !== height) {
+        gpuCanvas.width = width;
+        gpuCanvas.height = height;
+      }
 
-      if (ctx) {
-        ctx.drawImage(video, 0, 0, width, height);
-        return ctx.getImageData(0, 0, width, height);
+      if (gpuCtx) {
+        gpuCtx.drawImage(video, 0, 0, width, height);
+        return gpuCtx.getImageData(0, 0, width, height);
       }
     } catch {
       // Fallback to CPU
@@ -99,20 +121,24 @@ export function extractFrame(
   }
 
   // CPU fallback
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  if (!cpuCanvas) {
+    cpuCanvas = document.createElement('canvas');
+  }
+  if (!cpuCtx) {
+    cpuCtx = cpuCanvas.getContext('2d', {
+      alpha: false,
+      desynchronized: true,
+      willReadFrequently: true,
+    });
+  }
+  if (!cpuCtx) return null;
+  if (cpuCanvas.width !== width || cpuCanvas.height !== height) {
+    cpuCanvas.width = width;
+    cpuCanvas.height = height;
+  }
 
-  const ctx = canvas.getContext('2d', {
-    alpha: false,
-    desynchronized: true,
-    willReadFrequently: true,
-  });
-
-  if (!ctx) return null;
-
-  ctx.drawImage(video, 0, 0, width, height);
-  return ctx.getImageData(0, 0, width, height);
+  cpuCtx.drawImage(video, 0, 0, width, height);
+  return cpuCtx.getImageData(0, 0, width, height);
 }
 
 /**
@@ -120,72 +146,92 @@ export function extractFrame(
  */
 export function extractROI(
   video: HTMLVideoElement,
-  useGPU: boolean = true
+  useGPU: boolean = true,
+  options: ExtractOptions = {}
 ): ImageData | null {
   const roi = predictROI();
   
   if (!roi) {
-    return extractFrame(video, useGPU);
+    return extractFrame(video, useGPU, options);
   }
 
+  const scaleMultiplier = Math.max(0.5, Math.min(1.5, options.scaleMultiplier ?? 1));
+
   // Extract only ROI region
-  const width = Math.floor(roi.width * adaptiveScale);
-  const height = Math.floor(roi.height * adaptiveScale);
+  const effectiveScale = Math.max(0.25, Math.min(1.25, adaptiveScale * scaleMultiplier));
+  const clampedX = Math.max(0, roi.x);
+  const clampedY = Math.max(0, roi.y);
+  const clampedW = Math.max(1, Math.min(roi.width, video.videoWidth - clampedX));
+  const clampedH = Math.max(1, Math.min(roi.height, video.videoHeight - clampedY));
+  const width = Math.floor(clampedW * effectiveScale);
+  const height = Math.floor(clampedH * effectiveScale);
 
   if (width === 0 || height === 0) return null;
 
   if (useGPU && typeof OffscreenCanvas !== 'undefined') {
     try {
-      const canvas = new OffscreenCanvas(width, height);
-      const ctx = canvas.getContext('2d', {
-        alpha: false,
-        desynchronized: true,
-        willReadFrequently: false,
-      });
+      if (!gpuCanvas) {
+        gpuCanvas = new OffscreenCanvas(width, height);
+      }
+      if (!gpuCtx) {
+        gpuCtx = gpuCanvas.getContext('2d', {
+          alpha: false,
+          desynchronized: true,
+          willReadFrequently: false,
+        });
+      }
+      if (gpuCanvas.width !== width || gpuCanvas.height !== height) {
+        gpuCanvas.width = width;
+        gpuCanvas.height = height;
+      }
 
-      if (ctx) {
-        ctx.drawImage(
+      if (gpuCtx) {
+        gpuCtx.drawImage(
           video,
-          roi.x, roi.y, roi.width, roi.height,
+          clampedX, clampedY, clampedW, clampedH,
           0, 0, width, height
         );
-        return ctx.getImageData(0, 0, width, height);
+        return gpuCtx.getImageData(0, 0, width, height);
       }
     } catch {
       // Fallback
     }
   }
 
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  if (!cpuCanvas) {
+    cpuCanvas = document.createElement('canvas');
+  }
+  if (!cpuCtx) {
+    cpuCtx = cpuCanvas.getContext('2d', {
+      alpha: false,
+      desynchronized: true,
+      willReadFrequently: true,
+    });
+  }
+  if (!cpuCtx) return null;
+  if (cpuCanvas.width !== width || cpuCanvas.height !== height) {
+    cpuCanvas.width = width;
+    cpuCanvas.height = height;
+  }
 
-  const ctx = canvas.getContext('2d', {
-    alpha: false,
-    desynchronized: true,
-    willReadFrequently: true,
-  });
-
-  if (!ctx) return null;
-
-  ctx.drawImage(
+  cpuCtx.drawImage(
     video,
-    roi.x, roi.y, roi.width, roi.height,
+    clampedX, clampedY, clampedW, clampedH,
     0, 0, width, height
   );
-  return ctx.getImageData(0, 0, width, height);
+  return cpuCtx.getImageData(0, 0, width, height);
 }
 
 /**
  * Adaptive resolution based on performance
  */
 function updateAdaptiveScale(): void {
-  if (lastDecodeTime > 16) {
+  if (lastDecodeTime > 24) {
     // Too slow, reduce quality
     adaptiveScale = Math.max(0.25, adaptiveScale - 0.05);
-  } else if (lastDecodeTime < 8) {
+  } else if (lastDecodeTime < 10) {
     // Fast enough, increase quality
-    adaptiveScale = Math.min(0.6, adaptiveScale + 0.05);
+    adaptiveScale = Math.min(1.0, adaptiveScale + 0.05);
   }
 }
 
@@ -250,4 +296,8 @@ export function reset(): void {
   adaptiveScale = 0.5;
   lastDecodeTime = 0;
   roiHistory.length = 0;
+  gpuCanvas = null;
+  gpuCtx = null;
+  cpuCanvas = null;
+  cpuCtx = null;
 }

@@ -93,8 +93,8 @@ export async function submitAttendanceBulk(scans: unknown[]) {
     revalidatePath('/dashboard/absences/students');
     revalidatePath('/dashboard/absences/classes');
     revalidatePath('/dashboard/absences/audit');
-    revalidatePath('/dashboard/principal');
-    revalidatePath('/dashboard/principal/attendance');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/attendance');
     revalidatePath('/dashboard/student-affairs');
     revalidatePath('/dashboard');
 

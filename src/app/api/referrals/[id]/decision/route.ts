@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
+import { LEADERSHIP_ROLES, hasAllowedRole } from '@/lib/auth/role-groups';
+import { badRequest, forbidden, internalServerError, notFound, unauthorized } from '@/lib/api/http-response';
 
-const ALLOWED_DECIDER_ROLES = ['principal', 'assistant_principal', 'admin'];
+const ALLOWED_DECIDER_ROLES = LEADERSHIP_ROLES;
 
 function revalidateReferralPaths() {
   revalidatePath('/dashboard/referrals');
   revalidatePath('/dashboard/student-affairs');
   revalidatePath('/dashboard/student-affairs/referrals');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/referrals');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/referrals');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard');
 }
@@ -23,7 +26,12 @@ export async function POST(
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return unauthorized();
+    }
+
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return forbidden(csrfCheck.reason);
     }
 
     const { data: profile } = await supabase
@@ -32,26 +40,26 @@ export async function POST(
       .eq('id', user.id)
       .single();
 
-    if (!profile?.school_id || !ALLOWED_DECIDER_ROLES.includes(profile.role)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!profile?.school_id || !hasAllowedRole(profile.role, ALLOWED_DECIDER_ROLES)) {
+      return forbidden();
     }
 
     const body = await request.json().catch(() => ({}));
     const { decision } = body;
 
     if (!decision || typeof decision !== 'string') {
-      return NextResponse.json({ error: 'decision required' }, { status: 400 });
+      return badRequest('decision required');
     }
 
     // Sanitize and validate decision text
     const sanitizedDecision = decision.trim();
     
     if (sanitizedDecision.length === 0) {
-      return NextResponse.json({ error: 'decision cannot be empty' }, { status: 400 });
+      return badRequest('decision cannot be empty');
     }
     
     if (sanitizedDecision.length > 2000) {
-      return NextResponse.json({ error: 'decision too long (max 2000 chars)' }, { status: 400 });
+      return badRequest('decision too long (max 2000 chars)');
     }
 
     const { data: referral, error: fetchError } = await supabase
@@ -62,7 +70,7 @@ export async function POST(
       .single();
 
     if (fetchError || !referral) {
-      return NextResponse.json({ error: 'Referral not found' }, { status: 404 });
+      return notFound('Referral not found');
     }
 
     const { data, error } = await supabase
@@ -85,9 +93,6 @@ export async function POST(
     return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error('Error recording decision:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return internalServerError(error instanceof Error ? error.message : undefined);
   }
 }

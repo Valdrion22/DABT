@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getStudentsByClass } from '@/lib/queries/students';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 /**
  * GET /api/attendance/session
@@ -71,6 +72,22 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const supabase = (await createClient()) as any;
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json(
+        { success: false, error: 'CSRF validation failed' },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     
     const { sessionId, scannedPersonIds, classData } = body;
@@ -79,15 +96,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, error: 'Invalid scanned person IDs' },
         { status: 400 }
-      );
-    }
-
-    // Get current user (secure method)
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401 }
       );
     }
 
@@ -108,6 +116,19 @@ export async function POST(request: NextRequest) {
     }
 
     const schoolId = (userData as any).school_id as string;
+
+    const { data: roleData } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', userId)
+      .single();
+
+    if (!roleData || !['teacher', 'attendance_officer', 'admin', 'principal', 'assistant_principal', 'vice_principal'].includes(roleData.role)) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden' },
+        { status: 403 }
+      );
+    }
 
     // Get teacher info (person_id may be null for some users)
     const { data: teacher } = await supabase
@@ -155,6 +176,22 @@ export async function POST(request: NextRequest) {
         { success: false, error: 'No session ID provided' },
         { status: 400 }
       );
+    }
+
+    if (finalSessionId) {
+      const { data: existingSession } = await supabase
+        .from('scan_sessions')
+        .select('id')
+        .eq('id', finalSessionId)
+        .eq('school_id', schoolId)
+        .maybeSingle();
+
+      if (!existingSession) {
+        return NextResponse.json(
+          { success: false, error: 'Session not found in your school' },
+          { status: 404 }
+        );
+      }
     }
 
     // Create scan events for each scanned student

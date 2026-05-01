@@ -140,7 +140,7 @@ export async function approveExit(exitId: number) {
 
     // Revalidate the exits page
     revalidatePath('/dashboard/exits');
-    revalidatePath('/dashboard/principal/exits');
+    revalidatePath('/dashboard/exits');
 
     return { success: true };
   } catch (error) {
@@ -211,7 +211,7 @@ export async function rejectExit(exitId: number) {
 
     // Revalidate the exits page
     revalidatePath('/dashboard/exits');
-    revalidatePath('/dashboard/principal/exits');
+    revalidatePath('/dashboard/exits');
 
     return { success: true };
   } catch (error) {
@@ -397,7 +397,7 @@ export async function createExitRequest(
 
     // Revalidate the exits page
     revalidatePath('/dashboard/exits');
-    revalidatePath('/dashboard/principal/exits');
+    revalidatePath('/dashboard/exits');
 
     return { success: true, data };
   } catch (error) {
@@ -504,8 +504,8 @@ export async function markExitReturned(
     revalidatePath('/dashboard/exits');
     revalidatePath('/dashboard/active-exits');
     revalidatePath('/dashboard/late-returns');
-    revalidatePath('/dashboard/principal/exits');
-    revalidatePath('/dashboard/principal/live-movement');
+    revalidatePath('/dashboard/exits');
+    revalidatePath('/dashboard/live-movement');
     revalidatePath('/dashboard/student-affairs');
     revalidatePath('/dashboard/student-affairs/active-exits');
     revalidatePath('/dashboard/student-affairs/late-returns');

@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ScanType } from '../lib/mode-config';
-import { decodeQR } from '@/lib/scanner';
+import { batchDecodeQR, decodeQR } from '@/lib/scanner';
 
 export interface ScanResult {
   data: string;
@@ -33,6 +33,7 @@ export function useScanner(
 
   const animationFrameRef = useRef<number | null>(null);
   const scannedSetRef = useRef<Set<string>>(new Set());
+  const recentScansRef = useRef<Map<string, number>>(new Map());
   const lastScanTimeRef = useRef<number>(0);
   const isScanningRef = useRef(false);
   const pausedForSingleScanRef = useRef(false); // NEW: track single-mode pause
@@ -60,53 +61,69 @@ export function useScanner(
       const decodeStart = Date.now();
 
       try {
-        // Use production QR decoder
-        const result = await decodeQR(videoElement);
-
-        if (result && result.studentId) {
+        if (scanType === 'multi') {
+          const results = await batchDecodeQR(videoElement, 30, {
+            mode: 'multi',
+            priority: 'ultra',
+          });
           const now = Date.now();
           const decodeMs = now - decodeStart;
+          let processedCount = 0;
 
-          // Mode-aware debounce
-          const debounceMs = scanType === 'multi' ? 100 : 300;
-          
-          if (now - lastScanTimeRef.current < debounceMs) {
-            isScanningRef.current = false;
-            animationFrameRef.current = requestAnimationFrame(scanFrame);
-            return;
-          }
-
-          // Check for duplicates in multi mode
-          if (scanType === 'multi' && scannedSetRef.current.has(result.studentId)) {
-            // Duplicate detected - trigger callback for visual feedback
+          for (const result of results) {
+            if (!result?.studentId) continue;
+            const lastSeenAt = recentScansRef.current.get(result.studentId) ?? 0;
+            if (now - lastSeenAt < 900) continue;
+            recentScansRef.current.set(result.studentId, now);
+            scannedSetRef.current.add(result.studentId);
             onScan(result.studentId);
-            isScanningRef.current = false;
-            animationFrameRef.current = requestAnimationFrame(scanFrame);
-            return;
+            processedCount += 1;
           }
 
           lastScanTimeRef.current = now;
-
-          if (scanType === 'multi') {
-            scannedSetRef.current.add(result.studentId);
+          if (processedCount > 0) {
+            setMetrics((prev) => ({
+              ...prev,
+              codesDetected: prev.codesDetected + processedCount,
+              decodeMs,
+            }));
           }
+        } else {
+          // Single mode decoder
+          const result = await decodeQR(videoElement, {
+            mode: 'single',
+            priority: 'balanced',
+          });
 
-          onScan(result.studentId);
+          if (result && result.studentId) {
+            const now = Date.now();
+            const decodeMs = now - decodeStart;
 
-          // Single mode: pause scanning briefly to show success
-          if (scanType === 'single') {
+            // Single mode debounce
+            const debounceMs = 300;
+            if (now - lastScanTimeRef.current < debounceMs) {
+              isScanningRef.current = false;
+              animationFrameRef.current = requestAnimationFrame(scanFrame);
+              return;
+            }
+
+            lastScanTimeRef.current = now;
+            onScan(result.studentId);
+
+            // Single mode: pause scanning briefly to show success
             pausedForSingleScanRef.current = true;
             setTimeout(() => {
               pausedForSingleScanRef.current = false;
               scannedSetRef.current.clear(); // Clear to allow same student re-scan
+              recentScansRef.current.clear();
             }, 1200);
-          }
 
-          setMetrics((prev) => ({
-            ...prev,
-            codesDetected: prev.codesDetected + 1,
-            decodeMs,
-          }));
+            setMetrics((prev) => ({
+              ...prev,
+              codesDetected: prev.codesDetected + 1,
+              decodeMs,
+            }));
+          }
         }
       } catch (error) {
         console.error('QR decode error:', error);
@@ -139,6 +156,7 @@ export function useScanner(
   const startScanning = () => {
     setIsScanning(true);
     scannedSetRef.current.clear();
+    recentScansRef.current.clear();
   };
 
   const stopScanning = () => {
@@ -150,6 +168,7 @@ export function useScanner(
 
   const reset = () => {
     scannedSetRef.current.clear();
+    recentScansRef.current.clear();
     pausedForSingleScanRef.current = false;
     setMetrics({
       fps: 0,

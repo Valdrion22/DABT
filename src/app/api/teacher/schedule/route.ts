@@ -11,9 +11,9 @@ import { createClient } from '@/lib/supabase/server';
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
-    const teacherId = searchParams.get('teacherId');
+    const requestedTeacherId = searchParams.get('teacherId');
 
-    if (!teacherId) {
+    if (!requestedTeacherId) {
       return NextResponse.json(
         { error: 'Teacher ID required' },
         { status: 400 }
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 
     const { data: userData } = await supabase
       .from('users')
-      .select('school_id')
+      .select('school_id, role')
       .eq('id', user.id)
       .single();
 
@@ -38,6 +38,13 @@ export async function GET(request: NextRequest) {
     if (!schoolId) {
       return NextResponse.json({ error: 'School ID not found' }, { status: 400 });
     }
+
+    const isLeadership = ['admin', 'principal', 'assistant_principal', 'vice_principal'].includes(userData.role);
+    if (!isLeadership && requestedTeacherId !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const teacherId = requestedTeacherId;
 
     const today = new Date();
     const dayOfWeek = today.getDay();
@@ -86,7 +93,7 @@ export async function GET(request: NextRequest) {
     // QUERY 2: Get ALL attendance for today (ONE query, not N queries)
     const { data: attendance, error: attendanceError } = await supabase
       .from('scan_sessions')
-      .select('grade, section, subject, period_number, present_count, absent_count, late_count, status')
+      .select('id, grade, section, subject, period_number, present_count, absent_count, late_count, status')
       .eq('teacher_id', teacherId)
       .eq('session_date', todayStr)
       .eq('mode', 'attendance')

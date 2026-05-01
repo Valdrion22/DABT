@@ -1,13 +1,14 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 function revalidateReferralPaths() {
   revalidatePath('/dashboard/referrals');
   revalidatePath('/dashboard/student-affairs');
   revalidatePath('/dashboard/student-affairs/referrals');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/referrals');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/referrals');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard');
 }
@@ -17,6 +18,10 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   const supabase = await createClient();
+  const csrfCheck = await withCSRFProtection(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+  }
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {

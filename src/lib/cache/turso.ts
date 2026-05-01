@@ -39,9 +39,15 @@ export async function getCached<T>(
 ): Promise<T> {
   const { ttl = 300, resourceType = 'general' } = options;
   const cacheKey = `${schoolId}:${key}`;
+  // #region agent log
+  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H2',location:'src/lib/cache/turso.ts:getCached:entry',message:'getCached called',data:{resourceType,ttl,key},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
   
   // Skip cache if Turso not configured
   if (!turso) {
+    // #region agent log
+    fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H4',location:'src/lib/cache/turso.ts:getCached:no_turso',message:'Turso unavailable, bypassing cache',data:{resourceType,key},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     return fetcher();
   }
   
@@ -57,6 +63,9 @@ export async function getCached<T>(
     });
     
     if (cached.rows.length > 0) {
+      // #region agent log
+      fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H2',location:'src/lib/cache/turso.ts:getCached:hit',message:'Cache hit',data:{resourceType,key},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       // Cache hit - update stats
       await turso.execute({
         sql: `
@@ -77,6 +86,9 @@ export async function getCached<T>(
   }
   
   // Cache miss - fetch from source
+  // #region agent log
+  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H2',location:'src/lib/cache/turso.ts:getCached:miss',message:'Cache miss, falling back to source',data:{resourceType,key},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
   await updateStats(schoolId, 'miss');
   const data = await fetcher();
   

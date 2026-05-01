@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 export async function POST(
   request: NextRequest,
@@ -14,6 +15,11 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+    }
+
     const { data: profile } = await supabase
       .from('users')
       .select('school_id, role')
@@ -21,6 +27,10 @@ export async function POST(
       .single();
 
     if (!profile?.school_id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    if (!['teacher', 'student_affairs', 'principal', 'assistant_principal', 'vice_principal', 'admin'].includes(profile.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -66,8 +76,8 @@ export async function POST(
     revalidatePath('/dashboard/exits');
     revalidatePath('/dashboard/active-exits');
     revalidatePath('/dashboard/late-returns');
-    revalidatePath('/dashboard/principal/exits');
-    revalidatePath('/dashboard/principal/live-movement');
+    revalidatePath('/dashboard/exits');
+    revalidatePath('/dashboard/live-movement');
     revalidatePath('/dashboard/student-affairs');
     revalidatePath('/dashboard/student-affairs/active-exits');
     revalidatePath('/dashboard/student-affairs/late-returns');

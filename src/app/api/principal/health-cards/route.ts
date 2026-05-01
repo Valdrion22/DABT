@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
+import { LEADERSHIP_ROLES, hasAllowedRole } from '@/lib/auth/role-groups';
+import { forbidden, internalServerError, notFound, unauthorized } from '@/lib/api/http-response';
 
 function revalidateHealthCardPaths() {
   revalidatePath('/dashboard/health-cards');
   revalidatePath('/dashboard/student-affairs');
   revalidatePath('/dashboard/student-affairs/health-cards');
   revalidatePath('/dashboard/student-affairs/profile');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/health-cards');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/health-cards');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard');
 }
@@ -19,25 +22,12 @@ function revalidateHealthCardPaths() {
  */
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const schoolId = searchParams.get('schoolId');
-
-    if (!schoolId) {
-      return NextResponse.json(
-        { success: false, error: 'School ID required' },
-        { status: 400 }
-      );
-    }
-
     const supabase = await createClient() as any;
     
     // Verify user is principal
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return unauthorized();
     }
 
     const { data: userData } = await supabase
@@ -46,11 +36,8 @@ export async function GET(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
-    if (!userData || userData.role !== 'principal' || userData.school_id !== schoolId) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden' },
-        { status: 403 }
-      );
+    if (!userData || !hasAllowedRole(userData.role, LEADERSHIP_ROLES)) {
+      return forbidden();
     }
 
     // Fetch health cards with student info
@@ -67,7 +54,7 @@ export async function GET(request: NextRequest) {
           student_id_number
         )
       `)
-      .eq('school_id', schoolId)
+      .eq('school_id', userData.school_id)
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -85,13 +72,7 @@ export async function GET(request: NextRequest) {
 
   } catch (error) {
     console.error('API Error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Internal server error'
-      },
-      { status: 500 }
-    );
+    return internalServerError(error instanceof Error ? error.message : undefined);
   }
 }
 
@@ -102,15 +83,17 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient() as any;
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return forbidden(csrfCheck.reason);
+    }
+
     const body = await request.json();
 
     // Verify user is principal
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return unauthorized();
     }
 
     const { data: userData } = await supabase
@@ -119,11 +102,8 @@ export async function POST(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
-    if (!userData || userData.role !== 'principal') {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden' },
-        { status: 403 }
-      );
+    if (!userData || !hasAllowedRole(userData.role, LEADERSHIP_ROLES)) {
+      return forbidden();
     }
 
     // Verify student belongs to same school
@@ -134,10 +114,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (!student || student.school_id !== userData.school_id) {
-      return NextResponse.json(
-        { success: false, error: 'Student not found in your school' },
-        { status: 404 }
-      );
+      return notFound('Student not found in your school');
     }
 
     // Create health card
@@ -169,12 +146,6 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error('API Error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Internal server error'
-      },
-      { status: 500 }
-    );
+    return internalServerError(error instanceof Error ? error.message : undefined);
   }
 }

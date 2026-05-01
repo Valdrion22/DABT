@@ -66,11 +66,11 @@ export interface AttendanceDetail {
 }
 
 export interface HistoryFilters {
-  teacherId?: number;
-  schoolId?: number;
+  teacherId?: string | number;
+  schoolId?: string | number;
   dateRange?: 'today' | 'week' | 'month' | 'custom';
   startDate?: string;
   endDate?: string;
   eventType?: string;
-  classId?: number;
+  classId?: string | number;
 }

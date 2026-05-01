@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { autoCancelLateIfEarlyDismissal } from '@/lib/health-cards/privilege-system';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 /**
  * POST /api/attendance/process-scan
@@ -54,6 +55,55 @@ export async function POST(request: NextRequest) {
     }
 
     const schoolId = userData.school_id;
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json(
+        { success: false, error: 'CSRF validation failed' },
+        { status: 403 }
+      );
+    }
+
+    const { data: roleData } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    if (!roleData || !['teacher', 'attendance_officer', 'admin', 'principal', 'assistant_principal', 'vice_principal'].includes(roleData.role)) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden' },
+        { status: 403 }
+      );
+    }
+
+    const { data: studentRecord } = await supabase
+      .from('students')
+      .select('id')
+      .eq('id', studentId)
+      .eq('school_id', schoolId)
+      .maybeSingle();
+
+    if (!studentRecord) {
+      return NextResponse.json(
+        { success: false, error: 'Student not found in your school' },
+        { status: 404 }
+      );
+    }
+
+    const { data: sessionRecord } = await supabase
+      .from('scan_sessions')
+      .select('id')
+      .eq('id', sessionId)
+      .eq('school_id', schoolId)
+      .maybeSingle();
+
+    if (!sessionRecord) {
+      return NextResponse.json(
+        { success: false, error: 'Session not found in your school' },
+        { status: 404 }
+      );
+    }
+
     const scanTime = arrivalTime ? new Date(arrivalTime) : new Date();
 
     // Get current period info to determine if late

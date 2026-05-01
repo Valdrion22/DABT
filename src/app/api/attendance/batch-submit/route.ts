@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { BatchSubmitPayload, BatchSubmitResponse } from '@/lib/attendance/types';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,6 +17,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+    }
+
+    const { data: userData } = await supabase
+      .from('users')
+      .select('school_id, role')
+      .eq('id', user.id)
+      .single();
+
+    if (!userData?.school_id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    if (!['teacher', 'admin', 'principal', 'assistant_principal', 'vice_principal', 'attendance_officer'].includes(userData.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const payload: BatchSubmitPayload = await request.json();
 
     // Validate payload
@@ -24,6 +44,26 @@ export async function POST(request: NextRequest) {
     }
 
     const { session, scannedStudents } = payload;
+    const isLeadership = ['admin', 'principal', 'assistant_principal', 'vice_principal', 'attendance_officer'].includes(userData.role);
+    const effectiveTeacherId = isLeadership ? (session.teacherId || user.id) : user.id;
+
+    // Validate all scanned students belong to actor's school.
+    const studentIds = scannedStudents.map((student) => parseInt(student.studentId, 10)).filter((id) => !Number.isNaN(id));
+    if (studentIds.length !== scannedStudents.length) {
+      return NextResponse.json({ error: 'Invalid student IDs' }, { status: 400 });
+    }
+
+    const { data: validStudents } = await supabase
+      .from('students')
+      .select('id')
+      .eq('school_id', userData.school_id)
+      .in('id', studentIds);
+
+    const validStudentIds = new Set((validStudents || []).map((s: any) => s.id));
+    const hasForeignStudent = studentIds.some((id) => !validStudentIds.has(id));
+    if (hasForeignStudent) {
+      return NextResponse.json({ error: 'One or more students do not belong to your school' }, { status: 403 });
+    }
 
     // 1. Create or update scan_session
     const { data: scanSession, error: sessionError } = await supabase
@@ -31,8 +71,8 @@ export async function POST(request: NextRequest) {
       .upsert(
         {
           id: session.sessionId,
-          school_id: session.schoolId,
-          teacher_id: session.teacherId,
+          school_id: userData.school_id,
+          teacher_id: effectiveTeacherId,
           grade: session.grade,
           section: session.section,
           period_number: session.periodNumber,
@@ -61,12 +101,12 @@ export async function POST(request: NextRequest) {
 
     // 2. Batch insert attendance_logs
     const attendanceLogs = scannedStudents.map((student) => ({
-      school_id: session.schoolId,
+      school_id: userData.school_id,
       session_id: session.sessionId,
       student_id: parseInt(student.studentId),
       status: student.computedStatus,
       scanned_at: student.scannedAt,
-      scanned_by: session.teacherId,
+      scanned_by: effectiveTeacherId,
       is_late: student.computedStatus === 'late',
       scan_method: 'qr_code',
     }));
@@ -90,8 +130,8 @@ export async function POST(request: NextRequest) {
     revalidatePath('/dashboard/absences/first-period');
     revalidatePath('/dashboard/absences/students');
     revalidatePath('/dashboard/absences/classes');
-    revalidatePath('/dashboard/principal');
-    revalidatePath('/dashboard/principal/attendance');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/attendance');
     revalidatePath('/dashboard/student-affairs');
     revalidatePath('/dashboard');
 

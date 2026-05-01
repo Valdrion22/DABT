@@ -123,14 +123,14 @@ export const principalNavigation: NavigationConfig = {
           icon: Calendar,
           label: 'Attendance',
           labelAr: 'الحضور',
-          href: '/dashboard/principal/attendance',
+          href: '/dashboard/attendance',
           ariaLabel: 'View attendance overview'
         },
         {
           icon: Flag,
           label: 'Behavior',
           labelAr: 'السلوك',
-          href: '/dashboard/principal/behavior',
+          href: '/dashboard/behavior',
           ariaLabel: 'View behavior overview'
         },
         {
@@ -151,14 +151,14 @@ export const principalNavigation: NavigationConfig = {
           icon: BarChart3,
           label: 'Analytics',
           labelAr: 'التحليلات',
-          href: '/dashboard/principal/analytics',
+          href: '/dashboard/analytics',
           ariaLabel: 'View analytics and insights'
         },
         {
           icon: FileText,
           label: 'Reports',
           labelAr: 'التقارير',
-          href: '/dashboard/principal/reports',
+          href: '/dashboard/reports',
           ariaLabel: 'Generate and export reports'
         },
       ]

@@ -62,7 +62,7 @@ export function AttendanceOverviewClient({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button
-                onClick={() => router.push('/dashboard/principal')}
+                onClick={() => router.push('/dashboard')}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <ArrowLeft className="w-5 h-5 text-slate-600" />

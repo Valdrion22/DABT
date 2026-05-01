@@ -124,8 +124,8 @@ function revalidateCardPaths() {
   revalidatePath('/dashboard/student-affairs/cards');
   revalidatePath('/dashboard/student-affairs/print-all');
   revalidatePath('/dashboard/student-affairs/print-student');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/cards');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/cards');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard/teacher/cards');
   revalidatePath('/dashboard');
@@ -215,8 +215,8 @@ function revalidateHealthCardPaths() {
   revalidatePath('/dashboard/student-affairs');
   revalidatePath('/dashboard/student-affairs/health-cards');
   revalidatePath('/dashboard/student-affairs/profile');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/health-cards');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/health-cards');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard');
 }

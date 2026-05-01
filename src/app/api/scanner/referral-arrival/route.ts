@@ -6,13 +6,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 function revalidateReferralPaths() {
   revalidatePath('/dashboard/referrals');
   revalidatePath('/dashboard/student-affairs');
   revalidatePath('/dashboard/student-affairs/referrals');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/referrals');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/referrals');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard');
 }
@@ -26,6 +27,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+    }
+
     const { data: profile } = await supabase
       .from('users')
       .select('school_id, role')
@@ -37,7 +43,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Only principal/admin can scan arrivals
-    if (!['principal', 'assistant_principal', 'admin'].includes(profile.role)) {
+    if (!['principal', 'assistant_principal', 'vice_principal', 'admin'].includes(profile.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

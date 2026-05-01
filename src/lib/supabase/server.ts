@@ -43,6 +43,9 @@ export type TypedSupabaseClient = SupabaseClient<Database>;
  */
 export const createClient = cache(async (): Promise<TypedSupabaseClient> => {
   const cookieStore = await cookies();
+  // #region agent log
+  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H5',location:'src/lib/supabase/server.ts:createClient',message:'createClient invoked',data:{hasCookies:true},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

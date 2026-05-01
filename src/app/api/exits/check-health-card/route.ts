@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { calculateExitAllowedDuration } from '@/lib/exits/duration-calculator';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 /**
  * POST /api/exits/check-health-card
@@ -9,6 +10,14 @@ import { calculateExitAllowedDuration } from '@/lib/exits/duration-calculator';
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient() as any;
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json(
+        { success: false, error: 'CSRF validation failed' },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     
     const { studentId, destinationId, requestedDuration } = body;

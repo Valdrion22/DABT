@@ -18,15 +18,15 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const studentId = parseInt(params.id);
-    if (isNaN(studentId)) {
+    const studentId = parseInt(params.id, 10);
+    if (Number.isNaN(studentId)) {
       return NextResponse.json({ error: 'Invalid student ID' }, { status: 400 });
     }
 
     // Get query params
     const searchParams = request.nextUrl.searchParams;
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const offset = parseInt(searchParams.get('offset') || '0');
+    const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '50', 10), 1), 200);
+    const offset = Math.max(parseInt(searchParams.get('offset') || '0', 10), 0);
     const eventTypes = searchParams.get('types')?.split(',') || null;
     const startDate = searchParams.get('start_date');
     const endDate = searchParams.get('end_date');
@@ -57,7 +57,8 @@ export async function GET(
       .from('student_events')
       .select('*', { count: 'exact' })
       .eq('student_id', studentId)
-      .order('timestamp', { ascending: false })
+      .eq('school_id', userData.school_id)
+      .order('event_timestamp', { ascending: false })
       .range(offset, offset + limit - 1);
 
     // Apply filters
@@ -66,11 +67,11 @@ export async function GET(
     }
 
     if (startDate) {
-      query = query.gte('timestamp', startDate);
+      query = query.gte('event_timestamp', startDate);
     }
 
     if (endDate) {
-      query = query.lte('timestamp', endDate);
+      query = query.lte('event_timestamp', endDate);
     }
 
     const { data: events, error, count } = await query;

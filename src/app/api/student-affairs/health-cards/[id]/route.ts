@@ -1,14 +1,15 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 function revalidateHealthCardPaths() {
   revalidatePath('/dashboard/health-cards');
   revalidatePath('/dashboard/student-affairs');
   revalidatePath('/dashboard/student-affairs/health-cards');
   revalidatePath('/dashboard/student-affairs/profile');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/health-cards');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/health-cards');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard');
 }
@@ -18,6 +19,10 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   const supabase = await createClient();
+  const csrfCheck = await withCSRFProtection(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+  }
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
@@ -62,6 +67,10 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   const supabase = await createClient();
+  const csrfCheck = await withCSRFProtection(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+  }
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {

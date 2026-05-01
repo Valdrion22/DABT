@@ -5,6 +5,20 @@ import { logger } from '@/lib/utils/logger';
 export async function middleware(request: NextRequest) {
   try {
     const pathname = request.nextUrl.pathname;
+    // #region agent log
+    fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H7',location:'middleware.ts:entry',message:'Middleware executed',data:{pathname},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
+
+    // Canonicalize common dashboard typos to valid routes.
+    if (pathname.startsWith('/dsahbaord')) {
+      const fixedPath = pathname.replace('/dsahbaord', '/dashboard');
+      return NextResponse.redirect(new URL(fixedPath, request.url));
+    }
+
+    if (pathname.startsWith('/dashboard/pricipal')) {
+      const fixedPath = pathname.replace('/dashboard/pricipal', '/dashboard');
+      return NextResponse.redirect(new URL(fixedPath, request.url));
+    }
 
     // OPTIMIZED: Early return for static assets, API routes, and images
     if (

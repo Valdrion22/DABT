@@ -13,6 +13,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { createClient } from '@/lib/supabase/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 import { isPasswordPwned } from '@/lib/auth/hibp';
 import {
   buildPlaceholderEmail,
@@ -22,9 +24,34 @@ import {
 } from '@/lib/auth/identity';
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const ALLOWED_REGISTRATION_ROLES = ['admin', 'principal', 'assistant_principal', 'vice_principal'] as const;
 
 export async function POST(request: NextRequest) {
   try {
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user: actor },
+    } = await supabase.auth.getUser();
+
+    if (!actor) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { data: actorData } = await supabase
+      .from('users')
+      .select('school_id, role')
+      .eq('id', actor.id)
+      .single();
+
+    if (!actorData || !ALLOWED_REGISTRATION_ROLES.includes(actorData.role as (typeof ALLOWED_REGISTRATION_ROLES)[number])) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const supabaseAdmin = createServiceClient();
 
     const body = await request.json();
@@ -101,6 +128,10 @@ export async function POST(request: NextRequest) {
     }
     if (!school.is_active) {
       return NextResponse.json({ error: 'School is not active' }, { status: 400 });
+    }
+
+    if (actorData.role !== 'admin' && actorData.school_id !== schoolId) {
+      return NextResponse.json({ error: 'Cannot register users for another school' }, { status: 403 });
     }
 
     // Username uniqueness (DB also has UNIQUE constraint as a backstop)

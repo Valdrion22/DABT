@@ -37,6 +37,9 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // #region agent log
+  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H8',location:'src/app/layout.tsx:RootLayout',message:'Root layout rendered',data:{app:'dabt'},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
   return (
     <html lang="ar" className={cairo.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>

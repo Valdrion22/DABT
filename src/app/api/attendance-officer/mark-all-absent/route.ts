@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, getUserSchoolId } from '@/lib/supabase/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,6 +10,29 @@ export async function POST(request: NextRequest) {
     if (!schoolId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+    }
+
+    const { data: userData } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    if (!userData || userData.role !== 'attendance_officer') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
     
     const body = await request.json();
     const { classId, date } = body;
@@ -17,11 +41,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Class ID and date required' }, { status: 400 });
     }
     
-    // Get all students by grade and section instead of class_id
+    // Mark only students in the provided class.
     const { data: students, error: studentsError } = await supabase
       .from('students')
       .select('id')
       .eq('school_id', schoolId)
+      .eq('class_id', classId)
       .eq('is_active', true);
     
     if (studentsError) {

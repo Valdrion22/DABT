@@ -15,6 +15,7 @@ export interface CachedQueryOptions {
   ttl?: number;
   resourceType?: string;
   skipCache?: boolean;
+  cacheKey?: string;
 }
 
 /**
@@ -28,7 +29,10 @@ export async function cachedQuery<T>(
   queryFn: () => Promise<{ data: T | null; error: any }>,
   options: CachedQueryOptions = {}
 ): Promise<{ data: T | null; error: any; fromCache?: boolean }> {
-  const { ttl = 300, resourceType = table, skipCache = false } = options;
+  const { ttl = 300, resourceType = table, skipCache = false, cacheKey } = options;
+  // #region agent log
+  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H2',location:'src/lib/cache/supabase-turso-adapter.ts:cachedQuery',message:'cachedQuery invoked',data:{table,resourceType,skipCache,hasSchoolId:Boolean(schoolId),hasCacheKey:Boolean(cacheKey)},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
 
   // Skip cache if explicitly disabled or no schoolId
   if (skipCache || !schoolId) {
@@ -37,11 +41,11 @@ export async function cachedQuery<T>(
   }
 
   try {
-    // Generate cache key from query
-    const cacheKey = `query:${table}:${JSON.stringify(options)}`;
+    // Use explicit cache key when provided to avoid collisions between different queries on the same table
+    const resolvedCacheKey = cacheKey ?? `query:${table}:${JSON.stringify({ ttl, resourceType })}`;
 
     // Try cache first
-    const cached = await getCached<T>(schoolId, cacheKey, queryFn, { ttl, resourceType });
+    const cached = await getCached<T>(schoolId, resolvedCacheKey, queryFn, { ttl, resourceType });
     
     return { data: cached, error: null, fromCache: true };
   } catch (error) {

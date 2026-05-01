@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 import {
   getTeacherScheduleForDate,
   getMultipleTeacherSchedules,
   createTeacherScheduleOverride,
 } from '@/lib/queries/schedule-management';
+
+const ALLOWED_SCHEDULE_ROLES = ['principal', 'assistant_principal', 'vice_principal'] as const;
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,7 +28,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'School not found' }, { status: 404 });
     }
 
-    if (userData.role !== 'principal' && userData.role !== 'assistant_principal') {
+    if (!ALLOWED_SCHEDULE_ROLES.includes(userData.role as (typeof ALLOWED_SCHEDULE_ROLES)[number])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -56,6 +59,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json({ error: 'CSRF validation failed', details: csrfCheck.reason }, { status: 403 });
+    }
+
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -73,7 +81,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'School not found' }, { status: 404 });
     }
 
-    if (userData.role !== 'principal' && userData.role !== 'assistant_principal') {
+    if (!ALLOWED_SCHEDULE_ROLES.includes(userData.role as (typeof ALLOWED_SCHEDULE_ROLES)[number])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

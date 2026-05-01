@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 function revalidateHealthCardPaths() {
   revalidatePath('/dashboard/health-cards');
   revalidatePath('/dashboard/student-affairs');
   revalidatePath('/dashboard/student-affairs/health-cards');
   revalidatePath('/dashboard/student-affairs/profile');
-  revalidatePath('/dashboard/principal');
-  revalidatePath('/dashboard/principal/health-cards');
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/health-cards');
   revalidatePath('/dashboard/teacher');
   revalidatePath('/dashboard');
 }
@@ -23,6 +24,13 @@ export async function PUT(
 ) {
   try {
     const supabase = await createClient() as any;
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json(
+        { success: false, error: 'CSRF validation failed' },
+        { status: 403 }
+      );
+    }
     const body = await request.json();
     const healthCardId = params.id;
 
@@ -41,7 +49,7 @@ export async function PUT(
       .eq('id', user.id)
       .single();
 
-    if (!userData || userData.role !== 'principal') {
+    if (!userData || !['principal', 'assistant_principal', 'vice_principal', 'admin'].includes(userData.role)) {
       return NextResponse.json(
         { success: false, error: 'Forbidden' },
         { status: 403 }
@@ -111,6 +119,13 @@ export async function DELETE(
 ) {
   try {
     const supabase = await createClient() as any;
+    const csrfCheck = await withCSRFProtection(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json(
+        { success: false, error: 'CSRF validation failed' },
+        { status: 403 }
+      );
+    }
     const healthCardId = params.id;
 
     // Verify user is principal
@@ -128,7 +143,7 @@ export async function DELETE(
       .eq('id', user.id)
       .single();
 
-    if (!userData || userData.role !== 'principal') {
+    if (!userData || !['principal', 'assistant_principal', 'vice_principal', 'admin'].includes(userData.role)) {
       return NextResponse.json(
         { success: false, error: 'Forbidden' },
         { status: 403 }

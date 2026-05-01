@@ -29,7 +29,7 @@ export function LiveMovementClient({
   const router = useRouter();
   const { t, language } = useTranslation();
 
-  const { data: students = [], isLoading } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['live-movement', schoolId],
     queryFn: async () => {
       const response = await fetch('/api/leadership/live-movement');
@@ -39,6 +39,7 @@ export function LiveMovementClient({
     refetchInterval: 30000, // Refresh every 30s
   });
 
+  const students = data?.exits || [];
   const overdueStudents = students.filter((s: any) => s.overdue_minutes && s.overdue_minutes > 0);
   const activeStudents = students.filter((s: any) => !s.overdue_minutes || s.overdue_minutes <= 0);
 
@@ -49,7 +50,7 @@ export function LiveMovementClient({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => router.push('/dashboard/principal')}
+              onClick={() => router.push('/dashboard')}
               className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
             >
               <ArrowLeft className="w-5 h-5 text-slate-600" />

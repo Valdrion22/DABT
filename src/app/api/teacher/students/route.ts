@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
-    if (!userData || userData.role !== 'teacher') {
+    if (!userData || !['teacher', 'admin', 'principal', 'assistant_principal', 'vice_principal'].includes(userData.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -24,6 +24,8 @@ export async function GET(request: NextRequest) {
     const teacherId = searchParams.get('teacher_id');
     const classId = searchParams.get('class_id');
     const search = searchParams.get('search');
+    const isLeadership = ['admin', 'principal', 'assistant_principal', 'vice_principal'].includes(userData.role);
+    const effectiveTeacherId = isLeadership ? teacherId : user.id;
 
     let query = supabase
       .from('students')
@@ -32,12 +34,12 @@ export async function GET(request: NextRequest) {
       .eq('is_active', true);
 
     // Filter by teacher's classes
-    if (teacherId) {
+    if (effectiveTeacherId) {
       const { data: teacherClasses } = await supabase
         .from('classes')
         .select('id')
         .eq('school_id', userData.school_id)
-        .eq('teacher_id', parseInt(teacherId))
+        .eq('teacher_id', effectiveTeacherId)
         .eq('active', true);
 
       if (teacherClasses && teacherClasses.length > 0) {
@@ -51,6 +53,20 @@ export async function GET(request: NextRequest) {
 
     // Filter by specific class
     if (classId) {
+      // Ensure the class belongs to teacher scope for non-leadership users.
+      if (!isLeadership && effectiveTeacherId) {
+        const { data: classCheck } = await supabase
+          .from('classes')
+          .select('id')
+          .eq('id', classId)
+          .eq('school_id', userData.school_id)
+          .eq('teacher_id', effectiveTeacherId)
+          .maybeSingle();
+
+        if (!classCheck) {
+          return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
+      }
       query = query.eq('class_id', classId);
     }
 

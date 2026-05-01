@@ -26,7 +26,7 @@ interface AttendanceStudent {
 
 // ─── Production QR Scanner Hook ────────────────────────────────────
 // Uses production scanner with all optimizations
-import { decodeQR } from '@/lib/scanner';
+import { batchDecodeQR, decodeQR } from '@/lib/scanner';
 
 function useProductionQRScanner(
   videoRef: React.RefObject<HTMLVideoElement | null>,
@@ -38,17 +38,36 @@ function useProductionQRScanner(
   const [cameraError, setCameraError] = useState<string | null>(null);
   const lastScanRef = useRef<string>('');
   const lastScanTimeRef = useRef<number>(0);
+  const recentScansRef = useRef<Map<string, number>>(new Map());
   const streamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const isScanningRef = useRef(false);
   const pausedForSingleScanRef = useRef(false); // NEW: track single-mode pause
 
   useEffect(() => {
-    if (!enabled || !videoRef.current) return;
+    if (!enabled) return;
     let cancelled = false;
 
     (async () => {
       try {
+        setCameraReady(false);
+        setCameraError(null);
+
+        // Wait until the video ref is mounted (first render can be null).
+        const waitForVideoElement = async (): Promise<HTMLVideoElement> => {
+          const startedAt = Date.now();
+          while (!videoRef.current) {
+            if (cancelled) throw new Error('Scanner cancelled');
+            if (Date.now() - startedAt > 5000) {
+              throw new Error('Video element not ready');
+            }
+            await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+          }
+          return videoRef.current;
+        };
+
+        const videoElement = await waitForVideoElement();
+
         // Check if camera API is supported
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error('Camera API not supported');
@@ -61,16 +80,18 @@ function useProductionQRScanner(
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
               facingMode: { ideal: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 }
+              width: { ideal: 1920, max: 1920 },
+              height: { ideal: 1080, max: 1080 },
+              frameRate: { ideal: 30, max: 30 }
             }
           });
         } catch (rearError) {
           // Fallback to any camera (desktop)
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
-              width: { ideal: 1280 },
-              height: { ideal: 720 }
+              width: { ideal: 1920, max: 1920 },
+              height: { ideal: 1080, max: 1080 },
+              frameRate: { ideal: 30, max: 30 }
             }
           });
         }
@@ -83,25 +104,22 @@ function useProductionQRScanner(
         streamRef.current = stream;
 
         // Attach stream to video element
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.setAttribute('playsinline', '');
-          videoRef.current.setAttribute('webkit-playsinline', '');
-          videoRef.current.muted = true;
+        videoElement.srcObject = stream;
+        videoElement.setAttribute('playsinline', '');
+        videoElement.setAttribute('webkit-playsinline', '');
+        videoElement.muted = true;
 
-          // Wait for video to be ready
-          await new Promise<void>((resolve, reject) => {
-            const video = videoRef.current!;
-            const timeout = setTimeout(() => reject(new Error('Video load timeout')), 10000);
-            
-            video.onloadedmetadata = () => {
-              clearTimeout(timeout);
-              video.play()
-                .then(() => resolve())
-                .catch(reject);
-            };
-          });
-        }
+        // Wait for video to be ready
+        await new Promise<void>((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('Video load timeout')), 10000);
+          
+          videoElement.onloadedmetadata = () => {
+            clearTimeout(timeout);
+            videoElement.play()
+              .then(() => resolve())
+              .catch(reject);
+          };
+        });
 
         if (cancelled) return;
 
@@ -121,40 +139,48 @@ function useProductionQRScanner(
           isScanningRef.current = true;
 
           try {
-            // Use production QR decoder
-            const result = await decodeQR(videoRef.current);
-
-            if (result && result.studentId && !cancelled) {
+            if (mode === 'multi') {
               const now = Date.now();
-              
-              // Mode-aware debounce
-              const debounceMs = mode === 'multi' ? 100 : 300; // Multi: fast re-scan, Single: prevent double-read
-              
-              if (result.studentId !== lastScanRef.current || now - lastScanTimeRef.current >= debounceMs) {
-                lastScanRef.current = result.studentId;
-                lastScanTimeRef.current = now;
+              const results = await batchDecodeQR(videoRef.current, 30, {
+                mode: 'multi',
+                priority: 'ultra',
+              });
 
-                // Calculate QR position from corners
+              for (const result of results) {
+                if (!result?.studentId || cancelled) continue;
+                const lastSeenAt = recentScansRef.current.get(result.studentId) ?? 0;
+                if (now - lastSeenAt < 900) continue;
+                recentScansRef.current.set(result.studentId, now);
+
                 let position: { x: number; y: number } | undefined;
                 if (result.corners && result.corners.length > 0 && videoRef.current) {
                   const video = videoRef.current;
                   const sumX = result.corners.reduce((sum, c) => sum + c.x, 0);
                   const sumY = result.corners.reduce((sum, c) => sum + c.y, 0);
-                  const centerX = sumX / result.corners.length;
-                  const centerY = sumY / result.corners.length;
-
                   position = {
-                    x: (centerX / video.videoWidth) * 100,
-                    y: (centerY / video.videoHeight) * 100
+                    x: (sumX / result.corners.length / video.videoWidth) * 100,
+                    y: (sumY / result.corners.length / video.videoHeight) * 100,
                   };
                 }
-
                 onScan(result.studentId, position);
+              }
+            } else {
+              // Use production QR decoder
+              const result = await decodeQR(videoRef.current, {
+                mode: 'single',
+                priority: 'balanced',
+              });
 
-                // Single mode: pause scanning briefly to show success
-                if (mode === 'single') {
+              if (result && result.studentId && !cancelled) {
+                const now = Date.now();
+                const debounceMs = 300; // Single: prevent double-read
+                
+                if (result.studentId !== lastScanRef.current || now - lastScanTimeRef.current >= debounceMs) {
+                  lastScanRef.current = result.studentId;
+                  lastScanTimeRef.current = now;
+                  onScan(result.studentId);
+
                   pausedForSingleScanRef.current = true;
-                  // Resume after success animation (1.2s)
                   setTimeout(() => {
                     pausedForSingleScanRef.current = false;
                     lastScanRef.current = ''; // Clear to allow same student re-scan
@@ -211,11 +237,13 @@ function useProductionQRScanner(
       // Clear video element
       if (videoRef.current) {
         videoRef.current.srcObject = null;
+        videoRef.current.onloadedmetadata = null;
       }
       
       setCameraReady(false);
       setCameraError(null);
       pausedForSingleScanRef.current = false;
+      recentScansRef.current.clear();
     };
   }, [enabled, videoRef, onScan, mode]);
 

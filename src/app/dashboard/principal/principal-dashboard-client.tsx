@@ -55,7 +55,7 @@ export function PrincipalDashboardClient({
   });
 
   // Fetch live movement data
-  const { data: liveMovement = [], isLoading: movementLoading } = useQuery({
+  const { data: liveMovementData, isLoading: movementLoading } = useQuery({
     queryKey: ['live-movement', schoolId],
     queryFn: async () => {
       const response = await fetch('/api/leadership/live-movement');
@@ -65,6 +65,7 @@ export function PrincipalDashboardClient({
     staleTime: 1 * 60 * 1000, // 1 minute
     refetchInterval: 2 * 60 * 1000, // Refresh every 2 minutes
   });
+  const liveMovement = liveMovementData?.exits || [];
 
   const stats = overview || {
     totalStudents: 0,
@@ -109,7 +110,7 @@ export function PrincipalDashboardClient({
       icon: Activity,
       color: '#06B6D4',
       bgColor: '#CFFAFE',
-      onClick: () => router.push('/dashboard/principal/live-movement'),
+      onClick: () => router.push('/dashboard/live-movement'),
       badge: stats.studentsOutside || 0,
     },
     {
@@ -119,7 +120,7 @@ export function PrincipalDashboardClient({
       icon: Calendar,
       color: '#22C55E',
       bgColor: '#DCFCE7',
-      onClick: () => router.push('/dashboard/principal/attendance'),
+      onClick: () => router.push('/dashboard/attendance'),
     },
     {
       id: 'referrals',
@@ -128,7 +129,7 @@ export function PrincipalDashboardClient({
       icon: Flag,
       color: '#EF4444',
       bgColor: '#FEE2E2',
-      onClick: () => router.push('/dashboard/principal/referrals'),
+      onClick: () => router.push('/dashboard/referrals'),
       badge: stats.pendingReferrals || 0,
     },
     {
@@ -138,7 +139,7 @@ export function PrincipalDashboardClient({
       icon: Shield,
       color: '#8B5CF6',
       bgColor: '#F3E8FF',
-      onClick: () => router.push('/dashboard/principal/cards'),
+      onClick: () => router.push('/dashboard/cards'),
     },
     {
       id: 'schedule',
@@ -147,7 +148,7 @@ export function PrincipalDashboardClient({
       icon: Settings,
       color: '#10B981',
       bgColor: '#D1FAE5',
-      onClick: () => router.push('/dashboard/principal/schedule'),
+      onClick: () => router.push('/dashboard/schedule'),
     },
     {
       id: 'search',
@@ -220,7 +221,7 @@ export function PrincipalDashboardClient({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow cursor-pointer"
-          onClick={() => router.push('/dashboard/principal/attendance')}
+          onClick={() => router.push('/dashboard/attendance')}
         >
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
@@ -253,7 +254,7 @@ export function PrincipalDashboardClient({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
           className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow cursor-pointer"
-          onClick={() => router.push('/dashboard/principal/live-movement')}
+          onClick={() => router.push('/dashboard/live-movement')}
         >
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 rounded-xl bg-cyan-100 flex items-center justify-center">
@@ -285,7 +286,7 @@ export function PrincipalDashboardClient({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
           className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow cursor-pointer"
-          onClick={() => router.push('/dashboard/principal/referrals')}
+          onClick={() => router.push('/dashboard/referrals')}
         >
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center">
@@ -320,7 +321,7 @@ export function PrincipalDashboardClient({
               {language === 'ar' ? 'الطلاب خارج الصف الآن' : 'Students Outside Now'}
             </h2>
             <button
-              onClick={() => router.push('/dashboard/principal/live-movement')}
+              onClick={() => router.push('/dashboard/live-movement')}
               className="text-sm text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1"
             >
               {language === 'ar' ? 'عرض الكل' : 'View All'}

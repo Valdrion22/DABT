@@ -24,10 +24,14 @@ export async function getHistoryEvents(filters: HistoryFilters): Promise<History
 
     const events = [...attendance, ...exits, ...behavior];
 
-    // Sort by timestamp descending
-    events.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+    const filteredEvents = filters.eventType
+      ? events.filter((event) => event.type === filters.eventType)
+      : events;
 
-    return events;
+    // Sort by timestamp descending
+    filteredEvents.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+    return filteredEvents;
   } catch (error) {
     console.error('Error fetching history events:', error);
     return [];

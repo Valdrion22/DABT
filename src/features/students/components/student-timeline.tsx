@@ -37,6 +37,53 @@ const EVENT_ICONS = {
   exit_card: Calendar
 };
 
+const BG_CLASSES: Record<string, string> = {
+  blue: 'bg-blue-500',
+  purple: 'bg-purple-500',
+  amber: 'bg-amber-500',
+  rose: 'bg-rose-500',
+  red: 'bg-red-500',
+  emerald: 'bg-emerald-500',
+  cyan: 'bg-cyan-500',
+  indigo: 'bg-indigo-500',
+  slate: 'bg-slate-500',
+  orange: 'bg-orange-500',
+};
+
+const TEXT_CLASSES: Record<string, string> = {
+  blue: 'text-blue-700',
+  purple: 'text-purple-700',
+  amber: 'text-amber-700',
+  rose: 'text-rose-700',
+  red: 'text-red-700',
+  emerald: 'text-emerald-700',
+  cyan: 'text-cyan-700',
+  indigo: 'text-indigo-700',
+  slate: 'text-slate-700',
+  orange: 'text-orange-700',
+};
+
+const BG_LIGHT_CLASSES: Record<string, string> = {
+  blue: 'bg-blue-100',
+  purple: 'bg-purple-100',
+  amber: 'bg-amber-100',
+  rose: 'bg-rose-100',
+  red: 'bg-red-100',
+  emerald: 'bg-emerald-100',
+  cyan: 'bg-cyan-100',
+  indigo: 'bg-indigo-100',
+  slate: 'bg-slate-100',
+  orange: 'bg-orange-100',
+};
+
+const BORDER_L_CLASSES: Record<string, string> = {
+  slate: 'border-l-slate-500',
+  blue: 'border-l-blue-500',
+  amber: 'border-l-amber-500',
+  orange: 'border-l-orange-500',
+  red: 'border-l-red-500',
+};
+
 const EVENT_COLORS = {
   attendance: 'blue',
   exit: 'purple',
@@ -66,21 +113,24 @@ export function StudentTimeline({
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [hasMore, setHasMore] = useState(false);
+  const [offset, setOffset] = useState(0);
 
   useEffect(() => {
     loadTimeline();
   }, [studentId, selectedTypes]);
 
-  async function loadTimeline() {
+  async function loadTimeline(append = false) {
     setIsLoading(true);
     try {
       const result = await getStudentTimeline(studentId, {
         limit,
+        offset: append ? offset : 0,
         eventTypes: selectedTypes.length > 0 ? selectedTypes : undefined
       });
       
-      setEvents(result.events);
+      setEvents(prev => append ? [...prev, ...result.events] : result.events);
       setHasMore(result.hasMore);
+      setOffset(prev => append ? prev + limit : limit);
     } catch (error) {
       console.error('Failed to load timeline:', error);
       setEvents([]);
@@ -123,19 +173,23 @@ export function StudentTimeline({
       {/* Filters */}
       {showFilters && (
         <div className="flex flex-wrap gap-2">
-          {Object.keys(EVENT_ICONS).map(type => (
-            <button
-              key={type}
-              onClick={() => toggleFilter(type)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                selectedTypes.includes(type)
-                  ? `bg-${EVENT_COLORS[type as keyof typeof EVENT_COLORS]}-500 text-white`
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {type.replace('_', ' ')}
-            </button>
-          ))}
+          {Object.keys(EVENT_ICONS).map(type => {
+            const color = EVENT_COLORS[type as keyof typeof EVENT_COLORS] || 'slate';
+            const isSelected = selectedTypes.includes(type);
+            return (
+              <button
+                key={type}
+                onClick={() => toggleFilter(type)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  isSelected
+                    ? `${BG_CLASSES[color]} text-white`
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {type.replace('_', ' ')}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -160,13 +214,13 @@ export function StudentTimeline({
                 className="relative pl-12 pb-6 last:pb-0"
               >
                 {/* Icon */}
-                <div className={`absolute right-0 w-8 h-8 rounded-full bg-${color}-500 flex items-center justify-center shadow-lg`}>
+                <div className={`absolute right-0 w-8 h-8 rounded-full flex items-center justify-center shadow-lg ${BG_CLASSES[color]}`}>
                   <Icon className="w-4 h-4 text-white" />
                 </div>
 
                 {/* Content */}
                 <div className={`bg-white rounded-xl border border-slate-200 p-4 hover:shadow-md transition-shadow ${
-                  event.status === 'alert' ? `border-l-4 border-l-${severityColor}-500` : ''
+                  event.status === 'alert' ? `border-l-4 ${BORDER_L_CLASSES[severityColor]}` : ''
                 }`}>
                   {/* Header */}
                   <div className="flex items-start justify-between mb-2">
@@ -183,7 +237,7 @@ export function StudentTimeline({
                     
                     {/* Status badge */}
                     {event.status !== 'completed' && (
-                      <span className={`px-2 py-1 rounded-lg text-xs font-bold bg-${severityColor}-100 text-${severityColor}-700`}>
+                      <span className={`px-2 py-1 rounded-lg text-xs font-bold ${BG_LIGHT_CLASSES[severityColor]} ${TEXT_CLASSES[severityColor]}`}>
                         {event.status}
                       </span>
                     )}
@@ -216,10 +270,11 @@ export function StudentTimeline({
         {/* Load more */}
         {hasMore && (
           <button
-            onClick={loadTimeline}
-            className="w-full py-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition-colors"
+            onClick={() => loadTimeline(true)}
+            disabled={isLoading}
+            className="w-full py-3 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition-colors disabled:opacity-50"
           >
-            {isRTL ? 'تحميل المزيد' : 'Load More'}
+            {isLoading ? (isRTL ? 'جاري التحميل...' : 'Loading...') : (isRTL ? 'تحميل المزيد' : 'Load More')}
           </button>
         )}
       </div>

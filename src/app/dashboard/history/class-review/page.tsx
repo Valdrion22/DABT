@@ -235,7 +235,7 @@ export default function ClassReviewPage() {
           {/* Summary Stats */}
           <div className="grid grid-cols-3 gap-4">
           <div className="bg-white rounded-xl border-2 border-blue-200 p-6">
-            <div className="text-xs font-medium text-zinc-500 mb-2">{t.attendance?.title.toUpperCase()}</div>
+            <div className="text-xs font-medium text-zinc-500 mb-2">{t.attendance?.title?.toUpperCase() ?? 'ATTENDANCE'}</div>
             <div className="text-4xl font-bold text-blue-600 mb-1">
               {classReview.attendance.rate}%
             </div>

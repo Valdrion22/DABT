@@ -248,7 +248,10 @@ export default function CameraViewport({
         batchScanningRef.current = true;
         
         // Batch scan for multiple QR codes
-        const results = await batchDecodeQR(video, 40);
+        const results = await batchDecodeQR(video, 60, {
+          mode: 'multi',
+          priority: 'ultra',
+        });
         
         if (results.length > 0 && isMountedRef.current) {
           // Process all detected QR codes
@@ -270,7 +273,10 @@ export default function CameraViewport({
         batchScanningRef.current = false;
       } else if (mode === 'single') {
         // Single scan mode - optimized for one QR at a time
-        const result = await decodeQR(video);
+        const result = await decodeQR(video, {
+          mode: 'single',
+          priority: 'balanced',
+        });
         
         if (result && result.isValid && isMountedRef.current) {
           setDetectedCorners(result.corners);

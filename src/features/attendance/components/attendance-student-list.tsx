@@ -42,11 +42,29 @@ function useQRScanner(
   const readerRef = useRef<any>(null);
 
   useEffect(() => {
-    if (!enabled || !videoRef.current) return;
+    if (!enabled) return;
     let cancelled = false;
 
     (async () => {
       try {
+        setCameraReady(false);
+        setCameraError(null);
+
+        // Wait for mounted video element before starting camera.
+        const waitForVideoElement = async (): Promise<HTMLVideoElement> => {
+          const startedAt = Date.now();
+          while (!videoRef.current) {
+            if (cancelled) throw new Error('Scanner cancelled');
+            if (Date.now() - startedAt > 5000) {
+              throw new Error('Video element not ready');
+            }
+            await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+          }
+          return videoRef.current;
+        };
+
+        const videoElement = await waitForVideoElement();
+
         const { BrowserQRCodeReader } = await import('@zxing/library');
         const reader = new BrowserQRCodeReader();
         readerRef.current = reader;
@@ -55,8 +73,15 @@ function useQRScanner(
 
         // Use decodeFromConstraints with video element
         const controls = await (reader as any).decodeFromConstraints(
-          { video: { facingMode: 'environment' } },
-          videoRef.current!,
+          {
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1920, max: 1920 },
+              height: { ideal: 1080, max: 1080 },
+              frameRate: { ideal: 30, max: 30 },
+            },
+          },
+          videoElement,
           (result: any, err: any) => {
             if (cancelled) return;
             if (result) {
