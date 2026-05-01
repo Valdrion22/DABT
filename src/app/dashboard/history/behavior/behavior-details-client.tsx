@@ -44,7 +44,7 @@ interface BehaviorEvent {
 
 export function BehaviorDetailsClient() {
   const searchParams = useSearchParams();
-  const flagId = searchParams.get("flagId");
+  const flagId = searchParams.get('flagId');
   const { t } = useTranslation();
   const [behaviorEvent, setBehaviorEvent] = useState<BehaviorEvent | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -82,7 +82,7 @@ export function BehaviorDetailsClient() {
 
       if (incidentError) throw incidentError;
       if (!incident) {
-        setError(t('messages.noData'));
+        setError(t.messages?.noData);
         return;
       }
 
@@ -168,7 +168,7 @@ export function BehaviorDetailsClient() {
       setBehaviorEvent(behaviorEvent);
     } catch (error) {
       console.error('Error loading behavior detail:', error);
-      setError(t('messages.loadError'));
+      setError(t.messages?.loadError);
     } finally {
       setIsLoading(false);
     }
@@ -186,9 +186,9 @@ export function BehaviorDetailsClient() {
       <>
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <p className="text-lg font-semibold text-red-900">{error || t('messages.noData')}</p>
+            <p className="text-lg font-semibold text-red-900">{error || t.messages?.noData}</p>
             <Link href="/dashboard/history" className="text-blue-600 hover:underline mt-4 inline-block">
-              {t('common.back')}
+              {t.common?.back}
             </Link>
           </div>
         </div>
@@ -246,7 +246,7 @@ export function BehaviorDetailsClient() {
               className="inline-flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-900 mb-4"
             >
               <ArrowLeft className="w-4 h-4" />
-              {t('common.back')}
+              {t.common?.back}
             </Link>
 
             <div className="flex items-start gap-6">
@@ -265,10 +265,10 @@ export function BehaviorDetailsClient() {
                 </div>
                 <h1 className="text-3xl font-bold text-zinc-900">{behaviorEvent.student.name}</h1>
                 <p className="text-zinc-600 mt-1">
-                  {t('students.studentId')}: {behaviorEvent.student.id} • {behaviorEvent.student.grade}
+                  {t.students?.studentId}: {behaviorEvent.student.id} • {behaviorEvent.student.grade}
                 </p>
                 <div className="flex items-center gap-2 mt-2">
-                  <div className="text-sm text-zinc-500">{t('historyDetails.recordedBy')}:</div>
+                  <div className="text-sm text-zinc-500">{t.historyDetails?.recordedBy}:</div>
                   <div className="text-sm font-medium text-zinc-900">{behaviorEvent.recordedBy}</div>
                 </div>
               </div>
@@ -308,7 +308,7 @@ export function BehaviorDetailsClient() {
                 </div>
 
                 <div className="mb-6">
-                  <div className="text-xs font-medium text-zinc-500 mb-2">{t('historyDetails.incidentDescription')}</div>
+                  <div className="text-xs font-medium text-zinc-500 mb-2">{t.historyDetails?.incidentDescription}</div>
                   <p className="text-sm text-zinc-700 leading-relaxed bg-zinc-50 p-4 rounded-lg border border-zinc-200">
                     {behaviorEvent.context}
                   </p>
@@ -350,7 +350,7 @@ export function BehaviorDetailsClient() {
                 <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-6 text-white">
                   <div className="flex items-center gap-2 mb-4">
                     <FileText className="w-5 h-5" />
-                    <h2 className="text-xl font-bold">{t('historyDetails.administrativeResolution')}</h2>
+                    <h2 className="text-xl font-bold">{t.historyDetails?.administrativeResolution}</h2>
                   </div>
 
                   <div className="mb-4">
@@ -367,13 +367,13 @@ export function BehaviorDetailsClient() {
                     </div>
 
                     <div>
-                      <div className="text-xs font-medium text-blue-200 mb-1">{t('historyDetails.assignedBy')}</div>
+                      <div className="text-xs font-medium text-blue-200 mb-1">{t.historyDetails?.assignedBy}</div>
                       <div className="text-sm font-medium">{behaviorEvent.adminResponse.assignedBy}</div>
-                      <div className="text-xs text-blue-200">{t('historyDetails.office')}</div>
+                      <div className="text-xs text-blue-200">{t.historyDetails?.office}</div>
                     </div>
 
                     <div>
-                      <div className="text-xs font-medium text-blue-200 mb-2">{t('historyDetails.officialNotes')}</div>
+                      <div className="text-xs font-medium text-blue-200 mb-2">{t.historyDetails?.officialNotes}</div>
                       <p className="text-sm leading-relaxed text-blue-50">{behaviorEvent.adminResponse.notes}</p>
                     </div>
                   </div>
@@ -430,7 +430,7 @@ export function BehaviorDetailsClient() {
                   onClick={() => alert('Full history feature coming soon')}
                   className="w-full mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium"
                 >
-                  {t('historyDetails.viewFullHistory')} (124 {t('historyDetails.moreEntries')})
+                  {t.historyDetails?.viewFullHistory} (124 {t.historyDetails?.moreEntries})
                 </button>
               </div>
             </div>

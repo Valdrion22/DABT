@@ -326,13 +326,13 @@ function ModeToggle({ mode, isExpanded, onToggle, onSelect }: ModeToggleProps) {
             icon={<Scan className="w-4 h-4" />}
             label="Single"
             isActive={mode === "single"}
-            onClick={() => onSelect("single")}
+            onClick={() => onSelect('single')}
           />
           <ModeOption
             icon={<Grid3x3 className="w-4 h-4" />}
             label="Multi"
             isActive={mode === "multi"}
-            onClick={() => onSelect("multi")}
+            onClick={() => onSelect('multi')}
           />
         </>
       )}

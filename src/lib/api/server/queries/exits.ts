@@ -27,7 +27,7 @@ export const getExitRequests = cache(async (filters?: {
       .from('exit_requests')
       .select(`
         *,
-        students (
+        students!exit_requests_student_id_fkey (
           id,
           full_name_ar,
           full_name_en,
@@ -79,7 +79,7 @@ export const getExitRequestById = cache(async (exitId: string) => {
       .from('exit_requests')
       .select(`
         *,
-        students (
+        students!exit_requests_student_id_fkey (
           id,
           full_name_ar,
           full_name_en,
@@ -153,7 +153,7 @@ export const getActiveExits = cache(async () => {
       .from('exit_requests')
       .select(`
         *,
-        students (
+        students!exit_requests_student_id_fkey (
           id,
           full_name_ar,
           grade,
@@ -195,7 +195,7 @@ export const getOverdueExits = cache(async () => {
       .from('exit_requests')
       .select(`
         *,
-        students (
+        students!exit_requests_student_id_fkey (
           id,
           full_name_ar,
           grade,

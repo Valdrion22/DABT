@@ -5,7 +5,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/hooks/use-language';
 
 interface SuccessToastProps {
   isVisible: boolean;
@@ -14,7 +14,7 @@ interface SuccessToastProps {
 }
 
 export function SuccessToast({ isVisible, message, locale }: SuccessToastProps) {
-  const { direction  } = useLanguageContext();
+  const { direction  } = useLanguage();
 
   return (
     <AnimatePresence>

@@ -31,7 +31,7 @@ export function Providers({ children }: ProvidersProps) {
             refetchOnWindowFocus: false,       // Don't refetch on window focus
             refetchOnReconnect: false,         // Don't refetch on reconnect
             refetchOnMount: false,             // Don't refetch on mount
-            placeholderData: (previousData) => previousData, // Show old data while fetching
+            placeholderData: (previousData: any) => previousData, // Show old data while fetching
           },
           mutations: {
             retry: 1,

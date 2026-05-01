@@ -9,7 +9,7 @@ export const revalidate = 0;
 export default async function FirstPeriodPage({
   searchParams,
 }: {
-  searchParams: { date?: string; grade?: string; section?: string };
+  searchParams: Promise<{ date?: string; grade?: string; section?: string }>;
 }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -25,8 +25,11 @@ export default async function FirstPeriodPage({
     redirect('/dashboard');
   }
 
+  // Await searchParams
+  const params = await searchParams;
+
   // Fetch first period absences
-  const date = searchParams.date || new Date().toISOString().split('T')[0];
+  const date = params.date || new Date().toISOString().split('T')[0];
   const firstPeriodResult = await getFirstPeriodAbsences();
   
   // Get late policy
@@ -37,8 +40,9 @@ export default async function FirstPeriodPage({
     .maybeSingle() as { data: { late_count_threshold: number } | null };
 
   return (
-    <FirstPeriodClient 
+    <FirstPeriodClient
       schoolId={userData.school_id}
+      userId={user.id}
       initialData={firstPeriodResult.data || []}
       lateThreshold={latePolicy?.late_count_threshold || 5}
       initialDate={date}

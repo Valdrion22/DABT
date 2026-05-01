@@ -5,9 +5,6 @@ import { Providers } from './providers';
 import { LanguageProvider } from '@/contexts/language-context';
 import { ViewportFix } from '@/components/viewport-fix';
 
-// Environment validation is handled at build time via next.config.js
-// Removing runtime validation to prevent hydration mismatches
-
 const cairo = Cairo({
   subsets: ['arabic', 'latin'],
   weight: ['400', '500', '600', '700'],
@@ -32,7 +29,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  viewportFit: 'cover', // Support for safe area insets
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -43,7 +40,12 @@ export default function RootLayout({
   return (
     <html lang="ar" className={cairo.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        {/* Set language direction before React hydrates to prevent flash */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `

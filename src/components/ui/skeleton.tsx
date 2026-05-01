@@ -24,12 +24,14 @@ interface SkeletonProps {
   className?: string;
   variant?: 'default' | 'shimmer' | 'pulse' | 'wave';
   delay?: number;
+  style?: React.CSSProperties;
 }
 
-export function Skeleton({ 
-  className, 
-  variant = 'shimmer', 
-  delay = 0 
+export function Skeleton({
+  className,
+  variant = 'shimmer',
+  delay = 0,
+  style,
 }: SkeletonProps) {
   return (
     <div
@@ -40,10 +42,10 @@ export function Skeleton({
         variant === 'pulse' && 'animate-breathe',
         className
       )}
-      style={{ 
+      style={{
         animationDelay: `${delay}ms`,
-        // Apple's signature smooth easing
-        animationTimingFunction: 'cubic-bezier(0.4, 0.0, 0.2, 1)'
+        animationTimingFunction: 'cubic-bezier(0.4, 0.0, 0.2, 1)',
+        ...style,
       }}
     >
       {variant === 'shimmer' && (

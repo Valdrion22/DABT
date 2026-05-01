@@ -117,7 +117,7 @@ export const ROLE_DASHBOARDS = {
   principal: '/dashboard',
   teacher: '/dashboard/teacher',
   student_affairs: '/dashboard/student-affairs',
-  attendance_officer: '/dashboard/absences',
+  attendance_officer: '/dashboard',
   monitor: '/dashboard/monitor', // ← Add this
 };
 ```

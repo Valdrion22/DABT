@@ -47,7 +47,7 @@ export async function getTeacherModePermissions(
       classes(name, grade, section)
     `)
     .eq('teacher_id', teacherId)
-    .eq('day_of_week', currentDay)
+    .eq('day_of_week', currentDay as any)
     .lte('start_time', currentTime)
     .gte('end_time', currentTime)
     .single() as { data: any | null; error: any };

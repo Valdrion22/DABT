@@ -4,7 +4,7 @@
 
 import { CameraOff } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 interface PermissionDeniedProps {
   locale: 'en' | 'ar';
   onRetry: () => void;
@@ -42,13 +42,13 @@ export function PermissionDenied({
             className="text-md font-semibold"
             style={{ color: 'var(--text-primary)' }}
           >
-            {t('permissions.denied')}
+            {t.permissions?.denied}
           </h3>
           <p
             className="text-sm leading-relaxed"
             style={{ color: 'var(--text-secondary)' }}
           >
-            {t('permissions.deniedMessage')}
+            {t.permissions?.deniedMessage}
           </p>
         </div>
 
@@ -61,7 +61,7 @@ export function PermissionDenied({
               boxShadow: 'var(--shadow-md)',
             }}
           >
-            {t('permissions.grant')}
+            {t.permissions?.grant}
           </button>
           <button
             onClick={onRetry}
@@ -71,7 +71,7 @@ export function PermissionDenied({
               backgroundColor: 'transparent',
             }}
           >
-            {t('permissions.retry')}
+            {t.permissions?.retry}
           </button>
         </div>
       </div>

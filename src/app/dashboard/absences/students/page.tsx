@@ -20,5 +20,5 @@ export default async function StudentsSearchPage() {
     redirect('/dashboard');
   }
 
-  return <StudentsSearchClient schoolId={userData.school_id} />;
+  return <StudentsSearchClient schoolId={userData.school_id} userId={user.id} />;
 }

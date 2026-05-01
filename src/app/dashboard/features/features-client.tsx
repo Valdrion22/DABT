@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Clock, Sparkles, Rocket, Info, Zap, Calendar } from "lucide-react";
 import { useBetaFeatures } from "@/hooks/use-beta-features";
-import { useLanguageContext } from "@/contexts/language-context";
+import { useLanguage } from "@/contexts/language-context";
 import type { UserRole } from "@/lib/config/beta-features";
 
 interface FeaturesClientProps {
@@ -13,7 +13,7 @@ interface FeaturesClientProps {
 }
 
 export function FeaturesClient({ role, userName }: FeaturesClientProps) {
-  const { language  } = useLanguageContext();
+  const { language  } = useLanguage();
   const isRTL = language === "ar";
   const {
     isEnabled,

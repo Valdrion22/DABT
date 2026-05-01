@@ -57,7 +57,7 @@ const TIER_CONFIG = {
 };
 
 export function SponsorsClient({ sponsors }: SponsorsClientProps) {
-  const { language  } = useLanguageContext();
+  const { language  } = useLanguage();
   const isRTL = language === "ar";
 
   // Group sponsors by tier

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 import { createClient } from '@/lib/supabase/client';
 import { FileText, Clock, AlertCircle, CheckCircle, Calendar } from 'lucide-react';
 
@@ -42,7 +42,7 @@ export function PolicyViewClient({ schoolId }: PolicyViewClientProps) {
 
       // Default policy if none exists
       setPolicy(
-        data || {
+        (data as any) || {
           late_count_threshold: 5,
           first_period_absence_weight: 1,
           auto_convert_late_to_absent: true,
@@ -371,3 +371,4 @@ export function PolicyViewClient({ schoolId }: PolicyViewClientProps) {
     </div>
   );
 }
+

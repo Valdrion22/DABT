@@ -4,14 +4,14 @@
 
 import { Globe } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 interface NotSupportedProps {
   locale: 'en' | 'ar';
 }
 
 export function NotSupported({ locale }: NotSupportedProps) {
   const { t } = useTranslation();
-  const browsersData = t('notSupported.browsers');
+  const browsersData = t.notSupported?.browsers;
   const browsers = Array.isArray(browsersData) ? browsersData : ['Chrome', 'Brave', 'Safari', 'Edge', 'Firefox'];
 
   return (
@@ -39,13 +39,13 @@ export function NotSupported({ locale }: NotSupportedProps) {
             className="text-md font-semibold"
             style={{ color: 'var(--text-primary)' }}
           >
-            {t('notSupported.title')}
+            {t.notSupported?.title}
           </h3>
           <p
             className="text-sm leading-relaxed"
             style={{ color: 'var(--text-secondary)' }}
           >
-            {t('notSupported.description')}
+            {t.notSupported?.description}
           </p>
         </div>
 

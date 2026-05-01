@@ -12,6 +12,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useRealtimeStats } from '@/hooks/use-realtime-stats';
+import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
 import { UnifiedDashboardShell } from '@/components/layout/unified-dashboard-shell';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -33,6 +34,8 @@ interface TeacherDashboardClientProps {
   initialActivity: any[];
   schoolId: number;
   userName: string;
+  userId: string;
+  role: string;
 }
 
 export function TeacherDashboardClient({
@@ -40,12 +43,21 @@ export function TeacherDashboardClient({
   initialActivity,
   schoolId,
   userName,
+  userId,
+  role,
 }: TeacherDashboardClientProps) {
   const router = useRouter();
   const { t } = useTranslation();
   
   // Use real-time hook for live stats updates
   const stats = useRealtimeStats(initialStats);
+
+  // Enable unified realtime for Teacher
+  useUnifiedRealtime({
+    schoolId: String(schoolId),
+    userId: userId,
+    role: role,
+  });
 
   // Quick Actions
   const quickActions = [

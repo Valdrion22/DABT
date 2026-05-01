@@ -40,7 +40,7 @@ export async function getBehaviorEvents(filters: HistoryFilters): Promise<Histor
     }
 
     if (filters.teacherId) {
-      query = query.eq('teacher_id', filters.teacherId);
+      query = query.eq('created_by', String(filters.teacherId));
     }
 
     if (filters.dateRange === 'today') {

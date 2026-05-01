@@ -14,9 +14,10 @@
 
 ### 2. Missing Type Definitions (Critical)
 **Problem:** All queries used `as any`, no type safety  
-**Fix:** Removed all `as any` casts, added proper type assertions  
-**Files:** `src/lib/queries/schedule-management.ts`  
-**Impact:** TypeScript catches errors at compile time
+**Fix:** Attempted to remove `as any` but tables not in generated Supabase types  
+**Status:** Reverted to `as any` - **MUST regenerate types after migration**  
+**Command:** `npx supabase gen types typescript --project-id YOUR_PROJECT_ID > src/lib/supabase/types.ts`  
+**Impact:** No type safety until types regenerated
 
 ### 3. Input Validation (High)
 **Problem:** No validation on day_type, template_id  

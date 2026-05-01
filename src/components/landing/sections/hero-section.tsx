@@ -1,153 +1,237 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
-import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
+import { Play, Shield, Users, ScanLine, CheckCircle2 } from 'lucide-react';
+import { useState } from 'react';
 import { useLanguage } from '@/lib/i18n/use-language';
-import { DashboardIllustration } from '../icons/custom-icons';
 
 export function HeroSection() {
-  const { t, language } = useLanguage();
-  const isRTL = language === 'ar';
+  const { language } = useLanguage();
+  const [email, setEmail] = useState('');
 
   return (
-    <section id="hero" className="relative pt-32 pb-24 px-6 lg:px-8 overflow-hidden bg-gradient-to-b from-white via-purple-50/30 to-white">
-      {/* Premium background with soft gradients */}
-      <div className="absolute inset-0 -z-10">
-        <div className={`absolute top-20 ${isRTL ? 'right-10' : 'left-10'} w-[600px] h-[600px] bg-gradient-to-br from-purple-200/40 to-purple-100/20 rounded-full mix-blend-multiply filter blur-3xl animate-blob`} />
-        <div className={`absolute top-40 ${isRTL ? 'left-10' : 'right-10'} w-[600px] h-[600px] bg-gradient-to-br from-pink-200/30 to-pink-100/20 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000`} />
-        <div className="absolute bottom-20 left-1/3 w-[600px] h-[600px] bg-gradient-to-br from-yellow-200/30 to-yellow-100/20 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000" />
-      </div>
-      
-      {/* Abstract SVG shapes */}
-      <motion.div
-        animate={{ rotate: [0, 360] }}
-        transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-        className={`absolute top-40 ${isRTL ? 'right-20' : 'left-20'} w-20 h-20 opacity-10`}
-      >
-        <svg viewBox="0 0 100 100" fill="none">
-          <rect width="100" height="100" rx="24" stroke="url(#grad1)" strokeWidth="4" />
-          <defs>
-            <linearGradient id="grad1">
-              <stop offset="0%" stopColor="#A855F7" />
-              <stop offset="100%" stopColor="#EC4899" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </motion.div>
-      
+    <section
+      id="hero"
+      className="relative pt-32 pb-12 lg:pt-40 lg:pb-16 px-4 lg:px-8 overflow-hidden"
+    >
       <div className="max-w-7xl mx-auto">
-        <div className={`grid lg:grid-cols-2 gap-20 items-center ${isRTL ? 'lg:flex-row-reverse' : ''}`}>
-          {/* Content */}
-          <motion.div
-            initial={{ opacity: 0, x: isRTL ? 20 : -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            className={`space-y-10 ${isRTL ? 'order-2 lg:order-1' : 'order-2 lg:order-1'}`}
-          >
-            <motion.div 
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: "spring" }}
-              className="inline-flex items-center gap-3 px-7 py-3.5 rounded-full bg-gradient-to-r from-purple-100 via-pink-50 to-purple-100 border-2 border-purple-300/50 shadow-xl shadow-purple-500/10"
+        <div
+          className="relative rounded-[2.5rem] lg:rounded-[3rem] overflow-hidden px-6 py-16 lg:px-12 lg:py-24"
+          style={{
+            background:
+              'linear-gradient(180deg, #F5F0FF 0%, #E9DDFF 35%, #D8C4FF 100%)',
+          }}
+        >
+          <div
+            aria-hidden
+            className="absolute inset-0 opacity-60"
+            style={{
+              backgroundImage:
+                'radial-gradient(rgba(168,85,247,0.10) 1px, transparent 1px)',
+              backgroundSize: '24px 24px',
+            }}
+          />
+          <div
+            aria-hidden
+            className="absolute -top-40 -right-32 w-[520px] h-[520px] rounded-full blur-3xl opacity-50"
+            style={{ background: 'radial-gradient(circle, #C4B5FD 0%, transparent 70%)' }}
+          />
+          <div
+            aria-hidden
+            className="absolute -bottom-32 -left-32 w-[420px] h-[420px] rounded-full blur-3xl opacity-50"
+            style={{ background: 'radial-gradient(circle, #DDD6FE 0%, transparent 70%)' }}
+          />
+
+          <div className="relative z-10 text-center max-w-4xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-6 backdrop-blur-md"
+              style={{ background: 'rgba(255,255,255,0.7)', border: '1px solid rgba(168,85,247,0.2)' }}
             >
-              <Sparkles className="w-6 h-6 text-purple-600" />
-              <span className="text-base font-bold text-purple-900">{t.hero.badge}</span>
-            </motion.div>
-            
-            <h1 className="text-6xl lg:text-7xl xl:text-8xl font-bold leading-[1.05]">
-              <span className="text-gray-900">{t.hero.title}</span>
-              <br />
-              <span className="relative inline-block mt-3">
-                <span className="bg-gradient-to-r from-purple-600 via-purple-500 to-purple-400 bg-clip-text text-transparent">
-                  {t.hero.titleHighlight}
-                </span>
-                <motion.svg
-                  className={`absolute -bottom-4 ${isRTL ? 'right-0' : 'left-0'} w-full`}
-                  viewBox="0 0 400 16"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ delay: 0.8, duration: 0.8 }}
-                >
-                  <motion.path
-                    d="M8 10 Q 200 3, 392 10"
-                    stroke="#FBBF24"
-                    strokeWidth="10"
-                    fill="none"
-                    strokeLinecap="round"
-                  />
-                </motion.svg>
+              <span className="w-1.5 h-1.5 rounded-full bg-purple-600" />
+              <span className="text-xs lg:text-sm font-semibold text-purple-900">
+                {language === 'ar' ? 'حضور أذكى للمدارس' : 'Smarter School Attendance'}
               </span>
-            </h1>
-            
-            <p className="text-2xl lg:text-3xl text-gray-600 leading-relaxed max-w-2xl font-medium">
-              {t.hero.subtitle}
-            </p>
-            
-            <div className="flex flex-col sm:flex-row gap-5 pt-6">
-              <Link href="/auth/login">
-                <Button className="bg-purple-600 hover:bg-purple-700 text-xl h-16 px-12 shadow-xl shadow-purple-500/30 rounded-full font-bold hover:scale-105 hover:shadow-purple-500/40 transition-all">
-                  {t.hero.ctaPrimary}
-                  {isRTL ? <ArrowLeft className="mr-3 w-6 h-6" /> : <ArrowRight className="ml-3 w-6 h-6" />}
-                </Button>
-              </Link>
-              
-              <Button variant="outline" className="text-xl h-16 px-12 border-2 border-purple-300 hover:bg-purple-50 hover:border-purple-400 rounded-full font-bold hover:scale-105 hover:shadow-lg transition-all">
-                {t.hero.ctaSecondary}
-              </Button>
-            </div>
-          </motion.div>
-          
-          {/* Premium mockup with custom illustration */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className={`relative ${isRTL ? 'order-1 lg:order-2' : 'order-1 lg:order-2'}`}
-          >
-            {/* Main dashboard illustration */}
-            <div className="relative">
-              <motion.div
-                animate={{ y: [0, -10, 0] }}
-                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                className="relative z-10"
+            </motion.div>
+
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="text-4xl md:text-5xl lg:text-7xl font-bold mb-6 leading-[1.05] text-gray-900"
+            >
+              {language === 'ar' ? (
+                <>
+                  اجعل حضور مدرستك أسرع<br />وأكثر أمانًا، مع{' '}
+                  <span className="inline-flex items-center gap-3 align-middle">
+                    <span
+                      className="inline-flex w-12 h-12 lg:w-16 lg:h-16 rounded-2xl items-center justify-center shadow-lg"
+                      style={{ background: 'linear-gradient(135deg, #A855F7 0%, #7C3AED 100%)' }}
+                    >
+                      <Shield className="w-6 h-6 lg:w-8 lg:h-8 text-white" strokeWidth={2.5} />
+                    </span>
+                    DABT
+                  </span>
+                </>
+              ) : (
+                <>
+                  Make Your School Attendance<br />Fast and Secure, with{' '}
+                  <span className="inline-flex items-center gap-3 align-middle">
+                    <span
+                      className="inline-flex w-12 h-12 lg:w-16 lg:h-16 rounded-2xl items-center justify-center shadow-lg"
+                      style={{ background: 'linear-gradient(135deg, #A855F7 0%, #7C3AED 100%)' }}
+                    >
+                      <Shield className="w-6 h-6 lg:w-8 lg:h-8 text-white" strokeWidth={2.5} />
+                    </span>
+                    DABT
+                  </span>
+                </>
+              )}
+            </motion.h1>
+
+            <motion.form
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.15 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                window.location.href = `/login?email=${encodeURIComponent(email)}`;
+              }}
+              className="mx-auto mt-6 flex items-center gap-1.5 p-1.5 rounded-full max-w-md shadow-lg"
+              style={{ background: 'rgba(255,255,255,0.95)', border: '1px solid rgba(168,85,247,0.2)' }}
+            >
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={language === 'ar' ? 'بريدك الإلكتروني' : 'Your email address'}
+                className="flex-1 bg-transparent px-5 py-3 text-sm lg:text-base text-gray-800 placeholder-gray-400 outline-none"
+              />
+              <button
+                type="submit"
+                className="flex items-center gap-2 px-4 lg:px-6 py-3 rounded-full text-sm lg:text-base font-semibold text-white whitespace-nowrap"
+                style={{ background: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)' }}
               >
-                <DashboardIllustration className="w-full h-auto drop-shadow-2xl" />
-              </motion.div>
-              
-              {/* Floating decorative elements */}
-              <motion.div
-                animate={{ rotate: [0, 15, 0], y: [0, -20, 0] }}
-                transition={{ duration: 5, repeat: Infinity }}
-                className={`absolute -top-12 ${isRTL ? '-right-12' : '-left-12'} w-32 h-32 rounded-[2rem] bg-gradient-to-br from-pink-400 to-pink-300 shadow-2xl flex items-center justify-center`}
+                <Play className="w-3.5 h-3.5 fill-white" />
+                {language === 'ar' ? 'ابدأ الآن' : 'Get Started'}
+              </button>
+            </motion.form>
+
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.4 }}
+              className="mt-3 text-xs text-purple-900/60"
+            >
+              {language === 'ar' ? 'بدون بطاقة. إعداد في 4 دقائق.' : 'No credit card. Setup in 4 minutes.'}
+            </motion.div>
+          </div>
+
+          {/* Floating cards row — mimics Gabrun bottom-row showcase */}
+          <div className="relative z-10 mt-14 lg:mt-20 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 max-w-5xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="md:translate-y-6 rounded-2xl p-5 shadow-xl backdrop-blur-xl"
+              style={{ background: 'rgba(255,255,255,0.95)', border: '1px solid rgba(168,85,247,0.15)' }}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center"
+                  style={{ background: 'linear-gradient(135deg, #A855F7 0%, #7C3AED 100%)' }}
+                >
+                  <Users className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-[10px] px-2 py-1 rounded-full bg-green-50 text-green-700 font-semibold">
+                  {language === 'ar' ? 'نشط' : 'live'}
+                </span>
+              </div>
+              <div className="text-2xl font-bold text-gray-900">+10K</div>
+              <div className="text-xs text-gray-500 mt-1">
+                {language === 'ar' ? 'الطلاب المسجلون' : 'Students Enrolled'}
+              </div>
+              <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between">
+                <span className="text-xs text-gray-500">
+                  {language === 'ar' ? 'خطة المدرسة' : 'Your School Plan'}
+                </span>
+                <span className="text-sm font-bold text-purple-700">Pro</span>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.6 }}
+              className="rounded-2xl p-5 shadow-xl backdrop-blur-xl"
+              style={{ background: 'rgba(255,255,255,0.98)', border: '1px solid rgba(168,85,247,0.15)' }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs text-gray-500">
+                  {language === 'ar' ? 'مسح الحضور' : 'Attendance Scan'}
+                </span>
+                <div
+                  className="w-9 h-9 rounded-lg flex items-center justify-center"
+                  style={{ background: 'linear-gradient(135deg, #A855F7 0%, #7C3AED 100%)' }}
+                >
+                  <ScanLine className="w-4 h-4 text-white" />
+                </div>
+              </div>
+              <div className="text-3xl font-bold text-gray-900">95.2%</div>
+              <div className="text-xs text-gray-400 mt-1">
+                {language === 'ar' ? 'حضور اليوم' : "Today's Presence"}
+              </div>
+              <div
+                className="mt-4 rounded-xl p-3"
+                style={{ background: 'linear-gradient(135deg, #F5F0FF 0%, #EDE9FE 100%)' }}
               >
-                <svg className="w-16 h-16 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-              </motion.div>
-              
-              <motion.div
-                animate={{ rotate: [0, -15, 0], y: [0, 20, 0] }}
-                transition={{ duration: 4.5, repeat: Infinity }}
-                className={`absolute -bottom-12 ${isRTL ? '-left-12' : '-right-12'} w-36 h-36 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-300 shadow-2xl flex items-center justify-center`}
-              >
-                <svg className="w-18 h-18 text-white" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
-              </motion.div>
-              
-              <motion.div
-                animate={{ scale: [1, 1.15, 1] }}
-                transition={{ duration: 3, repeat: Infinity }}
-                className={`absolute top-1/2 ${isRTL ? '-left-8' : '-right-8'} w-20 h-20 rounded-[1.5rem] bg-gradient-to-br from-purple-400 to-purple-300 shadow-xl flex items-center justify-center`}
-              >
-                <svg className="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              </motion.div>
-            </div>
-          </motion.div>
+                <div className="flex items-center gap-2 text-xs text-purple-900">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-purple-700" />
+                  <span className="font-medium">
+                    {language === 'ar' ? 'مزامنة في الوقت الفعلي' : 'Synced in real-time'}
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.7 }}
+              className="md:translate-y-6 rounded-2xl p-5 shadow-xl backdrop-blur-xl"
+              style={{ background: 'rgba(255,255,255,0.95)', border: '1px solid rgba(168,85,247,0.15)' }}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold"
+                  style={{ background: 'linear-gradient(135deg, #A855F7 0%, #7C3AED 100%)' }}
+                >
+                  S
+                </div>
+                <div>
+                  <div className="text-xs text-gray-400">
+                    {language === 'ar' ? 'الطالب' : 'Student'}
+                  </div>
+                  <div className="text-sm font-semibold text-gray-900">Sara Al-Ahmad</div>
+                </div>
+              </div>
+              <div className="text-2xl font-bold text-gray-900">98.5%</div>
+              <div className="text-xs text-gray-400 mt-1">
+                {language === 'ar' ? 'معدل الحضور' : 'Attendance Rate'}
+              </div>
+              <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <div className="text-gray-400">{language === 'ar' ? 'حاضر' : 'Present'}</div>
+                  <div className="font-bold text-gray-900 mt-0.5">187</div>
+                </div>
+                <div>
+                  <div className="text-gray-400">{language === 'ar' ? 'غائب' : 'Absent'}</div>
+                  <div className="font-bold text-red-500 mt-0.5">3</div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
         </div>
       </div>
     </section>

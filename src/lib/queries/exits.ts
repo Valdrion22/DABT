@@ -36,7 +36,7 @@ export async function getExitRequests(
     .from('exit_requests')
     .select(`
       *,
-      students (
+      students!exit_requests_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,
@@ -79,7 +79,7 @@ export async function getTodaysExitRequests(schoolId?: string) {
     .from('exit_requests')
     .select(`
       *,
-      students (
+      students!exit_requests_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,
@@ -116,7 +116,7 @@ export async function getActiveExitRequests(schoolId?: string) {
     .from('exit_requests')
     .select(`
       *,
-      students (
+      students!exit_requests_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,
@@ -155,7 +155,7 @@ export async function getOverdueExitRequests(schoolId?: string) {
     .from('exit_requests')
     .select(`
       *,
-      students (
+      students!exit_requests_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,
@@ -231,7 +231,7 @@ export async function getExitRequestById(id: string) {
     .from('exit_requests')
     .select(`
       *,
-      students (
+      students!exit_requests_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,

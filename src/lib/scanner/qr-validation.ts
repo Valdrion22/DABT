@@ -154,7 +154,6 @@ async function checkStudentExists(
   //   'SELECT id FROM students WHERE id = $1 AND school_id = $2',
   //   [studentId, schoolId]
   // );
-  if (!student) return null;
   // return student.length > 0;
   
   return true;

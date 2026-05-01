@@ -52,9 +52,11 @@ export async function prefetchAll(options: PrefetchOptions) {
     statsResult,
   ] = await Promise.all([
     supabase.from('students').select('*').eq('school_id', schoolId).eq('is_active', true).order('full_name_ar'),
-    supabase.from('teachers').select('*').eq('school_id', schoolId).eq('is_active', true),
-    personId ? supabase.from('schedules').select('*').eq('teacher_id', personId).order('day_of_week', { ascending: true }) : Promise.resolve({ data: null, error: null }),
-    supabase.from('behavior_categories').select('*').eq('school_id', schoolId).order('name'),
+    supabase.from('teachers').select('*').eq('school_id', schoolId).eq('active', true),
+    // TODO: Fix schedules table - doesn't exist in DB
+    Promise.resolve({ data: null, error: null }),
+    // TODO: Fix behavior_categories table - doesn't exist in DB
+    Promise.resolve({ data: null, error: null }),
     supabase.from('exit_destinations').select('*').eq('school_id', schoolId).eq('is_active', true).order('name'),
     supabase.from('behavior_incidents').select('*').eq('school_id', schoolId).gte('incident_time', new Date().toISOString().split('T')[0]).order('incident_time', { ascending: false }).limit(100),
     supabase.from('exit_requests').select('*').eq('school_id', schoolId).gte('created_at', new Date().toISOString().split('T')[0]).order('created_at', { ascending: false }).limit(100),
@@ -175,44 +177,11 @@ export async function prefetchOnLogin(queryClient: QueryClient, schoolId: string
     );
   }
 
-  // Prefetch classes
-  if (CACHE_CONFIG.PREFETCH.ON_LOGIN.includes('classes')) {
-    prefetchPromises.push(
-      Promise.resolve(
-        supabase
-          .from('classes')
-          .select('*')
-          .eq('school_id', schoolId)
-          .order('grade')
-          .then(({ data }) => {
-            if (data) {
-              setCachedMany('classes', data, 'by-school', schoolId, {
-                ttl: CACHE_CONFIG.TTL.SEMI_STATIC,
-              });
-            }
-          })
-      )
-    );
-  }
+  // TODO: Prefetch classes - table doesn't exist in DB
+  // Commented out until classes table is created
 
-  // Prefetch subjects (static data)
-  if (CACHE_CONFIG.PREFETCH.ON_LOGIN.includes('subjects')) {
-    prefetchPromises.push(
-      Promise.resolve(
-        supabase
-          .from('subjects')
-          .select('*')
-          .order('name_ar')
-          .then(({ data }) => {
-            if (data) {
-              setCachedMany('static', data, 'type', 'subjects', {
-                ttl: CACHE_CONFIG.TTL.STATIC,
-              });
-            }
-          })
-      )
-    );
-  }
+  // TODO: Prefetch subjects - table doesn't exist in DB
+  // Commented out until subjects table is created
 
   // Prefetch destinations (static data)
   if (CACHE_CONFIG.PREFETCH.ON_LOGIN.includes('destinations')) {

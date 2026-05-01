@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/hooks/use-language';
 import { createClient } from '@/lib/supabase/client';
 import { ArrowLeft, Calendar, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -48,8 +48,8 @@ export function ClassDetailClient({
       const { data: studentsData, error: studentsError } = await supabase
         .from('students')
         .select('id, full_name_ar, full_name_en, student_id_number')
-        .eq('school_id', Number(schoolId))
-        .eq('grade', grade)
+        .eq('school_id', schoolId)
+        .eq('grade', String(grade))
         .eq('section', section)
         .eq('is_active', true)
         .order('full_name_ar', { ascending: true });

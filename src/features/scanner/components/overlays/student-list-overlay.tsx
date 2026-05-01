@@ -778,7 +778,7 @@ function ScannerView({ action, onComplete, onCancel }: ScannerViewProps) {
     ? generateStudentQrData({
         id: currentStudent.id,
         school_id: currentStudent.school_id,
-        card_type: currentStudent.card_type,
+        card_type: (currentStudent.card_type ?? 'standard') as 'pulse' | 'standard',
       })
     : "";
 

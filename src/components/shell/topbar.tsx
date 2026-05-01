@@ -7,7 +7,7 @@ import type { UserProfile, CurrentClass } from './types';
 import { NotificationsPanel } from './notifications-panel';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { useTranslation } from '@/lib/i18n';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 import { useNotificationTracking } from '@/hooks/use-notification-tracking';
 
 interface TopbarProps {
@@ -23,7 +23,7 @@ export function Topbar({
 }: TopbarProps) {
   const { session } = useAuth();
   const { t, isRTL, language } = useTranslation();
-  const { setLanguage  } = useLanguageContext();
+  const { setLanguage  } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
@@ -95,7 +95,7 @@ export function Topbar({
   const searchPlaceholder = isRTL
     ? 'ابحث عن الطالب، أو اكتب "خروج" أو "حضور"...'
     : 'Search students, type \'exit\' or \'attendance\'...';
-  const inClassText = t.dashboard.inClass;
+  const inClassText = isRTL ? 'في الحصة' : 'In Class';
   const locale = language;
 
   return (

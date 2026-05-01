@@ -7,7 +7,7 @@ import { translations, Language } from './translations';
 interface LanguageStore {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: typeof translations.ar;
+  t: typeof translations.ar | typeof translations.en;
 }
 
 // Detect browser language

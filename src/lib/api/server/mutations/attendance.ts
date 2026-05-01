@@ -12,7 +12,7 @@ import { z } from 'zod';
 // Validation schemas
 const AttendanceScanSchema = z.object({
   person_id: z.number().int().positive(),
-  school_id: z.number().int().positive(),
+  school_id: z.string().uuid(),
   timestamp: z.string().datetime().optional(),
   scanner_location: z.string().min(1),
   card_type: z.enum(['standard', 'pulse']).optional(),
@@ -87,6 +87,15 @@ export async function submitAttendanceBulk(scans: unknown[]) {
 
     // Revalidate attendance pages
     revalidatePath('/dashboard/attendance');
+    revalidatePath('/dashboard/absences');
+    revalidatePath('/dashboard/absences/daily');
+    revalidatePath('/dashboard/absences/first-period');
+    revalidatePath('/dashboard/absences/students');
+    revalidatePath('/dashboard/absences/classes');
+    revalidatePath('/dashboard/absences/audit');
+    revalidatePath('/dashboard/principal');
+    revalidatePath('/dashboard/principal/attendance');
+    revalidatePath('/dashboard/student-affairs');
     revalidatePath('/dashboard');
 
     return {

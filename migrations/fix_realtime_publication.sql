@@ -1,69 +1,51 @@
--- Fix Realtime CHANNEL_ERROR
--- Root cause: Existing RLS policies use EXISTS subquery with auth.uid()
--- Realtime can't evaluate complex subqueries during channel authorization
--- Solution: Add realtime-compatible policies using direct auth.uid() checks
+-- Fix Realtime Publication for Student Affairs
+-- Add missing tables to supabase_realtime publication
 
--- 1. Add realtime-compatible SELECT policies
--- These policies allow Realtime to authorize channels at connection time
+-- Drop and recreate publication with all required tables
+DROP PUBLICATION IF EXISTS supabase_realtime;
 
-CREATE POLICY "Realtime: authenticated users can view their school's behavior incidents"
-ON behavior_incidents
-FOR SELECT
-TO authenticated
-USING (
-  school_id IN (
-    SELECT school_id 
-    FROM users 
-    WHERE id = auth.uid() 
-      AND is_active = true
-  )
-);
+CREATE PUBLICATION supabase_realtime FOR TABLE
+  behavior_incidents,
+  exit_requests,
+  scan_sessions,
+  scan_events,
+  alert_log,
+  students,
+  attendance_logs,
+  daily_attendance_summary,
+  health_cards;
 
-CREATE POLICY "Realtime: authenticated users can view their school's exit requests"
-ON exit_requests
-FOR SELECT
-TO authenticated
-USING (
-  school_id IN (
-    SELECT school_id 
-    FROM users 
-    WHERE id = auth.uid() 
-      AND is_active = true
-  )
-);
-
-CREATE POLICY "Realtime: authenticated users can view their school's scan sessions"
-ON scan_sessions
-FOR SELECT
-TO authenticated
-USING (
-  school_id IN (
-    SELECT school_id 
-    FROM users 
-    WHERE id = auth.uid() 
-      AND is_active = true
-  )
-);
-
-CREATE POLICY "Realtime: authenticated users can view their school's alerts"
-ON alert_log
-FOR SELECT
-TO authenticated
-USING (
-  school_id IN (
-    SELECT school_id 
-    FROM users 
-    WHERE id = auth.uid() 
-      AND is_active = true
-  )
-);
-
--- 2. Verify new policies exist
-SELECT 
-  tablename,
-  policyname,
-  cmd
-FROM pg_policies
-WHERE tablename IN ('behavior_incidents', 'exit_requests', 'scan_sessions', 'alert_log')
-  AND policyname LIKE 'Realtime:%'
+-- Verify publication
+SELECT schemaname, tablename 
+FROM pg_publication_tables 
+WHERE pubname = 'supabase_realtime'
 ORDER BY tablename;
+
+-- Enable replica identity for realtime updates
+ALTER TABLE behavior_incidents REPLICA IDENTITY FULL;
+ALTER TABLE exit_requests REPLICA IDENTITY FULL;
+ALTER TABLE scan_sessions REPLICA IDENTITY FULL;
+ALTER TABLE alert_log REPLICA IDENTITY FULL;
+
+-- Verify RLS policies allow SELECT for authenticated users
+-- (Required for realtime subscriptions)
+
+-- Check behavior_incidents
+SELECT tablename, policyname, permissive, roles, cmd 
+FROM pg_policies 
+WHERE tablename = 'behavior_incidents' AND cmd = 'SELECT';
+
+-- Check exit_requests
+SELECT tablename, policyname, permissive, roles, cmd 
+FROM pg_policies 
+WHERE tablename = 'exit_requests' AND cmd = 'SELECT';
+
+-- Check scan_sessions
+SELECT tablename, policyname, permissive, roles, cmd 
+FROM pg_policies 
+WHERE tablename = 'scan_sessions' AND cmd = 'SELECT';
+
+-- Check alert_log
+SELECT tablename, policyname, permissive, roles, cmd 
+FROM pg_policies 
+WHERE tablename = 'alert_log' AND cmd = 'SELECT';

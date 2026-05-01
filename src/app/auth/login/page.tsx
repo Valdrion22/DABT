@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { isEmailLike, isPlaceholderEmail, normalizeUsername } from "@/lib/auth/identity";
 import {
   Eye,
   EyeOff,

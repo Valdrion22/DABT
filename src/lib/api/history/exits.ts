@@ -27,7 +27,7 @@ export async function getExitEvents(filters: HistoryFilters): Promise<HistoryEve
     }
 
     if (filters.teacherId) {
-      query = query.eq('requested_by', filters.teacherId);
+      query = query.eq('requested_by', String(filters.teacherId));
     }
 
     if (filters.dateRange === 'today') {

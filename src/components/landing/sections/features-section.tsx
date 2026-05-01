@@ -1,131 +1,135 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Scan, MapPin, Bell, Heart, FileText, Zap, Sparkles } from 'lucide-react';
+import { GraduationCap, Building2, ScanLine, BarChart3 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/use-language';
 
 export function FeaturesSection() {
-  const { t, language } = useLanguage();
-  const isRTL = language === 'ar';
-
-  const features = [
-    {
-      icon: Scan,
-      title: t.features.attendance.title,
-      description: t.features.attendance.description,
-      gradient: 'from-purple-600 via-purple-500 to-purple-400',
-      bgGradient: 'from-purple-100 via-purple-50 to-white',
-      border: 'border-purple-300',
-      iconBg: 'bg-gradient-to-br from-purple-600 to-purple-400',
-    },
-    {
-      icon: MapPin,
-      title: t.features.tracking.title,
-      description: t.features.tracking.description,
-      gradient: 'from-blue-600 via-blue-500 to-blue-400',
-      bgGradient: 'from-blue-100 via-blue-50 to-white',
-      border: 'border-blue-300',
-      iconBg: 'bg-gradient-to-br from-blue-600 to-blue-400',
-    },
-    {
-      icon: Bell,
-      title: t.features.alerts.title,
-      description: t.features.alerts.description,
-      gradient: 'from-amber-600 via-amber-500 to-amber-400',
-      bgGradient: 'from-amber-100 via-amber-50 to-white',
-      border: 'border-amber-300',
-      iconBg: 'bg-gradient-to-br from-amber-600 to-amber-400',
-    },
-    {
-      icon: Heart,
-      title: t.features.health.title,
-      description: t.features.health.description,
-      gradient: 'from-pink-600 via-pink-500 to-pink-400',
-      bgGradient: 'from-pink-100 via-pink-50 to-white',
-      border: 'border-pink-300',
-      iconBg: 'bg-gradient-to-br from-pink-600 to-pink-400',
-    },
-    {
-      icon: FileText,
-      title: t.features.behavior.title,
-      description: t.features.behavior.description,
-      gradient: 'from-green-600 via-green-500 to-green-400',
-      bgGradient: 'from-green-100 via-green-50 to-white',
-      border: 'border-green-300',
-      iconBg: 'bg-gradient-to-br from-green-600 to-green-400',
-    },
-    {
-      icon: Zap,
-      title: t.features.teacher.title,
-      description: t.features.teacher.description,
-      gradient: 'from-violet-600 via-violet-500 to-violet-400',
-      bgGradient: 'from-violet-100 via-violet-50 to-white',
-      border: 'border-violet-300',
-      iconBg: 'bg-gradient-to-br from-violet-600 to-violet-400',
-    },
-  ];
+  const { language } = useLanguage();
 
   return (
-    <section id="features" className="py-32 px-6 lg:px-8 bg-gradient-to-b from-white via-purple-50/50 to-white relative overflow-hidden">
-      {/* Decorative background */}
-      <div className="absolute inset-0 opacity-20">
-        <div className={`absolute top-20 ${isRTL ? 'left-20' : 'right-20'} w-96 h-96 bg-gradient-to-br from-purple-300 to-purple-200 rounded-full blur-3xl`} />
-        <div className={`absolute bottom-20 ${isRTL ? 'right-20' : 'left-20'} w-96 h-96 bg-gradient-to-br from-yellow-300 to-yellow-200 rounded-full blur-3xl`} />
-      </div>
-      
-      <div className="max-w-7xl mx-auto relative">
+    <section id="features" className="py-20 lg:py-28 px-4 lg:px-8 bg-white">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center mb-14">
+          <div
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-5"
+            style={{ background: '#F5F0FF', border: '1px solid rgba(168,85,247,0.2)' }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-600" />
+            <span className="text-xs font-semibold text-purple-900">
+              {language === 'ar' ? 'رؤى ذكية' : 'Smart Insights'}
+            </span>
+          </div>
+          <h2 className="text-3xl md:text-4xl lg:text-6xl font-bold text-gray-900 leading-tight">
+            {language === 'ar' ? (
+              <>
+                رؤى لا تنتهي{' '}
+                <span style={{ color: '#7C3AED' }}>تكشف</span>
+                <br />كل ما يحدث في المدرسة
+              </>
+            ) : (
+              <>
+                Insights That are Endlessly
+                <br />
+                <span style={{ color: '#7C3AED' }}>Revealing</span> For Every Student
+              </>
+            )}
+          </h2>
+          <p className="mt-5 text-base lg:text-lg text-gray-500 max-w-2xl mx-auto">
+            {language === 'ar'
+              ? 'سجل حضور وسلوك كل طالب لحظة بلحظة. حوّل البيانات إلى قرارات يومية لرفع نسب الحضور والأمان.'
+              : 'Track every student\'s attendance and behavior moment by moment. Turn raw data into daily decisions that lift attendance and safety.'}
+          </p>
+        </div>
+
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-24"
+          className="relative max-w-2xl mx-auto"
         >
-          <motion.div 
-            initial={{ scale: 0 }}
-            whileInView={{ scale: 1 }}
-            viewport={{ once: true }}
-            className="inline-block mb-8"
-          >
-            <div className="w-24 h-24 rounded-[2rem] bg-gradient-to-br from-purple-600 via-purple-500 to-purple-400 flex items-center justify-center shadow-2xl shadow-purple-500/50">
-              <Sparkles className="w-12 h-12 text-white" />
-            </div>
-          </motion.div>
-          <h2 className="text-5xl lg:text-7xl font-bold text-gray-900 mb-8 leading-tight">
-            {t.features.title}
-            <br />
-            <span className="bg-gradient-to-r from-purple-600 via-purple-500 to-purple-400 bg-clip-text text-transparent">
-              {t.features.titleHighlight}
-            </span>
-          </h2>
-          <p className="text-2xl lg:text-3xl text-gray-600 max-w-4xl mx-auto font-medium leading-relaxed">
-            {t.features.subtitle}
-          </p>
-        </motion.div>
+          <div
+            aria-hidden
+            className="absolute -top-10 -left-10 w-40 h-40 rounded-full blur-3xl opacity-50"
+            style={{ background: '#DDD6FE' }}
+          />
+          <div
+            aria-hidden
+            className="absolute -bottom-10 -right-10 w-48 h-48 rounded-full blur-3xl opacity-50"
+            style={{ background: '#C4B5FD' }}
+          />
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
-          {features.map((feature, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
-              className={`group relative p-10 rounded-[2.5rem] bg-gradient-to-br ${feature.bgGradient} border-2 ${feature.border} hover:scale-105 hover:shadow-2xl hover:shadow-purple-500/20 transition-all duration-300`}
-            >
-              <div className={`w-24 h-24 rounded-[2rem] ${feature.iconBg} flex items-center justify-center mb-8 group-hover:scale-110 group-hover:rotate-3 transition-transform shadow-2xl`}>
-                <feature.icon className="w-12 h-12 text-white" strokeWidth={2.5} />
+          <div
+            className="relative rounded-3xl p-6 lg:p-8 shadow-2xl"
+            style={{
+              background: 'white',
+              border: '1px solid rgba(168,85,247,0.18)',
+            }}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-11 h-11 rounded-xl flex items-center justify-center"
+                  style={{ background: 'linear-gradient(135deg, #A855F7 0%, #7C3AED 100%)' }}
+                >
+                  <GraduationCap className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <div className="text-base lg:text-lg font-bold text-gray-900">
+                    {language === 'ar' ? 'تقرير الطالب' : 'Student Report'}
+                  </div>
+                  <div className="text-xs text-gray-400">
+                    {language === 'ar' ? 'الفصل: 6أ · مارس 2026' : 'Class: 6A · Mar 2026'}
+                  </div>
+                </div>
               </div>
-              
-              <h3 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-5">
-                {feature.title}
-              </h3>
-              
-              <p className="text-gray-700 leading-relaxed text-lg font-medium">
-                {feature.description}
-              </p>
-            </motion.div>
-          ))}
-        </div>
+              <div className="text-end">
+                <div className="text-2xl lg:text-3xl font-bold text-gray-900">98.5%</div>
+                <div className="text-xs text-gray-400">
+                  {language === 'ar' ? 'معدل الحضور' : 'Attendance Rate'}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 mb-5">
+              <div
+                className="rounded-xl px-4 py-3"
+                style={{ background: '#F9FAFB', border: '1px solid #F3F4F6' }}
+              >
+                <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
+                  <ScanLine className="w-3.5 h-3.5 text-purple-600" />
+                  {language === 'ar' ? 'مرات المسح' : 'Scans'}
+                </div>
+                <div className="text-base font-semibold text-gray-900">187 / 190</div>
+              </div>
+              <div
+                className="rounded-xl px-4 py-3"
+                style={{ background: '#F9FAFB', border: '1px solid #F3F4F6' }}
+              >
+                <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
+                  <Building2 className="w-3.5 h-3.5 text-purple-600" />
+                  {language === 'ar' ? 'الحصص' : 'Sessions'}
+                </div>
+                <div className="text-base font-semibold text-gray-900">42</div>
+              </div>
+            </div>
+
+            <div
+              className="rounded-2xl p-4 lg:p-5 flex items-center justify-between"
+              style={{
+                background: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)',
+              }}
+            >
+              <div className="flex items-center gap-3">
+                <BarChart3 className="w-5 h-5 text-white" />
+                <span className="text-sm font-semibold text-white">
+                  {language === 'ar' ? 'عرض السجل الكامل' : 'View Full History'}
+                </span>
+              </div>
+              <span className="text-white/70 text-sm">→</span>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

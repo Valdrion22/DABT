@@ -99,10 +99,10 @@ export async function getStudents(
   let query = client
     .from('students')
     .select('*')
-    .eq('school_id', schoolId)
+    .eq('school_id', String(schoolId))
 
   if (filters?.grade !== undefined) {
-    query = query.eq('grade', filters.grade)
+    query = query.eq('grade', String(filters.grade))
   }
   if (filters?.section) {
     query = query.eq('section', filters.section)
@@ -151,11 +151,11 @@ export async function getExitRequests(
   let query = client
     .from('exit_requests')
     .select('*, students(*), teachers(*)')
-    .eq('school_id', schoolId)
+    .eq('school_id', String(schoolId))
     .order('requested_at', { ascending: false })
 
   if (status) {
-    query = query.eq('status', status)
+    query = query.eq('status', status as any)
   }
 
   return query
@@ -197,7 +197,7 @@ export async function getScanEvents(
   let query = client
     .from('scan_events')
     .select('*')
-    .eq('student_id', studentId)
+    .eq('person_id', studentId)
     .order('timestamp', { ascending: false })
 
   if (startDate) {

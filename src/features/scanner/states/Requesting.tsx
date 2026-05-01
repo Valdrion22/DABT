@@ -4,7 +4,7 @@
 
 import { motion } from 'framer-motion';
 import { useTranslation } from '@/lib/i18n';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 interface RequestingProps {
   locale: 'en' | 'ar';
 }
@@ -31,7 +31,7 @@ export function Requesting({ locale }: RequestingProps) {
           className="text-base font-medium"
           style={{ color: 'var(--text-secondary)' }}
         >
-          {t('permissions.requesting')}
+          {t.permissions?.requesting}
         </p>
       </div>
     </div>

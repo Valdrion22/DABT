@@ -35,7 +35,7 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
       supabase
         .from('students')
         .select('id', { count: 'exact', head: true })
-        .eq('school_id', Number(schoolId))
+        .eq('school_id', schoolId)
         .eq('is_active', true),
       
       // Get today's attendance summaries
@@ -126,7 +126,7 @@ export const searchStudentAbsencesOptimized = cache(async (query: string) => {
           absent_periods
         )
       `)
-      .eq('school_id', Number(schoolId))
+      .eq('school_id', schoolId)
       .or(`full_name_ar.ilike.%${query}%,full_name_en.ilike.%${query}%,student_id_number.ilike.%${query}%`)
       .limit(20);
     
@@ -178,9 +178,9 @@ export const getStudentAttendanceDetail = cache(async (studentId: number) => {
         .maybeSingle(),
     ]);
     
-    const student = studentResult.data as { id: number; full_name_ar: string; full_name_en: string; grade: number; section: string; school_id: number } | null;
+    const student = studentResult.data as { id: number; full_name_ar: string; full_name_en: string; grade: number; section: string; school_id: string } | null;
     
-    if (!student || student.school_id !== Number(schoolId)) {
+    if (!student || student.school_id !== schoolId) {
       return { data: null, error: 'Student not found' };
     }
     
@@ -222,6 +222,7 @@ export const getStudentAttendanceDetail = cache(async (studentId: number) => {
 
 /**
  * OPTIMIZED: Get attendance by filters with single query
+ * Shows ALL students (with or without summary) so attendance officer can review everyone
  */
 export const getAttendanceByFilters = cache(async (filters: {
   date?: string;
@@ -239,42 +240,75 @@ export const getAttendanceByFilters = cache(async (filters: {
     
     const date = filters.date || new Date().toISOString().split('T')[0];
     
-    // Single query with all filters
-    let query = supabase
-      .from('daily_attendance_summary')
-      .select(`
-        *,
-        students!inner (
-          id,
-          full_name_ar,
-          full_name_en,
-          grade,
-          section,
-          student_id_number
-        )
-      `)
+    // Get all active students first
+    let studentsQuery = supabase
+      .from('students')
+      .select('id, full_name_ar, full_name_en, grade, section, student_id_number')
       .eq('school_id', schoolId)
-      .eq('date', date);
+      .eq('is_active', true);
     
     if (filters.grade) {
-      query = query.eq('students.grade', filters.grade);
+      studentsQuery = studentsQuery.eq('grade', String(filters.grade));
     }
     
     if (filters.section) {
-      query = query.eq('students.section', filters.section);
+      studentsQuery = studentsQuery.eq('section', filters.section);
     }
     
-    if (filters.status) {
-      query = query.eq('computed_status', filters.status);
+    const { data: students, error: studentsError } = await studentsQuery.order('grade', { ascending: true });
+    
+    if (studentsError) {
+      return { data: null, error: studentsError.message };
     }
     
-    const { data, error } = await query.order('students.grade', { ascending: true });
-    
-    if (error) {
-      return { data: null, error: error.message };
+    if (!students || students.length === 0) {
+      return { data: [], error: null };
     }
     
-    return { data: data || [], error: null };
+    // Get summaries for these students on this date
+    const studentIds = students.map(s => s.id);
+    const { data: summaries } = await supabase
+      .from('daily_attendance_summary')
+      .select('*')
+      .eq('school_id', schoolId)
+      .eq('date', date)
+      .in('student_id', studentIds);
+    
+    // Build summary map
+    const summaryMap = new Map((summaries || []).map(s => [s.student_id, s]));
+    
+    // Merge students with their summaries (or null if no summary)
+    const result = students.map(student => {
+      const summary = summaryMap.get(student.id);
+      const totalPeriods = summary?.total_periods ?? 0;
+      const absentPeriods = summary?.absent_periods ?? 0;
+      const presentPeriods = summary?.present_periods ?? 0;
+      const excusedPeriods = summary?.excused_periods ?? 0;
+      return {
+        id: summary?.id ?? `temp-${student.id}`,
+        student_id: student.id,
+        school_id: schoolId,
+        date,
+        computed_status: summary?.computed_status || 'pending_review',
+        late_count_today: summary?.late_count_today ?? 0,
+        absent_count_today: absentPeriods,
+        excused_count_today: excusedPeriods,
+        present_count_today: presentPeriods,
+        total_classes: totalPeriods,
+        attended_classes: presentPeriods,
+        first_scan_at: null as string | null,
+        last_scan_at: null as string | null,
+        first_period_status: summary?.first_period_status || null,
+        students: student,
+      };
+    });
+    
+    // Apply status filter if provided
+    const filtered = filters.status 
+      ? result.filter(r => r.computed_status === filters.status)
+      : result;
+    
+    return { data: filtered, error: null };
   } catch (error) {
     return {
       data: null,
@@ -330,27 +364,12 @@ export const getTeacherScanStatus = cache(async (date?: string) => {
         .lte('started_at', endOfDay)
         .not('class_id', 'is', null),
       
-      supabase
-        .from('classes')
-        .select(`
-          id,
-          grade,
-          section,
-          name_ar,
-          name_en,
-          teacher_id,
-          teachers (
-            id,
-            full_name_ar,
-            full_name_en
-          )
-        `)
-        .eq('school_id', schoolId)
-        .eq('active', true),
+      // TODO: Fix classes table query - table doesn't exist in DB
+      Promise.resolve({ data: [], error: null })
     ]);
     
     const sessions = sessionsResult.data || [];
-    const allClasses = (classesResult.data || []) as Array<{
+    const allClasses: Array<{
       id: string;
       grade: number;
       section: string;
@@ -358,7 +377,7 @@ export const getTeacherScanStatus = cache(async (date?: string) => {
       name_en: string;
       teacher_id: string;
       teachers: { id: string; full_name_ar: string; full_name_en: string } | null;
-    }>;
+    }> = [];
     
     // Calculate missing classes
     const scannedClassIds = new Set(sessions.map((s: any) => s.class_id));
@@ -402,7 +421,7 @@ export const getGradeAttendanceRates = cache(async (date?: string) => {
       supabase
         .from('students')
         .select('id, grade')
-        .eq('school_id', Number(schoolId))
+        .eq('school_id', schoolId)
         .eq('is_active', true),
       
       supabase
@@ -468,40 +487,26 @@ export const getSectionPeriodAttendance = cache(async (
     const startOfDay = `${today}T00:00:00`;
     const endOfDay = `${today}T23:59:59`;
     
-    // Parallel queries
-    const [studentsResult, classResult] = await Promise.all([
-      supabase
-        .from('students')
-        .select('id, person_id, full_name_ar, full_name_en')
-        .eq('school_id', Number(schoolId))
-        .eq('grade', grade)
-        .eq('section', section)
-        .eq('is_active', true),
-      
-      // Get class_id first
-      supabase
-        .from('classes')
-        .select('id')
-        .eq('school_id', schoolId)
-        .eq('grade', grade)
-        .eq('section', section)
-        .eq('active', true)
-        .maybeSingle(),
-    ]);
-    
-    const students = studentsResult.data || [];
-    const classData = classResult.data as { id: string } | null;
-    
-    if (!classData || students.length === 0) {
+    const { data: studentsData } = await supabase
+      .from('students')
+      .select('id, person_id, full_name_ar, full_name_en')
+      .eq('school_id', schoolId)
+      .eq('grade', String(grade))
+      .eq('section', section)
+      .eq('is_active', true);
+
+    const students = studentsData || [];
+    if (students.length === 0) {
       return { data: [], error: null };
     }
-    
-    // Now get sessions for this class
+
+    // Get sessions for this grade/section in the day window.
     const { data: sessions } = await supabase
       .from('scan_sessions')
       .select('id, period_number')
       .eq('school_id', schoolId)
-      .eq('class_id', classData.id)
+      .eq('grade', String(grade))
+      .eq('section', section)
       .eq('mode', 'attendance')
       .gte('started_at', startOfDay)
       .lte('started_at', endOfDay);
@@ -562,6 +567,7 @@ export const getAttendanceOfficerStats = getAttendanceOfficerDashboard;
 export const searchStudentAbsences = searchStudentAbsencesOptimized;
 
 export const getStudentAttendanceHistory = getStudentAttendanceDetail;
+export const getStudentAbsenceProfile = getStudentAttendanceDetail;
 
 // Keep old functions that are still used
 export const getAbsencesForSchool = cache(async (filters?: {

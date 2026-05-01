@@ -9,7 +9,7 @@ export const revalidate = 0;
 export default async function DailyAbsencesPage({
   searchParams,
 }: {
-  searchParams: { date?: string; grade?: string; section?: string; status?: string };
+  searchParams: Promise<{ date?: string; grade?: string; section?: string; status?: string }>;
 }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -25,19 +25,23 @@ export default async function DailyAbsencesPage({
     redirect('/dashboard');
   }
 
+  // Await searchParams
+  const params = await searchParams;
+
   // Fetch initial data based on filters
   const filters = {
-    date: searchParams.date || new Date().toISOString().split('T')[0],
-    grade: searchParams.grade,
-    section: searchParams.section,
-    status: searchParams.status,
+    date: params.date || new Date().toISOString().split('T')[0],
+    grade: params.grade,
+    section: params.section,
+    status: params.status,
   };
 
   const absencesResult = await getAttendanceByFilters(filters);
 
   return (
-    <DailyAbsencesClient 
+    <DailyAbsencesClient
       schoolId={userData.school_id}
+      userId={user.id}
       initialAbsences={absencesResult.data || []}
       initialFilters={filters}
     />

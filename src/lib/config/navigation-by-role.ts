@@ -37,6 +37,13 @@ export const teacherNavigation: NavigationConfig = {
           ariaLabel: 'Navigate to Dashboard'
         },
         {
+          icon: ScanLine,
+          label: 'Print Cards',
+          labelAr: 'طباعة البطاقات',
+          href: '/dashboard/teacher/cards',
+          ariaLabel: 'Print student cards'
+        },
+        {
           icon: LogOut,
           label: 'Exit Management',
           labelAr: 'إدارة الخروج',
@@ -180,7 +187,7 @@ export const principalNavigation: NavigationConfig = {
   ]
 };
 
-// Student Affairs Navigation (QR Printing Specialist)
+// Student Affairs Navigation (Complete System)
 export const studentAffairsNavigation: NavigationConfig = {
   sections: [
     {
@@ -190,17 +197,108 @@ export const studentAffairsNavigation: NavigationConfig = {
       items: [
         {
           icon: LayoutDashboard,
-          label: 'QR Printing',
-          labelAr: 'طباعة رموز QR',
-          href: '/dashboard/student-affairs',
-          ariaLabel: 'Navigate to QR Printing Dashboard'
+          label: 'Dashboard',
+          labelAr: 'لوحة التحكم',
+          href: '/dashboard',
+          ariaLabel: 'Navigate to Dashboard'
         },
         {
           icon: Users,
           label: 'Students',
           labelAr: 'الطلاب',
+          href: '/dashboard/students',
+          ariaLabel: 'View all students'
+        },
+        {
+          icon: Search,
+          label: 'Find Student',
+          labelAr: 'البحث عن طالب',
           href: '/dashboard/find-student',
-          ariaLabel: 'Search students'
+          ariaLabel: 'Search for students'
+        },
+      ]
+    },
+    {
+      id: 'cards',
+      title: 'Student Cards',
+      titleAr: 'بطاقات الطلاب',
+      items: [
+        {
+          icon: ScanLine,
+          label: 'Manage Cards',
+          labelAr: 'إدارة البطاقات',
+          href: '/dashboard/cards',
+          ariaLabel: 'Manage student QR cards'
+        },
+        {
+          icon: ScanLine,
+          label: 'Print All Cards',
+          labelAr: 'طباعة جميع البطاقات',
+          href: '/dashboard/print-all',
+          ariaLabel: 'Print all student QR cards'
+        },
+        {
+          icon: ScanLine,
+          label: 'Print Student Card',
+          labelAr: 'طباعة بطاقة طالب',
+          href: '/dashboard/print-student',
+          ariaLabel: 'Print individual student card'
+        },
+      ]
+    },
+    {
+      id: 'health',
+      title: 'Health Permissions',
+      titleAr: 'التصاريح الصحية',
+      items: [
+        {
+          icon: Calendar,
+          label: 'Health Cards',
+          labelAr: 'البطاقات الصحية',
+          href: '/dashboard/health-cards',
+          ariaLabel: 'Manage health permission cards'
+        },
+      ]
+    },
+    {
+      id: 'monitoring',
+      title: 'Monitoring',
+      titleAr: 'المراقبة',
+      items: [
+        {
+          icon: LogOut,
+          label: 'Active Exits',
+          labelAr: 'الخروج النشط',
+          href: '/dashboard/active-exits',
+          ariaLabel: 'Monitor active exits and returns'
+        },
+        {
+          icon: Clock,
+          label: 'Late Returns',
+          labelAr: 'التأخر في العودة',
+          href: '/dashboard/late-returns',
+          ariaLabel: 'Monitor late return alerts'
+        },
+        {
+          icon: Flag,
+          label: 'Referrals',
+          labelAr: 'الإحالات',
+          href: '/dashboard/referrals',
+          ariaLabel: 'Track administrative referrals'
+        },
+      ]
+    },
+    {
+      id: 'reports',
+      title: 'Reports',
+      titleAr: 'التقارير',
+      items: [
+        {
+          icon: FileText,
+          label: 'Reports',
+          labelAr: 'التقارير',
+          href: '/dashboard/reports',
+          ariaLabel: 'View reports'
         },
       ]
     },

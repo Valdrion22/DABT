@@ -207,7 +207,7 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
     return destinations.sort((a, b) => b.count - a.count).slice(0, 5);
   }, [stats]);
 
-  const recentDepartures: ExitRecord[] = useMemo(() => {
+  const recentDepartures = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
@@ -359,80 +359,7 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
             </div>
           </section>
 
-        {/* Quick Actions - Teacher Navigation */}
-        <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <motion.button
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            onClick={() => (window.location.href = '/dashboard/scanner')}
-            className="group relative overflow-hidden bg-white hover:bg-white border-2 border-slate-200 hover:border-purple-300 rounded-[24px] p-6 shadow-sm hover:shadow-lg transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <div className="flex flex-col items-center gap-3 text-center">
-              <div className="w-14 h-14 rounded-[18px] bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/30 group-hover:scale-110 transition-all duration-300">
-                <QrCode className="w-7 h-7 text-white" strokeWidth={2.5} />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 mb-1">{isRTL ? 'مسح الحضور' : 'Attendance Scanner'}</h3>
-                <p className="text-xs text-slate-600">{isRTL ? 'أخذ الحضور' : 'Take attendance'}</p>
-              </div>
-            </div>
-          </motion.button>
 
-          <motion.button
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            onClick={() => (window.location.href = '/dashboard/behavior/new?step=0')}
-            className="group relative overflow-hidden bg-white hover:bg-white border-2 border-slate-200 hover:border-red-300 rounded-[24px] p-6 shadow-sm hover:shadow-lg transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <div className="flex flex-col items-center gap-3 text-center">
-              <div className="w-14 h-14 rounded-[18px] bg-gradient-to-br from-red-500 to-orange-600 flex items-center justify-center shadow-lg shadow-red-500/30 group-hover:scale-110 transition-all duration-300">
-                <Flag className="w-7 h-7 text-white" strokeWidth={2.5} />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 mb-1">{isRTL ? 'تسجيل سلوك' : 'Report Behavior'}</h3>
-                <p className="text-xs text-slate-600">{isRTL ? 'حادثة جديدة' : 'New incident'}</p>
-              </div>
-            </div>
-          </motion.button>
-
-          <motion.button
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.7 }}
-            onClick={() => (window.location.href = '/dashboard/find-student')}
-            className="group relative overflow-hidden bg-white hover:bg-white border-2 border-slate-200 hover:border-blue-300 rounded-[24px] p-6 shadow-sm hover:shadow-lg transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <div className="flex flex-col items-center gap-3 text-center">
-              <div className="w-14 h-14 rounded-[18px] bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:scale-110 transition-all duration-300">
-                <Search className="w-7 h-7 text-white" strokeWidth={2.5} />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 mb-1">{isRTL ? 'بحث عن طالب' : 'Find Student'}</h3>
-                <p className="text-xs text-slate-600">{isRTL ? 'بحث سريع' : 'Quick search'}</p>
-              </div>
-            </div>
-          </motion.button>
-
-          <motion.button
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8 }}
-            onClick={() => (window.location.href = '/dashboard/history')}
-            className="group relative overflow-hidden bg-white hover:bg-white border-2 border-slate-200 hover:border-green-300 rounded-[24px] p-6 shadow-sm hover:shadow-lg transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <div className="flex flex-col items-center gap-3 text-center">
-              <div className="w-14 h-14 rounded-[18px] bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-green-500/30 group-hover:scale-110 transition-all duration-300">
-                <History className="w-7 h-7 text-white" strokeWidth={2.5} />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 mb-1">{isRTL ? 'السجل' : 'History'}</h3>
-                <p className="text-xs text-slate-600">{isRTL ? 'عرض السجلات' : 'View records'}</p>
-              </div>
-            </div>
-          </motion.button>
-        </section>
 
         {/* Active Exits - Live Countdown */}
         {recentDepartures.filter(r => r.status === 'in_transit' || r.status === 'overdue').length > 0 && (
@@ -472,16 +399,16 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
                         id: exit.id,
                         student_id: exit.student_id,
                         destination_id: exit.destination_id || 'other',
-                        requested_at: exit.requested_at,
+                        requested_at: exit.requested_at || new Date().toISOString(),
                         expected_return_at: exit.expected_return_at || new Date().toISOString(),
                         requires_scan_return: record.requiresScanReturn,
-                        status: exit.status
+                        status: exit.status || 'pending'
                       }}
                       student={{
                         id: student.id,
                         full_name_ar: student.full_name_ar || 'غير معروف',
-                        full_name_en: student.full_name_en,
-                        grade: student.grade,
+                        full_name_en: student.full_name_en || 'Unknown',
+                        grade: Number(student.grade),
                         section: student.section || ''
                       }}
                       isRTL={isRTL}

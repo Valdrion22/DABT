@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { ShellContextValue, ShellState, CurrentClass, Locale } from './types';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 
 const ShellContext = createContext<ShellContextValue | null>(null);
 
@@ -13,7 +13,7 @@ interface ShellProviderProps {
 
 export function ShellProvider({ children, initialLocale = 'ar' }: ShellProviderProps) {
   // Sync with global language context
-  const globalLanguage = useLanguageContext();
+  const globalLanguage = useLanguage();
   
   const [state, setState] = useState<ShellState>({
     sidebarCollapsed: false,

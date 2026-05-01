@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 import { createClient } from '@/lib/supabase/client';
 import { AttendanceModeSwitcher } from '@/features/attendance/components/attendance-mode-switcher';
 import { AttendanceStudentList } from '@/features/attendance/components/attendance-student-list';
@@ -24,19 +24,24 @@ interface AttendanceStudent {
   scannedAt?: string;
 }
 
-// ─── QR Scanner Hook ────────────────────────────────────────────────
-function useQRScanner(
+// ─── Production QR Scanner Hook ────────────────────────────────────
+// Uses production scanner with all optimizations
+import { decodeQR } from '@/lib/scanner';
+
+function useProductionQRScanner(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   enabled: boolean,
   onScan: (data: string, position?: { x: number; y: number }) => void,
+  mode: 'single' | 'multi' = 'multi', // NEW: mode-aware scanning
 ) {
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const lastScanRef = useRef<string>('');
   const lastScanTimeRef = useRef<number>(0);
-  const readerRef = useRef<any>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const scanIntervalRef = useRef<any>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const isScanningRef = useRef(false);
+  const pausedForSingleScanRef = useRef(false); // NEW: track single-mode pause
 
   useEffect(() => {
     if (!enabled || !videoRef.current) return;
@@ -44,13 +49,12 @@ function useQRScanner(
 
     (async () => {
       try {
-        
         // Check if camera API is supported
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error('Camera API not supported');
         }
 
-        // Request camera access first
+        // Request camera access
         let stream: MediaStream;
         try {
           // Try rear camera first (mobile)
@@ -93,9 +97,7 @@ function useQRScanner(
             video.onloadedmetadata = () => {
               clearTimeout(timeout);
               video.play()
-                .then(() => {
-                  resolve();
-                })
+                .then(() => resolve())
                 .catch(reject);
             };
           });
@@ -103,61 +105,76 @@ function useQRScanner(
 
         if (cancelled) return;
 
-        // Dynamic import to avoid SSR issues
-        const { BrowserQRCodeReader } = await import('@zxing/library');
+        // Production scanning loop using decodeQR
+        const scanFrame = async () => {
+          if (cancelled || !videoRef.current || videoRef.current.readyState !== videoRef.current.HAVE_ENOUGH_DATA) {
+            animationFrameRef.current = requestAnimationFrame(scanFrame);
+            return;
+          }
 
-        const reader = new BrowserQRCodeReader();
-        readerRef.current = reader;
+          // Skip if already scanning or paused for single-mode
+          if (isScanningRef.current || pausedForSingleScanRef.current) {
+            animationFrameRef.current = requestAnimationFrame(scanFrame);
+            return;
+          }
 
-        if (cancelled) return;
+          isScanningRef.current = true;
 
-        // Continuous scanning loop with optimized timing
-        const scanLoop = async () => {
-          if (cancelled || !videoRef.current) return;
-          
           try {
-            const result = await reader.decodeFromVideoElement(videoRef.current);
-            if (result && !cancelled) {
-              const text = result.getText();
+            // Use production QR decoder
+            const result = await decodeQR(videoRef.current);
+
+            if (result && result.studentId && !cancelled) {
               const now = Date.now();
-              // Debounce: same code within 2 seconds
-              if (text !== lastScanRef.current || now - lastScanTimeRef.current >= 2000) {
-                lastScanRef.current = text;
+              
+              // Mode-aware debounce
+              const debounceMs = mode === 'multi' ? 100 : 300; // Multi: fast re-scan, Single: prevent double-read
+              
+              if (result.studentId !== lastScanRef.current || now - lastScanTimeRef.current >= debounceMs) {
+                lastScanRef.current = result.studentId;
                 lastScanTimeRef.current = now;
-                
-                // Get QR code position from result points
+
+                // Calculate QR position from corners
                 let position: { x: number; y: number } | undefined;
-                const resultPoints = result.getResultPoints();
-                if (resultPoints && resultPoints.length > 0 && videoRef.current) {
+                if (result.corners && result.corners.length > 0 && videoRef.current) {
                   const video = videoRef.current;
-                  // Calculate center of QR code
-                  const sumX = resultPoints.reduce((sum, p) => sum + p.getX(), 0);
-                  const sumY = resultPoints.reduce((sum, p) => sum + p.getY(), 0);
-                  const centerX = sumX / resultPoints.length;
-                  const centerY = sumY / resultPoints.length;
-                  
-                  // Convert to percentage of video dimensions
+                  const sumX = result.corners.reduce((sum, c) => sum + c.x, 0);
+                  const sumY = result.corners.reduce((sum, c) => sum + c.y, 0);
+                  const centerX = sumX / result.corners.length;
+                  const centerY = sumY / result.corners.length;
+
                   position = {
                     x: (centerX / video.videoWidth) * 100,
                     y: (centerY / video.videoHeight) * 100
                   };
                 }
-                
-                onScan(text, position);
+
+                onScan(result.studentId, position);
+
+                // Single mode: pause scanning briefly to show success
+                if (mode === 'single') {
+                  pausedForSingleScanRef.current = true;
+                  // Resume after success animation (1.2s)
+                  setTimeout(() => {
+                    pausedForSingleScanRef.current = false;
+                    lastScanRef.current = ''; // Clear to allow same student re-scan
+                  }, 1200);
+                }
               }
             }
-          } catch (err) {
+          } catch (error) {
             // Ignore decode errors, keep scanning
           }
+
+          isScanningRef.current = false;
           
-          // Continue scanning with optimized interval (250ms instead of 100ms to reduce lag)
           if (!cancelled) {
-            scanIntervalRef.current = setTimeout(scanLoop, 250);
+            animationFrameRef.current = requestAnimationFrame(scanFrame);
           }
         };
 
         // Start scanning
-        scanLoop();
+        animationFrameRef.current = requestAnimationFrame(scanFrame);
 
         if (!cancelled) {
           setCameraReady(true);
@@ -179,20 +196,10 @@ function useQRScanner(
     return () => {
       cancelled = true;
       
-      // Clear scan interval
-      if (scanIntervalRef.current) {
-        clearTimeout(scanIntervalRef.current);
-        scanIntervalRef.current = null;
-      }
-      
-      // Stop QR reader
-      if (readerRef.current) {
-        try {
-          readerRef.current.reset();
-        } catch (e) {
-          console.warn('Error resetting reader:', e);
-        }
-        readerRef.current = null;
+      // Cancel animation frame
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
       }
       
       // Stop media stream
@@ -208,8 +215,9 @@ function useQRScanner(
       
       setCameraReady(false);
       setCameraError(null);
+      pausedForSingleScanRef.current = false;
     };
-  }, [enabled, videoRef, onScan]);
+  }, [enabled, videoRef, onScan, mode]);
 
   return { cameraReady, cameraError };
 }
@@ -218,7 +226,7 @@ function useQRScanner(
 function AttendanceScannerContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isLoaded: translationsReady, language  } = useLanguageContext();
+  const { isLoaded: translationsReady, language  } = useLanguage();
 
   // Accept both 'grade' and 'class' params for backwards compat
   const grade = searchParams.get('grade') || searchParams.get('class');
@@ -445,7 +453,7 @@ function AttendanceScannerContent() {
     } catch {}
   }, [handleScan]);
 
-  const { cameraReady, cameraError } = useQRScanner(videoRef, cameraEnabled, handleQRData);
+  const { cameraReady, cameraError } = useProductionQRScanner(videoRef, cameraEnabled, handleQRData, scanMode);
 
   // Handle marking student present from list
   const handleMarkPresent = useCallback((studentId: string) => {

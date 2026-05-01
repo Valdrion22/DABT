@@ -114,29 +114,29 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               {/* Actions */}
               <div className="space-y-3">
                 <Button
-                  variant="primary"
-                  fullWidth
-                  leftIcon={<RefreshCw className="w-5 h-5" />}
+                  variant="default"
+                  className="w-full"
                   onClick={this.handleReset}
                 >
+                  <RefreshCw className="w-5 h-5 mr-2" />
                   Try Again
                 </Button>
 
                 <Button
                   variant="outline"
-                  fullWidth
-                  leftIcon={<RefreshCw className="w-5 h-5" />}
+                  className="w-full"
                   onClick={this.handleReload}
                 >
+                  <RefreshCw className="w-5 h-5 mr-2" />
                   Reload Page
                 </Button>
 
                 <Button
                   variant="ghost"
-                  fullWidth
-                  leftIcon={<Home className="w-5 h-5" />}
+                  className="w-full"
                   onClick={this.handleGoHome}
                 >
+                  <Home className="w-5 h-5 mr-2" />
                   Go to Dashboard
                 </Button>
               </div>

@@ -20,9 +20,11 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { EditStatusModal } from '@/features/attendance-officer/components/edit-status-modal';
 import { AuditTrailDrawer } from '@/features/attendance-officer/components/audit-trail-drawer';
+import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
 
 interface DailyAbsencesClientProps {
   schoolId: string;
+  userId: string;
   initialAbsences: any[];
   initialFilters: {
     date?: string;
@@ -34,6 +36,7 @@ interface DailyAbsencesClientProps {
 
 export function DailyAbsencesClient({
   schoolId,
+  userId,
   initialAbsences,
   initialFilters,
 }: DailyAbsencesClientProps) {
@@ -41,7 +44,10 @@ export function DailyAbsencesClient({
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { t, language } = useTranslation();
-  
+
+  useUnifiedRealtime({ schoolId, userId, role: 'attendance_officer' });
+
+
   const [filters, setFilters] = useState(initialFilters);
   const [showFilters, setShowFilters] = useState(false);
   const [editingRecord, setEditingRecord] = useState<any>(null);
@@ -102,9 +108,10 @@ export function DailyAbsencesClient({
       absent_without_excuse: { label: language === 'ar' ? 'غائب بدون عذر' : 'Absent (No Excuse)', color: 'bg-rose-100 text-rose-700', icon: AlertCircle },
       excused: { label: language === 'ar' ? 'غائب بعذر' : 'Excused', color: 'bg-blue-100 text-blue-700', icon: CheckCircle2 },
       late: { label: language === 'ar' ? 'متأخر' : 'Late', color: 'bg-amber-100 text-amber-700', icon: Clock },
+      pending_review: { label: language === 'ar' ? 'يحتاج مراجعة' : 'Needs Review', color: 'bg-purple-100 text-purple-700', icon: AlertCircle },
     };
     
-    const badge = badges[status as keyof typeof badges] || badges.absent;
+    const badge = badges[status as keyof typeof badges] || badges.pending_review;
     const Icon = badge.icon;
     
     return (
@@ -121,6 +128,7 @@ export function DailyAbsencesClient({
     absent: absences.filter((a: any) => a.computed_status === 'absent').length,
     late: absences.filter((a: any) => a.computed_status === 'late').length,
     excused: absences.filter((a: any) => a.computed_status === 'excused_absent').length,
+    pending: absences.filter((a: any) => a.computed_status === 'pending_review').length,
   };
   
   return (
@@ -167,10 +175,14 @@ export function DailyAbsencesClient({
       </div>
       
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <div className="bg-white rounded-2xl p-4 border border-slate-100">
           <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'الإجمالي' : 'Total'}</p>
           <p className="text-3xl font-bold text-slate-800">{stats.total}</p>
+        </div>
+        <div className="bg-white rounded-2xl p-4 border border-slate-100">
+          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'يحتاج مراجعة' : 'Needs Review'}</p>
+          <p className="text-3xl font-bold text-purple-600">{stats.pending}</p>
         </div>
         <div className="bg-white rounded-2xl p-4 border border-slate-100">
           <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'غائب' : 'Absent'}</p>
@@ -250,6 +262,7 @@ export function DailyAbsencesClient({
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all"
                 >
                   <option value="">{language === 'ar' ? 'الكل' : 'All'}</option>
+                  <option value="pending_review">{language === 'ar' ? 'يحتاج مراجعة' : 'Needs Review'}</option>
                   <option value="absent">{language === 'ar' ? 'غائب' : 'Absent'}</option>
                   <option value="late">{language === 'ar' ? 'متأخر' : 'Late'}</option>
                   <option value="excused">{language === 'ar' ? 'بعذر' : 'Excused'}</option>
@@ -338,11 +351,21 @@ export function DailyAbsencesClient({
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm text-slate-600">
-                        <span className="font-semibold">{record.present_periods || 0}</span> / {record.total_periods || 0}
+                        {record.computed_status === 'pending_review' ? (
+                          <span className="text-purple-600 font-semibold">
+                            {language === 'ar' ? 'لم يتم التسجيل' : 'Not recorded'}
+                          </span>
+                        ) : (
+                          <>
+                            <span className="font-semibold">{record.present_periods || 0}</span> / {record.total_periods || 0}
+                          </>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      {record.first_period_status && getStatusBadge(record.first_period_status)}
+                      {record.first_period_status ? getStatusBadge(record.first_period_status) : (
+                        <span className="text-xs text-slate-400">{language === 'ar' ? 'غير متوفر' : 'N/A'}</span>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">

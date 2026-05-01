@@ -82,10 +82,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useLanguageContext() {
+export function useLanguage() {
   const context = useContext(LanguageContext);
   if (!context) {
-    throw new Error('useLanguageContext must be used within LanguageProvider');
+    throw new Error('useLanguage must be used within LanguageProvider');
   }
   return context;
 }
+
+export const useLanguageContext = useLanguage;

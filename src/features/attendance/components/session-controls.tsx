@@ -56,7 +56,7 @@ export function SessionControls({
             الصف {grade}-{section} • الحصة {periodNumber}
           </p>
         </div>
-        <Button onClick={handleStart} size="lg" className="w-full max-w-xs">
+        <Button onClick={handleStart} className="w-full max-w-xs">
           بدء الحضور
         </Button>
       </div>

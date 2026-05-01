@@ -14,6 +14,7 @@ import { BehaviorStats } from '@/features/behavior/components/dashboard/behavior
 import { IncidentList } from '@/features/behavior/components/dashboard/incident-list';
 import { IncidentChart } from '@/features/behavior/components/dashboard/incident-chart';
 import { StudentLeaderboard } from '@/features/behavior/components/dashboard/student-leaderboard';
+import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
 
 type BehaviorIncident = Database['public']['Tables']['behavior_incidents']['Row'];
 type Student = Database['public']['Tables']['students']['Row'];
@@ -57,6 +58,12 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
   const queryClient = useQueryClient();
   const { t, isRTL } = useTranslation();
   const [selectedView, setSelectedView] = useState<'overview' | 'incidents' | 'analytics'>('overview');
+
+  useUnifiedRealtime({
+    schoolId: session?.schoolId ?? '',
+    userId: session?.userId ?? '',
+    role: session?.role ?? 'teacher',
+  });
 
   // Use React Query for client-side caching and real-time updates
   const { data: incidents = initialIncidents, isLoading: isLoadingIncidents } = useQuery({
@@ -116,7 +123,7 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
 
   // Calculate statistics
   const activeIncidents = useMemo(
-    () => incidents.filter((i) => i.status === 'pending_decision' || i.status === 'logged' || i.status === 'shared').length,
+    () => incidents.filter((i) => i.status === 'open').length,
     [incidents]
   );
 

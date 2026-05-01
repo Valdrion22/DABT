@@ -298,7 +298,7 @@ export async function getStudentsForCurrentSchool(
     .eq('school_id', schoolId);
 
   if (filters?.grade !== undefined) {
-    query = query.eq('grade', filters.grade);
+    query = query.eq('grade', String(filters.grade));
   }
   if (filters?.section) {
     query = query.eq('section', filters.section);
@@ -335,7 +335,7 @@ export async function getExitRequestsForCurrentSchool(status?: string) {
     .order('requested_at', { ascending: false });
 
   if (status) {
-    query = query.eq('status', status);
+    query = query.eq('status', status as any);
   }
 
   return query;

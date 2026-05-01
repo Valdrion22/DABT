@@ -17,9 +17,11 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
 
 interface FirstPeriodClientProps {
   schoolId: string;
+  userId: string;
   initialData: any[];
   lateThreshold: number;
   initialDate: string;
@@ -27,12 +29,15 @@ interface FirstPeriodClientProps {
 
 export function FirstPeriodClient({
   schoolId,
+  userId,
   initialData,
   lateThreshold,
   initialDate,
 }: FirstPeriodClientProps) {
   const router = useRouter();
   const { language } = useTranslation();
+
+  useUnifiedRealtime({ schoolId, userId, role: 'attendance_officer' });
   const [date, setDate] = useState(initialDate);
   const [gradeFilter, setGradeFilter] = useState('');
   const [sectionFilter, setSectionFilter] = useState('');

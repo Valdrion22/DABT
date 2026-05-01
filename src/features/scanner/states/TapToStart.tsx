@@ -4,7 +4,7 @@
 
 import { Play } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 interface TapToStartProps {
   locale: 'en' | 'ar';
   onTap: () => void;
@@ -29,14 +29,14 @@ export function TapToStart({ locale, onTap }: TapToStartProps) {
           filter: 'brightness(0.92)',
           boxShadow: 'var(--mode-active-glow)',
         }}
-        aria-label={t('tapToStart')}
+        aria-label={t.tapToStart}
       >
         <Play className="h-10 w-10 text-white" fill="white" />
       </button>
       <p
         className="absolute bottom-8 text-base font-medium text-white"
       >
-        {t('tapToStart')}
+        {t.tapToStart}
       </p>
     </div>
   );

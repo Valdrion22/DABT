@@ -172,36 +172,40 @@ export function AbsencesOverviewClient({
       {/* Urgent Attention Section */}
       {(urgentCorrections > 0 || studentsNearLateLimit > 0) && (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-r from-rose-500 to-pink-600 rounded-3xl p-6 shadow-lg text-white"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4 }}
+          className="bg-gradient-to-br from-rose-500 via-rose-600 to-pink-600 rounded-3xl p-8 shadow-2xl text-white relative overflow-hidden"
         >
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0">
-              <AlertTriangle className="w-6 h-6" />
+          <div className="absolute -right-12 -top-12 w-48 h-48 bg-white/10 rounded-full blur-3xl" />
+          <div className="absolute -left-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl" />
+          
+          <div className="relative z-10 flex items-start gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0 shadow-lg">
+              <AlertTriangle className="w-7 h-7" />
             </div>
             <div className="flex-1">
-              <h2 className="text-2xl font-bold mb-2">
+              <h2 className="text-3xl font-extrabold mb-3">
                 {t.absences.urgentAttention}
               </h2>
-              <div className="space-y-2">
+              <div className="space-y-2 mb-6">
                 {urgentCorrections > 0 && (
-                  <p className="text-rose-100">
+                  <p className="text-white/95 font-medium text-lg">
                     • {urgentCorrections} {t.absences.studentsNeedReview}
                   </p>
                 )}
                 {studentsNearLateLimit > 0 && (
-                  <p className="text-rose-100">
+                  <p className="text-white/95 font-medium text-lg">
                     • {studentsNearLateLimit} {t.absences.studentsNearLateLimit}
                   </p>
                 )}
               </div>
               <button 
                 onClick={() => router.push('/dashboard/absences/daily')}
-                className="mt-4 bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/30 rounded-xl px-6 py-3 font-semibold transition-colors flex items-center gap-2"
+                className="bg-white/20 hover:bg-white/30 backdrop-blur-sm border-2 border-white/30 rounded-2xl px-8 py-4 font-bold text-lg transition-all flex items-center gap-3 group"
               >
                 {t.absences.reviewNow}
-                <ChevronRight className="w-5 h-5" />
+                <ChevronRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
               </button>
             </div>
           </div>
@@ -211,84 +215,138 @@ export function AbsencesOverviewClient({
       {/* Today's Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Teacher Scan Status */}
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-slate-800">
-              {t.absences.teacherScanStatus}
-            </h2>
-            <UserCheck className="w-6 h-6 text-slate-400" />
+        <motion.div 
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.2 }}
+          className="bg-white rounded-3xl p-8 shadow-lg border-2 border-slate-200/50 hover:shadow-xl transition-all"
+        >
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg">
+              <UserCheck className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">
+                {t.absences.teacherScanStatus}
+              </h2>
+              <p className="text-sm text-slate-600 font-medium">
+                {scans.sessions?.length || 0} {language === 'ar' ? 'معلم سجل' : 'teachers scanned'}
+              </p>
+            </div>
           </div>
+          
           <div className="space-y-3">
-            {scans.sessions?.slice(0, 5).map((session: any) => (
-              <div key={session.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl hover:bg-slate-100 transition-colors">
-                <div>
-                  <p className="font-bold text-slate-800">
-                    {language === 'ar' ? session.teachers?.full_name_ar : session.teachers?.full_name_en || session.teachers?.full_name_ar}
-                  </p>
-                  <p className="text-sm text-slate-500">
-                    Grade {session.classes?.grade} - {session.classes?.section} • {session.unique_students} students
-                  </p>
+            {scans.sessions?.slice(0, 5).map((session: any, index: number) => (
+              <motion.div 
+                key={session.id}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.3 + index * 0.05 }}
+                className="flex items-center justify-between p-4 bg-gradient-to-r from-slate-50 to-slate-100/50 rounded-2xl hover:from-emerald-50 hover:to-emerald-100/50 transition-all border border-slate-200 hover:border-emerald-200"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-white border-2 border-slate-200 flex items-center justify-center">
+                    <UserCheck className="w-5 h-5 text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-900">
+                      {language === 'ar' ? session.teachers?.full_name_ar : session.teachers?.full_name_en || session.teachers?.full_name_ar}
+                    </p>
+                    <p className="text-sm text-slate-600 font-medium">
+                      Grade {session.classes?.grade} - {session.classes?.section} • {session.unique_students} students
+                    </p>
+                  </div>
                 </div>
-                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-              </div>
+                <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+              </motion.div>
             ))}
             {(!scans.sessions || scans.sessions.length === 0) && (
-              <div className="text-center py-8 text-slate-400">
-                <UserCheck className="w-12 h-12 mx-auto mb-2 text-slate-300" />
-                <p>{t.absences.noScansToday}</p>
+              <div className="text-center py-12 bg-slate-50 rounded-2xl">
+                <div className="w-16 h-16 rounded-2xl bg-slate-200 flex items-center justify-center mx-auto mb-4">
+                  <UserCheck className="w-8 h-8 text-slate-400" />
+                </div>
+                <p className="text-slate-600 font-medium">{t.absences.noScansToday}</p>
               </div>
             )}
           </div>
+          
           {scans.missingCount > 0 && (
             <button 
               onClick={() => router.push('/dashboard/absences/classes')}
-              className="w-full mt-4 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl p-3 font-semibold transition-colors flex items-center justify-between"
+              className="w-full mt-4 bg-gradient-to-r from-rose-50 to-pink-50 hover:from-rose-100 hover:to-pink-100 text-rose-700 rounded-2xl p-4 font-bold transition-all flex items-center justify-between border-2 border-rose-200 hover:border-rose-300 shadow-sm"
             >
               <span>{scans.missingCount} {t.absences.classesWithoutAttendance}</span>
               <ChevronRight className="w-5 h-5" />
             </button>
           )}
-        </div>
+        </motion.div>
         
         {/* Grade Attendance Rates */}
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-slate-800">
-              {t.absences.attendanceByGrade}
-            </h2>
-            <BarChart3 className="w-6 h-6 text-slate-400" />
+        <motion.div 
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.3 }}
+          className="bg-white rounded-3xl p-8 shadow-lg border-2 border-slate-200/50 hover:shadow-xl transition-all"
+        >
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg">
+              <BarChart3 className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">
+                {t.absences.attendanceByGrade}
+              </h2>
+              <p className="text-sm text-slate-600 font-medium">
+                {language === 'ar' ? 'نظرة عامة على جميع الصفوف' : 'Overview of all grades'}
+              </p>
+            </div>
           </div>
+          
           <div className="space-y-4">
-            {gradeRates?.slice(0, 5).map((grade: any) => (
-              <div key={grade.grade}>
+            {gradeRates?.slice(0, 5).map((grade: any, index: number) => (
+              <motion.div 
+                key={grade.grade}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.4 + index * 0.05 }}
+              >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-semibold text-slate-700">
-                    {language === 'ar' ? `الصف ${grade.grade}` : `Grade ${grade.grade}`}
-                  </span>
-                  <span className="text-sm text-slate-500">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-md">
+                      <span className="text-white font-bold text-sm">{grade.grade}</span>
+                    </div>
+                    <span className="font-bold text-slate-900">
+                      {language === 'ar' ? `الصف ${grade.grade}` : `Grade ${grade.grade}`}
+                    </span>
+                  </div>
+                  <span className="text-sm text-slate-600 font-semibold px-3 py-1 bg-slate-100 rounded-lg">
                     {grade.present}/{grade.total}
                   </span>
                 </div>
-                <div className="w-full bg-slate-200 rounded-full h-3">
-                  <div 
-                    className={`h-3 rounded-full transition-all ${
-                      grade.rate >= 90 ? 'bg-emerald-500' :
-                      grade.rate >= 75 ? 'bg-amber-500' :
-                      'bg-rose-500'
+                <div className="relative w-full bg-slate-200 rounded-full h-4 overflow-hidden">
+                  <motion.div 
+                    initial={{ width: 0 }}
+                    animate={{ width: `${grade.rate}%` }}
+                    transition={{ duration: 1, delay: 0.5 + index * 0.1, ease: "easeOut" }}
+                    className={`h-4 rounded-full shadow-lg ${
+                      grade.rate >= 90 ? 'bg-gradient-to-r from-emerald-500 to-green-600' :
+                      grade.rate >= 75 ? 'bg-gradient-to-r from-amber-500 to-orange-600' :
+                      'bg-gradient-to-r from-rose-500 to-red-600'
                     }`}
-                    style={{ width: `${grade.rate}%` }}
-                  ></div>
+                  />
                 </div>
-              </div>
+              </motion.div>
             ))}
             {(!gradeRates || gradeRates.length === 0) && (
-              <div className="text-center py-8 text-slate-400">
-                <BarChart3 className="w-12 h-12 mx-auto mb-2 text-slate-300" />
-                <p>{t.absences.noDataAvailable}</p>
+              <div className="text-center py-12 bg-slate-50 rounded-2xl">
+                <div className="w-16 h-16 rounded-2xl bg-slate-200 flex items-center justify-center mx-auto mb-4">
+                  <BarChart3 className="w-8 h-8 text-slate-400" />
+                </div>
+                <p className="text-slate-600 font-medium">{t.absences.noDataAvailable}</p>
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

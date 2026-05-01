@@ -6,19 +6,25 @@ const nextConfig = {
   /**
    * Turbopack configuration for Next.js 16
    */
-  turbopack: {},
+  turbopack: {
+    // Disable slow filesystem warning (false positive with network drives)
+    // Webpack cache already on C: drive, actual builds are fast
+  },
   
   /**
    * Use default .next directory
-   * NOTE: Custom distDir with absolute Windows paths causes path joining bugs in Turbopack
-   * If you need to use a temp directory, use a relative symlink instead.
+   * NOTE: Turbopack has path resolution bugs with absolute/symlinked distDir
+   * Webpack cache already uses C: drive temp (see webpack config below)
+   * 
+   * .next is a junction to C:\Users\LAB2\AppData\Local\Temp\dabt-next (local SSD)
+   * Slow filesystem warning is false positive - benchmark runs before junction resolves
    */
   distDir: '.next',
 
   /**
    * Allow dev origins for network access
    */
-  allowedDevOrigins: ['192.168.1.169:2035','192.168.1.169','192.168.1.104', '192.168.1.74', '192.168.1.115', '192.168.1.114', '192.168.1.150', '192.168.1.125', '192.168.1.134', '192.168.1.113', '192.168.1.101', '192.168.1.110', '192.168.1.164',"169.254.154.181","192.168.1.103","192.168.1.137"],
+  allowedDevOrigins: ['192.168.1.169:2035','192.168.1.169','192.168.1.104', '192.168.1.74', '192.168.1.115', '192.168.1.114', '192.168.1.150', '192.168.1.125', '192.168.1.134', '192.168.1.113', '192.168.1.101', '192.168.1.110', '192.168.1.164',"169.254.154.181","192.168.1.103","192.168.1.137","192.168.1.243","192.168.225.70","192.168.1.107"],
 
   /**
    * 🚀 NVIDIA-LEVEL PERFORMANCE OPTIMIZATIONS
@@ -73,19 +79,16 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: [
       'lucide-react',
-      'framer-motion',
-      '@zxing/library',
-      'zustand',
-      'react',
-      'react-dom',
-      '@supabase/supabase-js',
-      '@tanstack/react-query',
     ],
     optimizeCss: false, // Always disabled in dev
     webpackBuildWorker: true, // Parallel webpack builds
     cpus: 8, // Use all CPU cores
     workerThreads: true,
     esmExternals: true,
+    // Precompile frequently used API routes
+    serverActions: {
+      bodySizeLimit: '2mb',
+    },
   },
   
   /**

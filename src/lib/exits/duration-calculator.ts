@@ -6,6 +6,11 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { 
+  getExitDurationWithHealthCard, 
+  validateExitDuration,
+  checkLastPeriodBathroomAccess 
+} from '@/lib/health-cards/privilege-system';
 
 export interface DurationCalculationInput {
   studentId: number;
@@ -36,6 +41,14 @@ interface HealthCard {
   allow_assembly_entry: boolean;
   allow_recess_entry: boolean;
   extra_time_minutes: number;
+  // New privilege fields
+  early_dismissal_enabled: boolean | null;
+  early_dismissal_minutes_before: number | null;
+  assembly_queue_priority: boolean | null;
+  assembly_queue_position: string | null;
+  last_period_bathroom_enabled: boolean | null;
+  default_exit_duration_override: number | null;
+  exit_duration_security_floor: number | null;
 }
 
 interface CurrentPeriod {
@@ -65,7 +78,14 @@ async function getActiveHealthCard(supabase: any, studentId: number): Promise<He
       requires_scan_return,
       allow_assembly_entry,
       allow_recess_entry,
-      extra_time_minutes
+      extra_time_minutes,
+      early_dismissal_enabled,
+      early_dismissal_minutes_before,
+      assembly_queue_priority,
+      assembly_queue_position,
+      last_period_bathroom_enabled,
+      default_exit_duration_override,
+      exit_duration_security_floor
     `)
     .eq('student_id', studentId)
     .eq('is_active', true)
@@ -79,14 +99,14 @@ async function getActiveHealthCard(supabase: any, studentId: number): Promise<He
   return data;
 }
 
-async function getCurrentPeriodInfo(supabase: any, schoolId: string): Promise<CurrentPeriod | null> {
+async function getCurrentPeriodInfo(supabase: any, schoolId: string): Promise<CurrentPeriod & { period_number?: number } | null> {
   const now = new Date();
   const currentTime = now.toTimeString().slice(0, 8); // HH:MM:SS
   const dayOfWeek = now.getDay();
 
   const { data, error } = await supabase
     .from('schedule_templates')
-    .select('period_type, period_name')
+    .select('period_type, period_name, period_number')
     .eq('school_id', schoolId)
     .eq('day_of_week', dayOfWeek)
     .eq('is_active', true)
@@ -172,7 +192,33 @@ export async function calculateExitAllowedDuration(
     if (healthCard) {
       healthCardApplied = true;
 
-      // Apply minimum duration from health card
+      // NEW: Apply default_exit_duration_override (raises minimum, cannot be reduced)
+      if (healthCard.default_exit_duration_override && healthCard.default_exit_duration_override > allowedMinutes) {
+        allowedMinutes = healthCard.default_exit_duration_override;
+        minimumMinutes = healthCard.default_exit_duration_override;
+        canTeacherReduce = false;
+        
+        source = healthCard.condition_type === 'temporary' 
+          ? 'health_card_temporary' 
+          : 'health_card_permanent';
+
+        warnings.push(
+          `Health card raises default duration to ${minimumMinutes} minutes (cannot be reduced)`
+        );
+      }
+
+      // NEW: Apply exit_duration_security_floor (absolute minimum)
+      if (healthCard.exit_duration_security_floor && healthCard.exit_duration_security_floor > minimumMinutes) {
+        allowedMinutes = healthCard.exit_duration_security_floor;
+        minimumMinutes = healthCard.exit_duration_security_floor;
+        canTeacherReduce = false;
+
+        warnings.push(
+          `Security floor: minimum ${minimumMinutes} minutes required`
+        );
+      }
+
+      // LEGACY: Apply old min_exit_duration_minutes (for backward compatibility)
       if (healthCard.min_exit_duration_minutes && healthCard.min_exit_duration_minutes > allowedMinutes) {
         allowedMinutes = healthCard.min_exit_duration_minutes;
         minimumMinutes = healthCard.min_exit_duration_minutes;
@@ -212,6 +258,7 @@ export async function calculateExitAllowedDuration(
       
       if (currentPeriod) {
         const periodType = currentPeriod.period_type;
+        const periodNumber = currentPeriod.period_number;
 
         if (periodType === 'assembly' && !healthCard.allow_assembly_entry) {
           throw new Error(
@@ -223,6 +270,38 @@ export async function calculateExitAllowedDuration(
           throw new Error(
             'Student cannot exit during recess per health card policy'
           );
+        }
+
+        // NEW: Check last period bathroom access
+        if (periodNumber && destinationId.toLowerCase().includes('bathroom')) {
+          const hasLastPeriodAccess = await checkLastPeriodBathroomAccess(
+            studentId,
+            periodNumber,
+            schoolId
+          );
+
+          if (!hasLastPeriodAccess) {
+            // Get last period number
+            const { data: lastPeriod } = await supabase
+              .from('schedule_templates')
+              .select('period_number')
+              .eq('school_id', schoolId)
+              .eq('period_type', 'class')
+              .eq('is_active', true)
+              .order('period_number', { ascending: false })
+              .limit(1)
+              .single();
+
+            if (lastPeriod && periodNumber === lastPeriod.period_number) {
+              throw new Error(
+                'Student cannot access bathroom during last period (no health card privilege)'
+              );
+            }
+          } else {
+            warnings.push(
+              'Last period bathroom access granted via health card'
+            );
+          }
         }
       }
     }

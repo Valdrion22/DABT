@@ -80,7 +80,7 @@ export interface AdminDecisionOption {
 
 export interface BehaviorIncident {
   id: string;
-  school_id: number;
+  school_id: string;
   student_id: number;
   student_name_ar: string;
   student_name_en?: string;
@@ -143,7 +143,7 @@ export type PatternType =
 export interface BehaviorPattern {
   id: string;
   student_id: number;
-  school_id: number;
+  school_id: string;
   
   pattern_type: PatternType;
   description_ar: string;

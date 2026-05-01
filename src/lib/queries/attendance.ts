@@ -57,7 +57,7 @@ export async function getTodaysSessions(schoolId?: string) {
     .order('started_at', { ascending: false })
 
   if (error) throw error
-  return data as ScanSession[]
+  return data as any as ScanSession[]
 }
 
 /**

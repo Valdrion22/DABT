@@ -1,9 +1,10 @@
 /**
- * QR code scanning logic (Web Worker integration)
+ * QR code scanning logic with ZXing integration
  */
 
 import { useEffect, useRef, useState } from 'react';
 import type { ScanType } from '../lib/mode-config';
+import { decodeQR } from '@/lib/scanner';
 
 export interface ScanResult {
   data: string;
@@ -30,50 +31,90 @@ export function useScanner(
     cacheHits: 0,
   });
 
-  const workerRef = useRef<Worker | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const scannedSetRef = useRef<Set<string>>(new Set());
   const lastScanTimeRef = useRef<number>(0);
+  const isScanningRef = useRef(false);
+  const pausedForSingleScanRef = useRef(false); // NEW: track single-mode pause
 
   useEffect(() => {
     if (!videoElement || !isScanning) return;
 
-    // Initialize canvas
-    if (!canvasRef.current) {
-      canvasRef.current = document.createElement('canvas');
-    }
-
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return;
-
-    // Initialize worker (placeholder - actual QR worker would be loaded here)
-    // For now, we'll simulate the scanning behavior
     let frameCount = 0;
     let lastFpsUpdate = Date.now();
+    isScanningRef.current = false;
 
-    const scanFrame = () => {
+    const scanFrame = async () => {
       if (!videoElement || videoElement.readyState !== videoElement.HAVE_ENOUGH_DATA) {
         animationFrameRef.current = requestAnimationFrame(scanFrame);
         return;
       }
 
-      // Update canvas size to match video
-      if (canvas.width !== videoElement.videoWidth) {
-        canvas.width = videoElement.videoWidth;
-        canvas.height = videoElement.videoHeight;
+      // Skip if already scanning or paused for single-mode
+      if (isScanningRef.current || pausedForSingleScanRef.current) {
+        animationFrameRef.current = requestAnimationFrame(scanFrame);
+        return;
       }
 
-      // Draw current frame
-      ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+      isScanningRef.current = true;
+      const decodeStart = Date.now();
 
-      // Get image data for worker
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      try {
+        // Use production QR decoder
+        const result = await decodeQR(videoElement);
 
-      // Simulate QR detection (in production, send to worker)
-      // This is where you'd integrate with jsQR or similar
-      
+        if (result && result.studentId) {
+          const now = Date.now();
+          const decodeMs = now - decodeStart;
+
+          // Mode-aware debounce
+          const debounceMs = scanType === 'multi' ? 100 : 300;
+          
+          if (now - lastScanTimeRef.current < debounceMs) {
+            isScanningRef.current = false;
+            animationFrameRef.current = requestAnimationFrame(scanFrame);
+            return;
+          }
+
+          // Check for duplicates in multi mode
+          if (scanType === 'multi' && scannedSetRef.current.has(result.studentId)) {
+            // Duplicate detected - trigger callback for visual feedback
+            onScan(result.studentId);
+            isScanningRef.current = false;
+            animationFrameRef.current = requestAnimationFrame(scanFrame);
+            return;
+          }
+
+          lastScanTimeRef.current = now;
+
+          if (scanType === 'multi') {
+            scannedSetRef.current.add(result.studentId);
+          }
+
+          onScan(result.studentId);
+
+          // Single mode: pause scanning briefly to show success
+          if (scanType === 'single') {
+            pausedForSingleScanRef.current = true;
+            setTimeout(() => {
+              pausedForSingleScanRef.current = false;
+              scannedSetRef.current.clear(); // Clear to allow same student re-scan
+            }, 1200);
+          }
+
+          setMetrics((prev) => ({
+            ...prev,
+            codesDetected: prev.codesDetected + 1,
+            decodeMs,
+          }));
+        }
+      } catch (error) {
+        console.error('QR decode error:', error);
+      }
+
+      isScanningRef.current = false;
+
+      // Update FPS
       frameCount++;
       const now = Date.now();
       if (now - lastFpsUpdate >= 500) {
@@ -93,7 +134,7 @@ export function useScanner(
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [videoElement, isScanning]);
+  }, [videoElement, isScanning, scanType, onScan]);
 
   const startScanning = () => {
     setIsScanning(true);
@@ -107,36 +148,9 @@ export function useScanner(
     }
   };
 
-  const handleScan = (data: string) => {
-    const now = Date.now();
-    
-    // Debounce rapid scans
-    if (now - lastScanTimeRef.current < 300) {
-      return;
-    }
-
-    // Check for duplicates in multi mode
-    if (scanType === 'multi' && scannedSetRef.current.has(data)) {
-      // Duplicate detected - no callback, just visual feedback
-      return;
-    }
-
-    lastScanTimeRef.current = now;
-    
-    if (scanType === 'multi') {
-      scannedSetRef.current.add(data);
-    }
-
-    onScan(data);
-    
-    setMetrics((prev) => ({
-      ...prev,
-      codesDetected: prev.codesDetected + 1,
-    }));
-  };
-
   const reset = () => {
     scannedSetRef.current.clear();
+    pausedForSingleScanRef.current = false;
     setMetrics({
       fps: 0,
       decodeMs: 0,

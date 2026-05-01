@@ -34,14 +34,6 @@ export function Step4Details({
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
 
-        const { data: userData } = await supabase
-          .from('users')
-          .select('person_id')
-          .eq('id', user.id)
-          .single<{ person_id: number }>();
-
-        if (!userData?.person_id) return;
-
         const now = new Date();
         const dayOfWeek = now.getDay();
         const currentTime = now.toTimeString().slice(0, 5);
@@ -49,7 +41,7 @@ export function Step4Details({
         const { data: scheduleData } = await supabase
           .from('schedules')
           .select('period_number, subject, room')
-          .eq('teacher_id', userData.person_id)
+          .eq('teacher_id', user.id)
           .eq('day_of_week', dayOfWeek)
           .lte('start_time', currentTime)
           .gte('end_time', currentTime)

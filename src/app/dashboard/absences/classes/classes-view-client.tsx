@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/hooks/use-language';
 import { createClient } from '@/lib/supabase/client';
 import { Calendar, Users, AlertCircle, Clock, BookOpen } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -49,39 +49,47 @@ export function ClassesViewClient({ schoolId }: ClassesViewClientProps) {
     const supabase = createClient();
 
     try {
-      // Get classes
-      let classQuery = supabase
+      // Get classes (compat view over class_sessions)
+      let query = supabase
         .from('classes')
-        .select(`
-          id,
-          grade,
-          section,
-          name_ar,
-          name_en,
-          teacher_id,
-          teachers (
-            full_name_ar,
-            full_name_en
-          )
-        `)
+        .select('id, grade, section, name_ar, name_en, teacher_id')
         .eq('school_id', schoolId)
         .eq('active', true)
         .order('grade', { ascending: true })
-        .order('section', { ascending: true });
+        .order('section', { ascending: true }) as any;
 
       if (selectedGrade !== 'all') {
-        classQuery = classQuery.eq('grade', parseInt(selectedGrade));
+        query = query.eq('grade', selectedGrade);
       }
 
-      const { data: classesData, error: classesError } = await classQuery;
+      const { data: classesData, error: classesError } = await query;
 
       if (classesError) throw classesError;
+
+      // Resolve teacher names from users (classes.teacher_id refs users.id)
+      const teacherIds: string[] = Array.from(
+        new Set(
+          (classesData || [])
+            .map((c: any) => c.teacher_id)
+            .filter((id: any): id is string => typeof id === 'string')
+        )
+      );
+      const teacherMap = new Map<string, { full_name_ar: string; full_name_en: string }>();
+      if (teacherIds.length) {
+        const { data: usersData } = await supabase
+          .from('users')
+          .select('id, full_name_ar, full_name_en')
+          .in('id', teacherIds);
+        (usersData || []).forEach((u: any) => {
+          teacherMap.set(u.id, { full_name_ar: u.full_name_ar, full_name_en: u.full_name_en });
+        });
+      }
 
       // Get students for each class
       const { data: studentsData } = await supabase
         .from('students')
         .select('id, grade, section')
-        .eq('school_id', Number(schoolId))
+        .eq('school_id', schoolId)
         .eq('is_active', true);
 
       // Get attendance summaries for selected date
@@ -97,7 +105,7 @@ export function ClassesViewClient({ schoolId }: ClassesViewClientProps) {
       );
 
       // Calculate stats per class
-      const classesWithStats = (classesData || []).map((cls) => {
+      const classesWithStats = (classesData || []).map((cls: any) => {
         const classStudents = (studentsData || []).filter(
           (s) => s.grade === cls.grade && s.section === cls.section
         );
@@ -119,7 +127,8 @@ export function ClassesViewClient({ schoolId }: ClassesViewClientProps) {
           else if (status === 'excused_absent') stats.excused++;
         });
 
-        return { ...cls, _stats: stats };
+        const teachers = cls.teacher_id ? teacherMap.get(cls.teacher_id) : null;
+        return { ...cls, teachers, _stats: stats };
       });
 
       setClasses(classesWithStats);

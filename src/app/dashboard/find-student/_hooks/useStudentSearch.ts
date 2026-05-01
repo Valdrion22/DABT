@@ -4,33 +4,49 @@ import { createClient } from '@/lib/supabase/client'
 import { SEARCH_DEBOUNCE_MS } from '../_constants'
 import type { StudentSearchResult } from '../_types'
 
+const TEACHER_SCOPED_ROLES = new Set(['teacher', 'yard_supervisor'])
+
 async function searchStudents(query: string): Promise<StudentSearchResult[]> {
   if (!query.trim()) return []
 
   try {
     const supabase = createClient()
-    
-    // Get current user's school_id
-    const { data: { user } } = await supabase.auth.getUser()
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
     if (!user) {
       console.error('No authenticated user')
       return []
     }
 
-    // Get user's school_id from users table
     const { data: userData } = await supabase
       .from('users')
-      .select('school_id')
+      .select('school_id, role')
       .eq('id', user.id)
-      .single<{ school_id: string }>()
+      .single<{ school_id: string; role: string }>()
 
     if (!userData?.school_id) {
       console.error('No school_id found for user')
       return []
     }
 
-    // Search students in the same school
-    const { data: students, error } = await supabase
+    let classIds: string[] | null = null
+    if (TEACHER_SCOPED_ROLES.has(userData.role)) {
+      const { data: classes } = await supabase
+        .from('classes')
+        .select('id')
+        .eq('school_id', userData.school_id)
+        .eq('teacher_id', user.id)
+        .eq('active', true)
+
+      classIds = (classes ?? []).map((c) => c.id)
+      if (classIds.length === 0) {
+        return []
+      }
+    }
+
+    let request = supabase
       .from('students')
       .select('*')
       .eq('school_id', userData.school_id)
@@ -41,12 +57,17 @@ async function searchStudents(query: string): Promise<StudentSearchResult[]> {
       .order('full_name_ar')
       .limit(20)
 
+    if (classIds && classIds.length) {
+      request = request.in('class_id', classIds)
+    }
+
+    const { data: students, error } = await request
+
     if (error) {
       console.error('Error searching students:', error)
       return []
     }
 
-    // Transform to StudentSearchResult format
     return (students || []).map((student: any) => ({
       id: student.id.toString(),
       nameAr: student?.full_name_ar,

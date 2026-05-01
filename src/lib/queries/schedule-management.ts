@@ -68,7 +68,7 @@ export const getSchoolDayOverride = cache(async (schoolId: string, date: string)
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from('school_day_overrides')
+    .from('school_day_overrides' as any)
     .select('*')
     .eq('school_id', schoolId)
     .eq('date', date)

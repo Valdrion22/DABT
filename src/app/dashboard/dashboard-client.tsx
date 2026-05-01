@@ -17,10 +17,9 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { useTranslation } from '@/lib/i18n';
 import { UnifiedDashboardShell } from '@/components/layout/unified-dashboard-shell';
-import { PERFORMANCE_BUDGETS } from '@/lib/constants/performance-budgets';
-import { executeBatchQueries } from '@/lib/api/query-optimizer';
+
 import { ErrorBoundary } from '@/lib/error-handling/error-boundary';
-import { useRealtimeDashboard } from '@/hooks/use-realtime-dashboard';
+import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
 import DashboardLoading from './loading';
 import {
   QrCode,
@@ -35,13 +34,11 @@ import {
   CheckCircle2,
   BarChart3,
   Settings,
-  Sparkles,
   Bell,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-// PERFORMANCE FIX 6: Dynamic imports for heavy components
-// These are only loaded when needed, reducing initial bundle size
+// Dynamic imports for heavy components - reduces initial bundle size
 const ScheduleSection = dynamic(
   () => import('@/components/teacher/schedule-section').then(mod => ({ default: mod.ScheduleSection })),
   {
@@ -50,8 +47,8 @@ const ScheduleSection = dynamic(
   }
 );
 
-const AttendanceOfficerDashboard = dynamic(
-  () => import('@/features/attendance-officer/components/attendance-officer-dashboard').then(mod => ({ default: mod.AttendanceOfficerDashboard })),
+const StudentAffairsDashboard = dynamic(
+  () => import('@/app/dashboard/student-affairs/student-affairs-client').then(mod => ({ default: mod.StudentAffairsDashboard })),
   {
     loading: () => <div className="animate-pulse p-6 bg-white rounded-2xl h-64" />,
     ssr: false,
@@ -81,8 +78,15 @@ export function DashboardClient({
   const { t, language } = useTranslation();
   const [isRefreshing, setIsRefreshing] = useState(false);
   
-  // Enable realtime updates (replaces polling)
-  useRealtimeDashboard();
+  // Enable unified realtime updates across ALL dashboards
+  useUnifiedRealtime({
+    schoolId,
+    userId: session?.userId || '',
+    role,
+    onUpdate: (event) => {
+      console.log('🔄 Dashboard real-time update:', event.table, event.eventType);
+    },
+  });
   
   // Get teacher ID from session for schedule
   // CRITICAL: For teachers, personId is set to authUser.id (UUID) which matches class_sessions.teacher_id
@@ -321,11 +325,9 @@ export function DashboardClient({
 
     return base;
   }, [initialStats, scheduleData, pendingCounts, role, isLoadingSchedule, totalSchoolStudents]);
-
-  const statsLoading = false;
   
   // OPTIMIZED: Recent activity query with proper caching
-  const { data: activity = initialActivity, error: activityError } = useQuery({
+  const { data: activity = initialActivity } = useQuery({
     queryKey: ['dashboard-activity', schoolId],
     queryFn: async () => {
       if (!schoolId) return initialActivity;
@@ -382,18 +384,29 @@ export function DashboardClient({
     }
   }, [isRefreshing, queryClient, router]);
   
-  // Redirect to role-specific dashboards
+  // Redirect to role-specific dashboards (except student_affairs - now handled inline)
   React.useEffect(() => {
     if (role === 'principal' || role === 'vice_principal') {
       router.push('/dashboard/principal');
-    } else if (role === 'student_affairs') {
-      router.push('/dashboard/student-affairs');
     } else if (role === 'attendance_officer') {
       router.push('/dashboard/absences');
     }
   }, [role, router]);
 
-  if (role === 'principal' || role === 'vice_principal' || role === 'student_affairs' || role === 'attendance_officer') {
+  // Student Affairs - render inline at /dashboard
+  if (role === 'student_affairs') {
+    return (
+      <StudentAffairsDashboard
+        userName={userName}
+        userNameAr={userNameAr}
+        schoolId={schoolId}
+        userId={userId}
+        role={role}
+      />
+    );
+  }
+
+  if (role === 'principal' || role === 'vice_principal' || role === 'attendance_officer') {
     return <DashboardLoading />;
   }
   

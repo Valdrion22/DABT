@@ -9,6 +9,19 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
+function revalidateBehaviorPaths() {
+  revalidatePath('/dashboard/behavior');
+  revalidatePath('/dashboard/history/behavior');
+  revalidatePath('/dashboard/student-affairs');
+  revalidatePath('/dashboard/student-affairs/referrals');
+  revalidatePath('/dashboard/student-affairs/profile');
+  revalidatePath('/dashboard/principal');
+  revalidatePath('/dashboard/principal/referrals');
+  revalidatePath('/dashboard/referrals');
+  revalidatePath('/dashboard/teacher');
+  revalidatePath('/dashboard');
+}
+
 // Validation schemas
 const BehaviorIncidentSchema = z.object({
   student_id: z.number().int().positive(),
@@ -32,6 +45,37 @@ export async function createBehaviorIncident(incident: unknown) {
 
     if (!session) {
       return { error: 'Unauthorized', success: false };
+    }
+
+    // Rate limit: 30 incidents per minute per teacher
+    const { checkRateLimit } = await import('@/lib/api/rate-limit');
+    const rateLimit = checkRateLimit({
+      identifier: session.user.id,
+      maxRequests: 30,
+      windowSeconds: 60,
+      namespace: 'create-behavior',
+    });
+
+    if (!rateLimit.allowed) {
+      // Log audit event
+      const { logRateLimitExceeded } = await import('@/lib/audit/audit-logger');
+      const { data: teacher } = await supabase
+        .from('users')
+        .select('school_id')
+        .eq('id', session.user.id)
+        .single();
+      
+      if (teacher?.school_id) {
+        await logRateLimitExceeded(session.user.id, teacher.school_id, 'create-behavior', {
+          limit: rateLimit.limit,
+          windowSeconds: 60,
+        });
+      }
+      
+      return {
+        error: `Rate limit exceeded. Please wait ${Math.ceil((rateLimit.resetAt - Date.now()) / 1000)} seconds.`,
+        success: false,
+      };
     }
 
     // Get teacher info from users table
@@ -78,8 +122,7 @@ export async function createBehaviorIncident(incident: unknown) {
     }
 
     // Revalidate behavior pages
-    revalidatePath('/dashboard/behavior');
-    revalidatePath('/dashboard');
+    revalidateBehaviorPaths();
 
     return {
       success: true,
@@ -121,6 +164,40 @@ export async function updateBehaviorIncidentStatus(
       return { error: 'Teacher not found', success: false };
     }
 
+    // Get current incident status
+    const { data: incident } = await supabase
+      .from('behavior_incidents')
+      .select('resolution_status')
+      .eq('id', incidentId)
+      .eq('school_id', teacher.school_id)
+      .single();
+
+    if (!incident) {
+      return { error: 'Incident not found', success: false };
+    }
+
+    // Enforce status workflow
+    const allowedTransitions: Record<string, string[]> = {
+      pending: ['in_progress'],
+      in_progress: ['resolved'],
+      resolved: [], // Terminal state
+    };
+
+    const currentStatus = incident.resolution_status;
+    if (!allowedTransitions[currentStatus]?.includes(status)) {
+      // Log audit event
+      const { logBehaviorWorkflowBlock } = await import('@/lib/audit/audit-logger');
+      await logBehaviorWorkflowBlock(incidentId, session.user.id, teacher.school_id, {
+        currentStatus,
+        attemptedStatus: status,
+      });
+      
+      return { 
+        error: `Cannot transition from ${currentStatus} to ${status}. Valid transitions: ${allowedTransitions[currentStatus]?.join(', ') || 'none'}`,
+        success: false 
+      };
+    }
+
     // Update incident
     const { error } = await supabase
       .from('behavior_incidents')
@@ -135,7 +212,7 @@ export async function updateBehaviorIncidentStatus(
       return { error: error.message, success: false };
     }
 
-    revalidatePath('/dashboard/behavior');
+    revalidateBehaviorPaths();
 
     return { success: true };
   } catch (error) {

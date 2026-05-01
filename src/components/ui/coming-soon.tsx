@@ -17,7 +17,7 @@ export function ComingSoon({
   estimatedDate,
   variant = "default"
 }: ComingSoonProps) {
-  const { language  } = useLanguageContext();
+  const { language  } = useLanguage();
   const isRTL = language === "ar";
 
   const defaultTitle = isRTL ? "قريباً" : "Coming Soon";

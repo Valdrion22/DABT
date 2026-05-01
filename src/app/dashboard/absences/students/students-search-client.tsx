@@ -15,16 +15,20 @@ import {
   Clock,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
 
 interface StudentsSearchClientProps {
   schoolId: string;
+  userId: string;
 }
 
-export function StudentsSearchClient({ schoolId }: StudentsSearchClientProps) {
+export function StudentsSearchClient({ schoolId, userId }: StudentsSearchClientProps) {
   const router = useRouter();
   const { language } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 500);
+
+  useUnifiedRealtime({ schoolId, userId, role: 'attendance_officer' });
   
   // Search students
   const { data: searchResults, isLoading } = useQuery({

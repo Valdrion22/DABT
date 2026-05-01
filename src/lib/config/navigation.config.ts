@@ -76,34 +76,40 @@ export const navigationConfig = {
     {
       id: 'main-menu',
       title: 'Main Menu',
+      titleAr: 'القائمة الرئيسية',
       items: [
         {
           icon: LayoutDashboard,
           label: 'Dashboard',
+          labelAr: 'لوحة التحكم',
           href: '/dashboard',
           ariaLabel: 'Navigate to Dashboard',
         },
         {
           icon: Users,
           label: 'My Students',
+          labelAr: 'طلابي',
           href: '/dashboard/students',
           ariaLabel: 'Navigate to My Students',
         },
         {
           icon: LogOut,
           label: 'Exit Management',
+          labelAr: 'إدارة الخروج',
           href: '/dashboard/exits',
           ariaLabel: 'Navigate to Exit Management',
         },
         {
           icon: History,
           label: 'History',
+          labelAr: 'السجل',
           href: '/history',
           ariaLabel: 'Navigate to History',
         },
         {
           icon: ScanLine,
           label: 'Scanner',
+          labelAr: 'الماسح الضوئي',
           href: '/dashboard/scanner',
           ariaLabel: 'Navigate to Scanner',
         },
@@ -112,16 +118,19 @@ export const navigationConfig = {
     {
       id: 'system',
       title: 'System',
+      titleAr: 'النظام',
       items: [
         {
           icon: Settings,
           label: 'Settings',
+          labelAr: 'الإعدادات',
           href: '/settings',
           ariaLabel: 'Navigate to Settings',
         },
         {
           icon: HelpCircle,
           label: 'Help & Support',
+          labelAr: 'المساعدة والدعم',
           href: '/support',
           ariaLabel: 'Navigate to Help and Support',
         },

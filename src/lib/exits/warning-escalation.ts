@@ -28,7 +28,7 @@ export async function escalateLateReturns(): Promise<{
       .from('exit_requests')
       .select(`
         *,
-        students (
+        students!exit_requests_student_id_fkey (
           id,
           full_name_ar,
           full_name_en,
@@ -64,6 +64,8 @@ export async function escalateLateReturns(): Promise<{
 
     // Process each exit
     for (const exit of activeExits) {
+      if (!exit.expected_return_at) continue;
+      
       const expectedReturn = new Date(exit.expected_return_at);
       const overdueMs = now.getTime() - expectedReturn.getTime();
       const overdueMinutes = Math.floor(overdueMs / 60000);

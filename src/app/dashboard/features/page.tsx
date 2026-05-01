@@ -32,7 +32,7 @@ export default function FeaturesPage() {
     return <DashboardLoading />;
   }
 
-  const role = session.role;
+  const role = session.role as any;
   const userName = user.name || user.email?.split('@')[0] || 'User';
 
   return <FeaturesClient role={role} userName={userName} />;

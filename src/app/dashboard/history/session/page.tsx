@@ -50,7 +50,7 @@ const getStatusIcon = (status: StudentStatus["status"]) => {
 
 function SessionDetailsContent() {
   const searchParams = useSearchParams();
-  const sessionId = searchParams.get("sessionId");
+  const sessionId = searchParams.get('sessionId');
   const { t } = useTranslation();
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -209,7 +209,7 @@ function SessionDetailsContent() {
       <>
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <p className="text-gray-600">{t('historyDetails.sessionNotFound')}</p>
+            <p className="text-gray-600">{t.historyDetails?.sessionNotFound}</p>
           </div>
         </div>
       </>
@@ -250,12 +250,12 @@ function SessionDetailsContent() {
               className="inline-flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-900 mb-4"
             >
               <ArrowLeft className="w-4 h-4" />
-              {t('common.back')}
+              {t.common?.back}
             </Link>
 
             <div className="flex items-center gap-3 mb-2">
               <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">
-                {t('attendance.period').toUpperCase()} {session.period}
+                {t.attendance?.period.toUpperCase()} {session.period}
               </span>
               <span className="text-sm text-zinc-500">{session.date}</span>
             </div>
@@ -267,7 +267,7 @@ function SessionDetailsContent() {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <div className="bg-green-50 border-2 border-green-200 rounded-xl p-4">
             <div className="text-3xl font-bold text-green-600">{statusCounts.present}</div>
-            <div className="text-sm text-green-700 mt-1">{t('attendance.present')}</div>
+            <div className="text-sm text-green-700 mt-1">{t.attendance?.present}</div>
             <div className="text-xs text-green-600 mt-0.5">
               {session.students.length > 0 ? Math.round((statusCounts.present / session.students.length) * 100) : 0}%
             </div>
@@ -275,7 +275,7 @@ function SessionDetailsContent() {
 
           <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
             <div className="text-3xl font-bold text-red-600">{statusCounts.absent}</div>
-            <div className="text-sm text-red-700 mt-1">{t('attendance.absent')}</div>
+            <div className="text-sm text-red-700 mt-1">{t.attendance?.absent}</div>
             <div className="text-xs text-red-600 mt-0.5">
               {session.students.length > 0 ? Math.round((statusCounts.absent / session.students.length) * 100) : 0}%
             </div>
@@ -283,7 +283,7 @@ function SessionDetailsContent() {
 
           <div className="bg-orange-50 border-2 border-orange-200 rounded-xl p-4">
             <div className="text-3xl font-bold text-orange-600">{statusCounts.late}</div>
-            <div className="text-sm text-orange-700 mt-1">{t('attendance.late')}</div>
+            <div className="text-sm text-orange-700 mt-1">{t.attendance?.late}</div>
             <div className="text-xs text-orange-600 mt-0.5">
               {session.students.length > 0 ? Math.round((statusCounts.late / session.students.length) * 100) : 0}%
             </div>
@@ -292,19 +292,19 @@ function SessionDetailsContent() {
           <div className="bg-zinc-50 border-2 border-zinc-200 rounded-xl p-4">
             <div className="text-3xl font-bold text-zinc-600">{statusCounts.noCard}</div>
             <div className="text-sm text-zinc-700 mt-1">No-Card</div>
-            <div className="text-xs text-zinc-600 mt-0.5">{t('scanner.manualMode')}</div>
+            <div className="text-xs text-zinc-600 mt-0.5">{t.scanner?.manualMode}</div>
           </div>
 
           <div className="bg-white border-2 border-zinc-200 rounded-xl p-4">
             <div className="text-3xl font-bold text-zinc-900">{session.duration}</div>
-            <div className="text-sm text-zinc-700 mt-1">{t('time.minutesAgo')}</div>
+            <div className="text-sm text-zinc-700 mt-1">{t.time?.minutesAgo}</div>
             <div className="text-xs text-zinc-600 mt-0.5">{session.method}</div>
           </div>
           </div>
 
           {/* Student Roster */}
           <div className="bg-white rounded-xl border border-zinc-200 p-6">
-          <h2 className="text-xl font-bold text-zinc-900 mb-4">{t('historyDetails.studentRoster')}</h2>
+          <h2 className="text-xl font-bold text-zinc-900 mb-4">{t.historyDetails?.studentRoster}</h2>
 
           <div className="space-y-2">
             {session.students.map((student) => (
@@ -314,7 +314,7 @@ function SessionDetailsContent() {
               >
                 {/* Avatar */}
                 <div className="w-12 h-12 rounded-full bg-zinc-200 flex items-center justify-center text-zinc-600 font-medium">
-                  {student.String(name).split(" ").map((n) => n[0]).join("")}
+                  {String(student.name).split(" ").map((n: string) => n[0]).join("")}
                 </div>
 
                 {/* Info */}
@@ -354,7 +354,7 @@ function SessionDetailsContent() {
           {/* Behavior Events */}
           {session.behaviorEvents.length > 0 && (
             <div className="bg-white rounded-xl border border-zinc-200 p-6">
-              <h3 className="text-lg font-bold text-zinc-900 mb-4">{t('historyDetails.behaviorEvents')}</h3>
+              <h3 className="text-lg font-bold text-zinc-900 mb-4">{t.historyDetails?.behaviorEvents}</h3>
               <div className="space-y-3">
                 {session.behaviorEvents.map((event, idx) => (
                   <div key={idx} className="p-3 bg-blue-50 rounded-lg border border-blue-200">
@@ -370,7 +370,7 @@ function SessionDetailsContent() {
           {/* Exit Events */}
           {session.exitEvents.length > 0 && (
             <div className="bg-white rounded-xl border border-zinc-200 p-6">
-              <h3 className="text-lg font-bold text-zinc-900 mb-4">{t('historyDetails.exitEvents')}</h3>
+              <h3 className="text-lg font-bold text-zinc-900 mb-4">{t.historyDetails?.exitEvents}</h3>
               <div className="space-y-3">
                 {session.exitEvents.map((event, idx) => (
                   <div key={idx} className="p-3 bg-purple-50 rounded-lg border border-purple-200">
@@ -389,7 +389,7 @@ function SessionDetailsContent() {
           {/* Edit History */}
           {session.edits.length > 0 && (
             <div className="bg-white rounded-xl border border-zinc-200 p-6">
-              <h3 className="text-lg font-bold text-zinc-900 mb-4">{t('historyDetails.editHistory')}</h3>
+              <h3 className="text-lg font-bold text-zinc-900 mb-4">{t.historyDetails?.editHistory}</h3>
               <div className="space-y-2">
                 {session.edits.map((edit, idx) => (
                   <div key={idx} className="flex items-start gap-3 text-sm">
@@ -418,7 +418,7 @@ export default function SessionDetailsPage() {
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">{t('common.loading')}</p>
+            <p className="text-gray-600">{t.common?.loading}</p>
           </div>
         </div>
       </>

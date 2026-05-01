@@ -54,10 +54,15 @@ function useDebouncedInvalidation(queryClient: any, delay: number = 1000) {
 export function useRealtimeDashboard() {
   const queryClient = useQueryClient();
   const [schoolId, setSchoolId] = useState<string | null>(null);
+  const [initialized, setInitialized] = useState(false);
   const scheduleInvalidation = useDebouncedInvalidation(queryClient, 1000);
 
   // Get schoolId from users table (matches RLS policy check)
   useEffect(() => {
+    // Prevent double fetch in React Strict Mode
+    if (initialized) return;
+    setInitialized(true);
+    
     const supabase = createClient();
     
     const fetchSchoolId = async () => {
@@ -76,7 +81,8 @@ export function useRealtimeDashboard() {
     };
 
     fetchSchoolId();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty deps - only run once
 
   useEffect(() => {
     if (!schoolId) return;
@@ -116,7 +122,8 @@ export function useRealtimeDashboard() {
       console.log('[Realtime] Stopping dashboard sync');
       unsubscribe();
     };
-  }, [schoolId, scheduleInvalidation]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schoolId]); // Only re-subscribe when schoolId changes
 }
 
 /**

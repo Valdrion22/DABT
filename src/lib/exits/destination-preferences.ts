@@ -49,6 +49,8 @@ export async function getTeacherDestinationPreferences(
 
     for (const exit of data) {
       const destId = exit.destination_id;
+      if (!destId || !exit.requested_at) continue;
+      
       const requestedAt = new Date(exit.requested_at);
 
       if (usageMap.has(destId)) {

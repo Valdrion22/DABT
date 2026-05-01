@@ -1,6 +1,6 @@
 'use client';
 
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 import {
   HelpCircle,
   Mail,
@@ -18,7 +18,7 @@ import {
 import { useRouter } from 'next/navigation';
 
 export function SupportClient() {
-  const { language } = useLanguageContext();
+  const { language } = useLanguage();
   const router = useRouter();
 
   const faqs = [

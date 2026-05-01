@@ -49,33 +49,25 @@ export function Step1Student({
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
 
-        const { data: userData } = await supabase
-          .from('users')
-          .select('person_id')
-          .eq('id', user.id)
-          .single<{ person_id: number }>();
+        setTeacherId(user.id);
 
-        if (userData?.person_id) {
-          setTeacherId(userData.person_id.toString());
+        const now = new Date();
+        const dayOfWeek = now.getDay();
+        const currentTime = now.toTimeString().slice(0, 5);
 
-          const now = new Date();
-          const dayOfWeek = now.getDay();
-          const currentTime = now.toTimeString().slice(0, 5);
+        const { data: scheduleData } = await supabase
+          .from('schedules')
+          .select('grade, section')
+          .eq('teacher_id', user.id)
+          .eq('day_of_week', dayOfWeek)
+          .lte('start_time', currentTime)
+          .gte('end_time', currentTime)
+          .single<{ grade: number; section: string }>();
 
-          const { data: scheduleData } = await supabase
-            .from('schedules')
-            .select('grade, section')
-            .eq('teacher_id', userData.person_id)
-            .eq('day_of_week', dayOfWeek)
-            .lte('start_time', currentTime)
-            .gte('end_time', currentTime)
-            .single<{ grade: number; section: string }>();
-
-          if (scheduleData) {
-            setCurrentTeacherClass(scheduleData);
-            setSelectedGrade(scheduleData.grade);
-            setSelectedSection(scheduleData.section);
-          }
+        if (scheduleData) {
+          setCurrentTeacherClass(scheduleData);
+          setSelectedGrade(scheduleData.grade);
+          setSelectedSection(scheduleData.section);
         }
       } catch (err) {
         console.error('Failed to fetch teacher context:', err);

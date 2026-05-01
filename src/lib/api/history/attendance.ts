@@ -37,7 +37,7 @@ export async function getAttendanceEvents(filters: HistoryFilters): Promise<Hist
     }
 
     if (filters.teacherId) {
-      query = query.eq('teacher_id', filters.teacherId);
+      query = query.eq('teacher_id', String(filters.teacherId));
     }
 
     if (filters.dateRange === 'today') {

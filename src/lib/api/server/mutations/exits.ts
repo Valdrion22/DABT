@@ -22,6 +22,8 @@ interface CurrentPeriodInfo {
 }
 
 async function getActiveHealthCard(supabase: any, studentId: number) {
+  const now = new Date().toISOString();
+  
   const { data } = await supabase
     .from('health_cards')
     .select(`
@@ -33,6 +35,7 @@ async function getActiveHealthCard(supabase: any, studentId: number) {
     `)
     .eq('student_id', studentId)
     .eq('is_active', true)
+    .or(`expires_at.is.null,expires_at.gte.${now}`) // Check expiry
     .maybeSingle();
 
   return (data ?? null) as HealthCardRules | null;
@@ -236,6 +239,37 @@ export async function createExitRequest(
       return { success: false, error: 'Unauthorized' };
     }
 
+    // Rate limit: 20 exits per minute per teacher
+    const { checkRateLimit } = await import('@/lib/api/rate-limit');
+    const rateLimit = checkRateLimit({
+      identifier: session.user.id,
+      maxRequests: 20,
+      windowSeconds: 60,
+      namespace: 'create-exit',
+    });
+
+    if (!rateLimit.allowed) {
+      // Log audit event
+      const { logRateLimitExceeded } = await import('@/lib/audit/audit-logger');
+      const { data: teacher } = await supabase
+        .from('users')
+        .select('school_id')
+        .eq('id', session.user.id)
+        .single();
+      
+      if (teacher?.school_id) {
+        await logRateLimitExceeded(session.user.id, teacher.school_id, 'create-exit', {
+          limit: rateLimit.limit,
+          windowSeconds: 60,
+        });
+      }
+      
+      return {
+        success: false,
+        error: `Rate limit exceeded. Please wait ${Math.ceil((rateLimit.resetAt - Date.now()) / 1000)} seconds.`,
+      };
+    }
+
     // Get teacher info from users table
     const { data: teacher, error: teacherError } = await supabase
       .from('users')
@@ -263,6 +297,22 @@ export async function createExitRequest(
       return { success: false, error: 'Cannot create exit for students from other schools' };
     }
 
+    // Check for concurrent active exits
+    const { count: activeExits } = await supabase
+      .from('exit_requests')
+      .select('*', { count: 'exact', head: true })
+      .eq('student_id', studentId)
+      .eq('school_id', teacher.school_id)
+      .in('status', ['approved', 'overdue']);
+
+    if (activeExits && activeExits > 0) {
+      // Log audit event
+      const { logConcurrentExitBlock } = await import('@/lib/audit/audit-logger');
+      await logConcurrentExitBlock(studentId, session.user.id, teacher.school_id, 'active_exit');
+      
+      return { success: false, error: 'Student already has an active exit' };
+    }
+
     // Use duration calculator for health card rules
     const { calculateExitAllowedDuration } = await import('@/lib/exits/duration-calculator');
     
@@ -285,9 +335,34 @@ export async function createExitRequest(
     const minDuration = Math.max(durationMinutes, durationResult.minimumMinutes);
     const requiresScanReturn = durationResult.requiresScanReturn;
 
+    // Validate exit doesn't extend beyond school hours
+    const { getSchoolHours, getSchoolEndTimeToday } = await import('@/lib/schedule/utils/school-hours');
+    const currentTime = new Date();
+    const dayOfWeek = currentTime.getDay();
+    
+    const schoolHours = await getSchoolHours(teacher.school_id, dayOfWeek);
+    if (schoolHours) {
+      const expectedReturnAt = new Date(Date.now() + minDuration * 60 * 1000);
+      const schoolEndTime = getSchoolEndTimeToday(schoolHours);
+      
+      if (expectedReturnAt > schoolEndTime) {
+        // Log audit event
+        const { logSchoolHoursBlock } = await import('@/lib/audit/audit-logger');
+        await logSchoolHoursBlock(studentId, session.user.id, teacher.school_id, {
+          expectedReturnAt: expectedReturnAt.toISOString(),
+          schoolEndTime: schoolHours.endTime,
+        });
+        
+        return {
+          success: false,
+          error: `Exit extends beyond school hours (ends at ${schoolHours.endTime})`
+        };
+      }
+    }
+
     // Create exit request matching actual DB schema
     // Teacher auto-approves when creating exit request
-    const now = new Date().toISOString();
+    const nowTimestamp = new Date().toISOString();
     const { data, error: insertError} = await supabase
       .from('exit_requests')
       .insert({
@@ -296,12 +371,12 @@ export async function createExitRequest(
         requested_by: session.user.id,
         destination_id: destinationId || 'other',
         reason: reason,
-        requested_at: now,
+        requested_at: nowTimestamp,
         expected_duration_minutes: minDuration,
         expected_return_at: new Date(Date.now() + minDuration * 60 * 1000).toISOString(),
         status: 'approved',
         approved_by: session.user.id,
-        approved_at: now,
+        approved_at: nowTimestamp,
         requires_scan_return: requiresScanReturn,
       })
       .select()
@@ -311,6 +386,14 @@ export async function createExitRequest(
       console.error('Failed to create exit request:', insertError);
       return { success: false, error: 'Failed to create exit request' };
     }
+
+    // Log auto-approval audit event
+    const { logExitAutoApproval } = await import('@/lib/audit/audit-logger');
+    await logExitAutoApproval(data.id, studentId, session.user.id, teacher.school_id, {
+      destinationId: destinationId || 'other',
+      durationMinutes: minDuration,
+      requiresScanReturn,
+    });
 
     // Revalidate the exits page
     revalidatePath('/dashboard/exits');
@@ -374,6 +457,17 @@ export async function markExitReturned(
     if (requiresScan && verificationMethod === 'manual_button') {
       // Random check: 30% chance teacher must scan instead
       const randomCheck = Math.random() < 0.3;
+      
+      // Log random check outcome
+      const { logRandomCheckOutcome } = await import('@/lib/audit/audit-logger');
+      await logRandomCheckOutcome(
+        exitId,
+        exitRequest.student_id,
+        session.user.id,
+        teacher.school_id,
+        randomCheck
+      );
+      
       if (randomCheck) {
         return { 
           success: false, 
@@ -408,7 +502,14 @@ export async function markExitReturned(
 
     // Revalidate
     revalidatePath('/dashboard/exits');
+    revalidatePath('/dashboard/active-exits');
+    revalidatePath('/dashboard/late-returns');
     revalidatePath('/dashboard/principal/exits');
+    revalidatePath('/dashboard/principal/live-movement');
+    revalidatePath('/dashboard/student-affairs');
+    revalidatePath('/dashboard/student-affairs/active-exits');
+    revalidatePath('/dashboard/student-affairs/late-returns');
+    revalidatePath('/dashboard');
 
     return { success: true, actualDurationMinutes };
   } catch (error) {

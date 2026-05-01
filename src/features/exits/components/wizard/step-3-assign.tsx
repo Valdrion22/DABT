@@ -5,6 +5,7 @@ import { GripVertical, Users, Clock, CheckCircle2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/types';
+import { useTranslation } from '@/lib/i18n';
 
 type Student = Database['public']['Tables']['students']['Row'];
 
@@ -44,6 +45,7 @@ export function Step3Assign({
   onUpdateAssignment,
   onContinue 
 }: Step3AssignProps) {
+  const { t } = useTranslation();
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [draggedStudent, setDraggedStudent] = useState<number | null>(null);

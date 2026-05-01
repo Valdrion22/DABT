@@ -133,7 +133,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               end_time
             )
           `)
-          .eq('teacher_id', session.personId)
+          .eq('teacher_id', String(session.personId))
           .eq('day_of_week', dayOfWeek)
           .eq('is_active', true);
         
@@ -157,9 +157,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         const { data: scanSession } = (await supabase
           .from('scan_sessions')
           .select('present_count, absent_count, late_count, total_students')
-          .eq('teacher_id', session.personId)
+          .eq('teacher_id', String(session.personId))
           .eq('session_date', today)
-          .eq('grade', current.grade)
+          .eq('grade', String(current.grade))
           .eq('section', current.section)
           .eq('period_number', current.schedule_templates.period_number)
           .maybeSingle()) as any;
@@ -261,7 +261,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           label: 'QR Printing',
           labelAr: 'طباعة QR',
           icon: Home,
-          href: '/dashboard/student-affairs',
+          href: '/dashboard',
         },
         {
           id: 'students',

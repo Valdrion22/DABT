@@ -35,7 +35,7 @@ interface RecentEvent {
 
 export default function StudentHistoryPage() {
   const searchParams = useSearchParams();
-  const studentId = searchParams.get("studentId");
+  const studentId = searchParams.get('studentId');
   const { t } = useTranslation();
   const [student, setStudent] = useState<StudentInfo | null>(null);
   const [attendanceHistory, setAttendanceHistory] = useState<AttendanceDay[]>([]);
@@ -50,17 +50,19 @@ export default function StudentHistoryPage() {
     setIsLoading(true);
     setError(null);
     
+    const studentIdNum = parseInt(studentId, 10);
+    
     try {
       // Fetch student info
       const { data: studentData, error: studentError } = await supabase
         .from('students')
         .select('*')
-        .eq('id', studentId)
+        .eq('id', studentIdNum)
         .single() as { data: any; error: any };
 
       if (studentError) throw studentError;
       if (!studentData) {
-        setError(t('historyDetails.sessionNotFound'));
+        setError(t.historyDetails?.sessionNotFound);
         return;
       }
 
@@ -74,7 +76,7 @@ export default function StudentHistoryPage() {
           *,
           scan_sessions ( session_date )
         `)
-        .eq('student_id', studentId)
+        .eq('student_id', studentIdNum)
         .gte('scanned_at', thirtyDaysAgo.toISOString())
         .order('scanned_at', { ascending: false });
 
@@ -82,7 +84,7 @@ export default function StudentHistoryPage() {
       const { data: exitRequests } = await supabase
         .from('exit_requests')
         .select('*')
-        .eq('student_id', studentId)
+        .eq('student_id', studentIdNum)
         .order('requested_at', { ascending: false })
         .limit(10);
 
@@ -90,7 +92,7 @@ export default function StudentHistoryPage() {
       const { data: behaviorIncidents } = await supabase
         .from('behavior_incidents')
         .select('*')
-        .eq('student_id', studentId)
+        .eq('student_id', studentIdNum)
         .order('incident_time', { ascending: false })
         .limit(10);
 
@@ -175,7 +177,7 @@ export default function StudentHistoryPage() {
       setRecentEvents(events);
     } catch (error) {
       console.error('Error loading student history:', error);
-      setError(t('messages.loadError'));
+      setError(t.messages?.loadError);
     } finally {
       setIsLoading(false);
     }
@@ -208,9 +210,9 @@ export default function StudentHistoryPage() {
       <>
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <p className="text-lg font-semibold text-red-900">{error || t('historyDetails.sessionNotFound')}</p>
+            <p className="text-lg font-semibold text-red-900">{error || t.historyDetails?.sessionNotFound}</p>
             <Link href="/dashboard/history" className="text-blue-600 hover:underline mt-4 inline-block">
-              {t('common.back')}
+              {t.common?.back}
             </Link>
           </div>
         </div>
@@ -250,7 +252,7 @@ export default function StudentHistoryPage() {
               className="inline-flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-900 mb-4"
             >
               <ArrowLeft className="w-4 h-4" />
-              {t('common.back')}
+              {t.common?.back}
             </Link>
 
             <div className="flex items-start gap-6">
@@ -262,25 +264,25 @@ export default function StudentHistoryPage() {
               {/* Info */}
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
-                  <h1 className="text-3xl font-bold text-zinc-900">{student.name}</h1>
+                  <h1 className="text-3xl font-bold text-zinc-900">{student?.name || 'Unknown'}</h1>
                   <span className="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-sm font-medium">
-                    {student.trustLevel}
+                    {student?.trustLevel || 'N/A'}
                   </span>
                 </div>
-                <p className="text-zinc-600">ID: {student.studentId}</p>
-                <p className="text-zinc-600">{student.class}</p>
-                <p className="text-sm text-zinc-500 mt-1">{student.year}</p>
+                <p className="text-zinc-600">ID: {student?.studentId}</p>
+                <p className="text-zinc-600">{student?.class}</p>
+                <p className="text-sm text-zinc-500 mt-1">{student?.year}</p>
               </div>
 
               {/* Quick Stats */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">{student.attendanceRate}%</div>
-                  <div className="text-xs text-zinc-600">{t('attendance.title')}</div>
+                  <div className="text-2xl font-bold text-green-600">{student?.attendanceRate}%</div>
+                  <div className="text-xs text-zinc-600">{t.attendance?.title}</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-purple-600">{student.exitFrequency}</div>
-                  <div className="text-xs text-zinc-600">{t('historyDetails.exitLogs')}</div>
+                  <div className="text-2xl font-bold text-purple-600">{student?.exitFrequency}</div>
+                  <div className="text-xs text-zinc-600">{t.historyDetails?.exitLogs}</div>
                 </div>
               </div>
             </div>
@@ -291,18 +293,18 @@ export default function StudentHistoryPage() {
             <div className="space-y-6">
               {/* Attendance Rate Card */}
               <div className="bg-white rounded-xl border-2 border-blue-200 p-6">
-                <h3 className="text-sm font-medium text-zinc-700 mb-2">{t('historyDetails.attendanceRate')}</h3>
-                <div className="text-4xl font-bold text-blue-600 mb-2">{student.attendanceRate}%</div>
+                <h3 className="text-sm font-medium text-zinc-700 mb-2">{t.historyDetails?.attendanceRate}</h3>
+                <div className="text-4xl font-bold text-blue-600 mb-2">{student?.attendanceRate}%</div>
                 <div className="flex items-center gap-2 text-sm text-green-600">
                   <TrendingUp className="w-4 h-4" />
-                  +{student.attendanceTrend}% from last 30 days
+                  +{student?.attendanceTrend}% from last 30 days
                 </div>
                 <div className="mt-4 pt-4 border-t border-zinc-200">
                   <div className="text-xs text-zinc-500 mb-2">GOAL: 95%</div>
                   <div className="w-full bg-zinc-200 rounded-full h-2">
                     <div
                       className="bg-blue-600 h-2 rounded-full"
-                      style={{ width: `${student.attendanceRate}%` }}
+                      style={{ width: `${student?.attendanceRate || 0}%` }}
                     />
                   </div>
                 </div>
@@ -310,19 +312,19 @@ export default function StudentHistoryPage() {
 
               {/* Activity Frequency */}
               <div className="bg-white rounded-xl border border-zinc-200 p-6">
-                <h3 className="text-sm font-medium text-zinc-700 mb-4">{t('historyDetails.activityFrequency')}</h3>
+                <h3 className="text-sm font-medium text-zinc-700 mb-4">{t.historyDetails?.activityFrequency}</h3>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-zinc-600">{t('historyDetails.exitLogs')}</span>
-                    <span className="font-medium text-zinc-900">{student.exitFrequency} {t('historyDetails.perWeek')}</span>
+                    <span className="text-sm text-zinc-600">{t.historyDetails?.exitLogs}</span>
+                    <span className="font-medium text-zinc-900">{student?.exitFrequency} {t.historyDetails?.perWeek}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-zinc-600">{t('historyDetails.behaviorFlags')}</span>
-                    <span className="font-medium text-zinc-900">{student.behaviorFlags}</span>
+                    <span className="text-sm text-zinc-600">{t.historyDetails?.behaviorFlags}</span>
+                    <span className="font-medium text-zinc-900">{student?.behaviorFlags}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-zinc-600">{t('historyDetails.trustVerifications')}</span>
-                    <span className="font-medium text-zinc-900">{student.trustVerifications}</span>
+                    <span className="text-sm text-zinc-600">{t.historyDetails?.trustVerifications}</span>
+                    <span className="font-medium text-zinc-900">{student?.trustVerifications}</span>
                   </div>
                 </div>
               </div>
@@ -331,7 +333,7 @@ export default function StudentHistoryPage() {
               <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-6 text-white">
                 <div className="flex items-center gap-2 mb-3">
                   <AlertCircle className="w-5 h-5" />
-                  <h3 className="font-semibold">{t('historyDetails.aiInsight')}</h3>
+                  <h3 className="font-semibold">{t.historyDetails?.aiInsight}</h3>
                 </div>
                 <p className="text-sm text-blue-100">
                   Consistent focus but high activity frequency during afternoons. Matches high
@@ -345,7 +347,7 @@ export default function StudentHistoryPage() {
               {/*View */}
               <div className="bg-white rounded-xl border border-zinc-200 p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-zinc-900">{t('dashboard.recentActivity')}</h3>
+                  <h3 className="text-lg font-bold text-zinc-900">{t.dashboard?.recentActivity}</h3>
                   <div className="text-sm text-zinc-600">October 2023</div>
                 </div>
 
@@ -364,7 +366,7 @@ export default function StudentHistoryPage() {
                         )} flex items-center justify-center`}
                       >
                         <span className="text-xs font-medium text-white">
-                          {day.String(date).split(" ")[1]}
+                          {String(day.date).split(" ")[1]}
                         </span>
                       </div>
                     </div>
@@ -374,15 +376,15 @@ export default function StudentHistoryPage() {
                 <div className="flex items-center gap-4 mt-4 pt-4 border-t border-zinc-200 text-xs">
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded bg-green-500" />
-                    <span className="text-zinc-600">{t('historyDetails.present')}</span>
+                    <span className="text-zinc-600">{t.historyDetails?.present}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded bg-red-500" />
-                    <span className="text-zinc-600">{t('historyDetails.absent')}</span>
+                    <span className="text-zinc-600">{t.historyDetails?.absent}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded bg-orange-500" />
-                    <span className="text-zinc-600">{t('historyDetails.late')}</span>
+                    <span className="text-zinc-600">{t.historyDetails?.late}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded bg-zinc-200" />
@@ -394,9 +396,9 @@ export default function StudentHistoryPage() {
               {/* Recent Events */}
               <div className="bg-white rounded-xl border border-zinc-200 p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-zinc-900">{t('historyDetails.recentClassroomLogs')}</h3>
+                  <h3 className="text-lg font-bold text-zinc-900">{t.historyDetails?.recentClassroomLogs}</h3>
                   <button className="text-sm text-blue-600 hover:text-blue-700">
-                    {t('historyDetails.viewFullHistory')} (124 {t('historyDetails.moreEntries')})
+                    {t.historyDetails?.viewFullHistory} (124 {t.historyDetails?.moreEntries})
                   </button>
                 </div>
 

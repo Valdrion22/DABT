@@ -82,7 +82,7 @@ export default function ExitDetailsPage() {
           return;
         }
 
-        setExit(data as ExitData);
+        setExit(data as unknown as ExitData);
 
         // Fetch recent exits for this student
         if ((data as any).student_id) {
@@ -102,7 +102,7 @@ export default function ExitDetailsPage() {
             .limit(5);
 
           if (recent) {
-            setRecentExits(recent as ExitData[]);
+            setRecentExits(recent as unknown as ExitData[]);
           }
         }
       } catch (err) {

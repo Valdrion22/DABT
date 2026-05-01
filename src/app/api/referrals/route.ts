@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { checkRateLimit } from '@/lib/api/rate-limit';
 
 function revalidateReferralPaths() {
   revalidatePath('/dashboard/referrals');
@@ -19,6 +20,36 @@ export async function POST(request: NextRequest) {
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Rate limit: 10 referrals per minute per user
+    const rateLimit = checkRateLimit({
+      identifier: user.id,
+      maxRequests: 10,
+      windowSeconds: 60,
+      namespace: 'create-referral',
+    });
+
+    if (!rateLimit.allowed) {
+      // Log audit event
+      const { logRateLimitExceeded } = await import('@/lib/audit/audit-logger');
+      await logRateLimitExceeded(user.id, profile.school_id, 'create-referral', {
+        limit: rateLimit.limit,
+        windowSeconds: 60,
+      });
+      
+      return NextResponse.json(
+        { error: 'Rate limit exceeded. Please try again later.' },
+        {
+          status: 429,
+          headers: {
+            'Retry-After': String(Math.ceil((rateLimit.resetAt - Date.now()) / 1000)),
+            'X-RateLimit-Limit': String(rateLimit.limit),
+            'X-RateLimit-Remaining': String(rateLimit.remaining),
+            'X-RateLimit-Reset': String(rateLimit.resetAt),
+          },
+        }
+      );
     }
 
     const { data: profile } = await supabase

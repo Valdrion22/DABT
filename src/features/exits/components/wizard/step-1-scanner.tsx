@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { EmbeddedScanner } from '@/features/scanner/components/EmbeddedScanner';
 import type { Database } from '@/lib/supabase/types';
+import { useTranslation } from '@/lib/i18n';
 
 type Student = Database['public']['Tables']['students']['Row'];
 
@@ -24,6 +25,7 @@ export function Step1Scanner({
   onContinue,
   onSwitchToList
 }: Step1ScannerProps) {
+  const { t } = useTranslation();
   const [scannedStudents, setScannedStudents] = useState<Student[]>([]);
   const [allStudents, setAllStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);

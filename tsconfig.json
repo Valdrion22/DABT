@@ -27,29 +27,75 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@/features/*": ["./src/features/*"],
-      "@/features/attendance/*": ["./src/features/attendance/*"],
-      "@/features/behavior/*": ["./src/features/behavior/*"],
-      "@/features/exits/*": ["./src/features/exits/*"],
-      "@/features/students/*": ["./src/features/students/*"],
-      "@/features/scanner/*": ["./src/features/scanner/*"],
-      "@/features/auth/*": ["./src/features/auth/*"],
-      "@/components/*": ["./src/components/*"],
-      "@/ui/*": ["./src/components/ui/*"],
-      "@/shared/*": ["./src/components/shared/*"],
-      "@/layout/*": ["./src/components/layout/*"],
-      "@/lib/*": ["./src/lib/*"],
-      "@/api/*": ["./src/lib/api/*"],
-      "@/queries/*": ["./src/lib/api/server/queries/*"],
-      "@/mutations/*": ["./src/lib/api/server/mutations/*"],
-      "@/database/*": ["./src/lib/database/*"],
-      "@/services/*": ["./src/lib/services/*"],
-      "@/stores/*": ["./src/lib/stores/*"],
-      "@/utils/*": ["./src/lib/utils/*"],
-      "@/config/*": ["./src/lib/config/*"],
-      "@/hooks/*": ["./src/hooks/*"],
-      "@/types/*": ["./src/types/*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@/features/*": [
+        "./src/features/*"
+      ],
+      "@/features/attendance/*": [
+        "./src/features/attendance/*"
+      ],
+      "@/features/behavior/*": [
+        "./src/features/behavior/*"
+      ],
+      "@/features/exits/*": [
+        "./src/features/exits/*"
+      ],
+      "@/features/students/*": [
+        "./src/features/students/*"
+      ],
+      "@/features/scanner/*": [
+        "./src/features/scanner/*"
+      ],
+      "@/features/auth/*": [
+        "./src/features/auth/*"
+      ],
+      "@/components/*": [
+        "./src/components/*"
+      ],
+      "@/ui/*": [
+        "./src/components/ui/*"
+      ],
+      "@/shared/*": [
+        "./src/components/shared/*"
+      ],
+      "@/layout/*": [
+        "./src/components/layout/*"
+      ],
+      "@/lib/*": [
+        "./src/lib/*"
+      ],
+      "@/api/*": [
+        "./src/lib/api/*"
+      ],
+      "@/queries/*": [
+        "./src/lib/api/server/queries/*"
+      ],
+      "@/mutations/*": [
+        "./src/lib/api/server/mutations/*"
+      ],
+      "@/database/*": [
+        "./src/lib/database/*"
+      ],
+      "@/services/*": [
+        "./src/lib/services/*"
+      ],
+      "@/stores/*": [
+        "./src/lib/stores/*"
+      ],
+      "@/utils/*": [
+        "./src/lib/utils/*"
+      ],
+      "@/config/*": [
+        "./src/lib/config/*"
+      ],
+      "@/hooks/*": [
+        "./src/hooks/*"
+      ],
+      "@/types/*": [
+        "./src/types/*"
+      ]
     },
     "skipDefaultLibCheck": true,
     "assumeChangesOnlyAffectDirectDependencies": true,
@@ -64,8 +110,9 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts",
-    "scripts/setup-supabase-users.js"
-, ".backup/src/app/dashboard/behavior/behavior-client.tsx"  ],
+    "scripts/setup-supabase-users.js",
+    ".backup/src/app/dashboard/behavior/behavior-client.tsx"
+  ],
   "exclude": [
     "node_modules",
     ".next",
@@ -82,4 +129,3 @@
     "src/lib/dev-tools/**"
   ]
 }
-

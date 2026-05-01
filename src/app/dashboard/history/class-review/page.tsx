@@ -47,7 +47,7 @@ interface ClassReview {
 
 export default function ClassReviewPage() {
   const searchParams = useSearchParams();
-  const classId = searchParams.get("classId");
+  const classId = searchParams.get('classId');
   const { t } = useTranslation();
   const [classReview, setClassReview] = useState<ClassReview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -175,7 +175,7 @@ export default function ClassReviewPage() {
       setClassReview(review);
     } catch (error) {
       console.error('Error loading class review:', error);
-      setError(t('messages.loadError'));
+      setError(t.messages?.loadError);
     } finally {
       setIsLoading(false);
     }
@@ -187,7 +187,7 @@ export default function ClassReviewPage() {
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
             <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-200 border-t-blue-600 mb-4" />
-            <p className="text-lg font-semibold text-zinc-900">{t('teacher.loadingClassReview')}</p>
+            <p className="text-lg font-semibold text-zinc-900">{t.teacher?.loadingClassReview}</p>
           </div>
         </div>
       </>
@@ -199,9 +199,9 @@ export default function ClassReviewPage() {
       <>
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <p className="text-lg font-semibold text-red-900">{error || t('messages.noData')}</p>
+            <p className="text-lg font-semibold text-red-900">{error || t.messages?.noData}</p>
             <Link href="/dashboard/history" className="text-blue-600 hover:underline mt-4 inline-block">
-              {t('common.back')}
+              {t.common?.back}
             </Link>
           </div>
         </div>
@@ -220,7 +220,7 @@ export default function ClassReviewPage() {
               className="inline-flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-900 mb-4"
             >
               <ArrowLeft className="w-4 h-4" />
-              {t('common.back')}
+              {t.common?.back}
             </Link>
 
             <div className="flex items-center gap-3 mb-2">
@@ -235,17 +235,17 @@ export default function ClassReviewPage() {
           {/* Summary Stats */}
           <div className="grid grid-cols-3 gap-4">
           <div className="bg-white rounded-xl border-2 border-blue-200 p-6">
-            <div className="text-xs font-medium text-zinc-500 mb-2">{t('attendance.title').toUpperCase()}</div>
+            <div className="text-xs font-medium text-zinc-500 mb-2">{t.attendance?.title.toUpperCase()}</div>
             <div className="text-4xl font-bold text-blue-600 mb-1">
               {classReview.attendance.rate}%
             </div>
             <div className="text-sm text-zinc-600">
-              {classReview.attendance.present}/{classReview.attendance.total} {t('students.title')}
+              {classReview.attendance.present}/{classReview.attendance.total} {t.students?.title}
             </div>
           </div>
 
           <div className="bg-white rounded-xl border-2 border-purple-200 p-6">
-            <div className="text-xs font-medium text-zinc-500 mb-2">{t('historyDetails.totalExits')}</div>
+            <div className="text-xs font-medium text-zinc-500 mb-2">{t.historyDetails?.totalExits}</div>
             <div className="text-4xl font-bold text-purple-600 mb-1">
               {classReview.exits.length}
             </div>
@@ -257,7 +257,7 @@ export default function ClassReviewPage() {
             <div className="text-4xl font-bold text-red-600 mb-1">
               {classReview.behaviorEvents.length}
             </div>
-            <div className="text-sm text-zinc-600">{t('historyDetails.requiresReview')}</div>
+            <div className="text-sm text-zinc-600">{t.historyDetails?.requiresReview}</div>
           </div>
           </div>
 
@@ -340,7 +340,7 @@ export default function ClassReviewPage() {
 
           {/* Class Roster Status */}
           <div className="bg-white rounded-xl border border-zinc-200 p-6">
-          <h2 className="text-xl font-bold text-zinc-900 mb-4">{t('historyDetails.classRosterStatus')}</h2>
+          <h2 className="text-xl font-bold text-zinc-900 mb-4">{t.historyDetails?.classRosterStatus}</h2>
 
           <div className="space-y-2">
             <div className="flex items-center gap-4 p-3 rounded-lg border border-zinc-200">
@@ -380,7 +380,7 @@ export default function ClassReviewPage() {
           <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-6 text-white">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              <h3 className="text-lg font-bold">{t('historyDetails.liveEventFeed')}</h3>
+              <h3 className="text-lg font-bold">{t.historyDetails?.liveEventFeed}</h3>
             </div>
 
             <div className="space-y-3">

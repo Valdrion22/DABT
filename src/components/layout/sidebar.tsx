@@ -1,8 +1,8 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { memo, useState, useCallback } from 'react';
-import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { memo, useState, useCallback, useEffect } from 'react';
+import { ChevronRight, ChevronLeft, ChevronDown } from 'lucide-react';
 import { getNavigationByRole } from '@/lib/config/navigation-by-role';
 import type { NavigationItem } from '@/lib/config/navigation.config';
 import { DabtLogoIcon } from './dabt-logo-icon';
@@ -13,7 +13,7 @@ import { useSidebarKeyboard } from '@/hooks/use-sidebar-keyboard';
 import { useUser } from '@/lib/contexts/user-context';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 /**
  * World-Class Sidebar Navigation Component
  * Inspired by Apple, Duolingo, and Samsung's best practices
@@ -39,8 +39,9 @@ import { useLanguageContext } from '@/contexts/language-context';
  */
 export const Sidebar = memo(function Sidebar() {
   const pathname = usePathname() ?? '/';
-  const { language  } = useLanguageContext();
+  const { language  } = useLanguage();
   const { t } = useTranslation();
+  
   // Sidebar state with localStorage persistence
   const { isExpanded, toggleSidebar } = useSidebarState();
   
@@ -49,6 +50,41 @@ export const Sidebar = memo(function Sidebar() {
   
   // Dark mode state (TODO: Connect to global theme context)
   const [isDarkMode, setIsDarkMode] = useState(false);
+
+  // Collapsible section state - default all expanded, persist to localStorage
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') return new Set();
+    const stored = localStorage.getItem('sidebar-expanded-sections');
+    if (stored) {
+      try {
+        return new Set(JSON.parse(stored));
+      } catch {
+        return new Set();
+      }
+    }
+    // Default: all sections expanded
+    return new Set();
+  });
+
+  // Persist expanded sections to localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('sidebar-expanded-sections', JSON.stringify([...expandedSections]));
+    }
+  }, [expandedSections]);
+
+  // Toggle section expand/collapse
+  const toggleSection = useCallback((sectionId: string) => {
+    setExpandedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(sectionId)) {
+        next.delete(sectionId);
+      } else {
+        next.add(sectionId);
+      }
+      return next;
+    });
+  }, []);
 
   // Keyboard shortcut support (Ctrl/Cmd + B)
   useSidebarKeyboard(toggleSidebar);
@@ -188,31 +224,47 @@ export const Sidebar = memo(function Sidebar() {
           role="navigation"
           aria-label={t.sidebar.primaryNavigation}
         >
-          {navigationConfig.sections.map((section) => (
-            <div key={section.id} className="mb-6">
-              {isExpanded && (
-                <h3 className="px-3 mb-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                  {section.title}
-                </h3>
-              )}
-              <ul className="space-y-1">
-                {section.items.map((navItem) => {
-                  const item = navItem as NavigationItem;
-                  const isActive = pathname === item.href;
-                  
-                  return (
-                    <li key={item.href}>
-                      <SidebarNavItem
-                        item={item}
-                        isActive={isActive}
-                        variant={isExpanded ? "full" : "icon"}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          {navigationConfig.sections.map((section) => {
+            const isSectionExpanded = expandedSections.has(section.id) || expandedSections.size === 0;
+            
+            return (
+              <div key={section.id} className="mb-6">
+                {isExpanded && (
+                  <button
+                    onClick={() => toggleSection(section.id)}
+                    className="w-full flex items-center justify-between px-3 mb-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider hover:text-zinc-600 transition-colors"
+                  >
+                    <span>{language === 'ar' ? section.titleAr : section.title}</span>
+                    <ChevronDown 
+                      className={cn(
+                        "w-4 h-4 transition-transform",
+                        isSectionExpanded ? "rotate-0" : "-rotate-90"
+                      )}
+                    />
+                  </button>
+                )}
+                
+                {isSectionExpanded && (
+                  <ul className="space-y-1">
+                    {section.items.map((navItem) => {
+                      const item = navItem as NavigationItem;
+                      const isActive = pathname === item.href;
+                      
+                      return (
+                        <li key={item.href}>
+                          <SidebarNavItem
+                            item={item}
+                            isActive={isActive}
+                            variant={isExpanded ? "full" : "icon"}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         {/* Quick Attendance Card (only when expanded) */}

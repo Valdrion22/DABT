@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import {
+  getTeacherScheduleForDate,
+  getMultipleTeacherSchedules,
+  createTeacherScheduleOverride,
+} from '@/lib/queries/schedule-management';
+
+export async function GET(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { data: userData } = await supabase
+      .from('users')
+      .select('school_id, role')
+      .eq('id', user.id)
+      .single();
+
+    if (!userData || !userData.school_id) {
+      return NextResponse.json({ error: 'School not found' }, { status: 404 });
+    }
+
+    if (userData.role !== 'principal' && userData.role !== 'assistant_principal') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const teacherIds = searchParams.get('teacher_ids')?.split(',') || [];
+    const date = searchParams.get('date') || new Date().toISOString().split('T')[0];
+    const dayOfWeek = parseInt(searchParams.get('day_of_week') || String(new Date().getDay()));
+
+    if (teacherIds.length === 0) {
+      return NextResponse.json({ error: 'Teacher IDs required' }, { status: 400 });
+    }
+
+    if (teacherIds.length === 1) {
+      const schedule = await getTeacherScheduleForDate(teacherIds[0], date, dayOfWeek);
+      return NextResponse.json({ teacher_id: teacherIds[0], periods: schedule });
+    }
+
+    const schedules = await getMultipleTeacherSchedules(teacherIds, date, dayOfWeek);
+    return NextResponse.json(schedules);
+  } catch (error) {
+    console.error('Error fetching teacher schedules:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { data: userData } = await supabase
+      .from('users')
+      .select('school_id, role')
+      .eq('id', user.id)
+      .single();
+
+    if (!userData || !userData.school_id) {
+      return NextResponse.json({ error: 'School not found' }, { status: 404 });
+    }
+
+    if (userData.role !== 'principal' && userData.role !== 'assistant_principal') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const body = await request.json();
+
+    const data = await createTeacherScheduleOverride(userData.school_id, user.id, body);
+
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error('Error creating teacher schedule override:', error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}

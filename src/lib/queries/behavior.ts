@@ -322,7 +322,7 @@ export async function getBehaviorTrends(
   // Group by date
   const incidents = data as any[]
   const trends = incidents.reduce((acc: any, incident: any) => {
-    const date = incident.String(incident_time).split('T')[0]
+    const date = incident.incident_time.split('T')[0]
     if (!acc[date]) {
       acc[date] = { date, positive: 0, negative: 0, total: 0 }
     }

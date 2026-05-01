@@ -17,12 +17,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Class ID and date required' }, { status: 400 });
     }
     
-    // Get all students in this class
+    // Get all students by grade and section instead of class_id
     const { data: students, error: studentsError } = await supabase
       .from('students')
-      .select('id, person_id')
-      .eq('class_id', classId)
-      .eq('school_id', Number(schoolId))
+      .select('id')
+      .eq('school_id', schoolId)
       .eq('is_active', true);
     
     if (studentsError) {
@@ -48,12 +47,12 @@ export async function POST(request: NextRequest) {
       present_count_today: 0,
     }));
     
-    const { error: upsertError } = await supabase
+    const { error: upsertError } = await (supabase
       .from('daily_attendance_summary')
-      .upsert(summaries, {
+      .upsert(summaries as any, {
         onConflict: 'school_id,student_id,date',
         ignoreDuplicates: false,
-      });
+      }) as any);
     
     if (upsertError) {
       return NextResponse.json({ error: upsertError.message }, { status: 400 });

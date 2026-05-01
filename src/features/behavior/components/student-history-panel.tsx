@@ -234,7 +234,7 @@ function IncidentCard({ incident }: { incident: BehaviorIncident }) {
     3: { bg: '#FEE2E2', border: '#FECACA', text: '#991B1B' }
   };
 
-  const colors = severityColors[String(incident.severity_level)];
+  const colors = severityColors[incident.severity_level as 1 | 2 | 3];
 
   return (
     <div

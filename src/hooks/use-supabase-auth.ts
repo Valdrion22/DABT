@@ -15,10 +15,18 @@ export function useSupabaseAuth(): AuthHook {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
+    // Prevent double initialization in React Strict Mode
+    if (initialized) {
+      console.log('🔐 useSupabaseAuth: Already initialized, skipping');
+      return;
+    }
+    
     console.log('🔐 useSupabaseAuth: Initializing...');
     let mounted = true;
+    setInitialized(true);
     
     const initAuth = async () => {
       try {
@@ -102,7 +110,8 @@ export function useSupabaseAuth(): AuthHook {
       subscription.unsubscribe();
       mounted = false;
     };
-  }, [supabase, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty deps - only run once
 
   const signOut = async () => {
     try {

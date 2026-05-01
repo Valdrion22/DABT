@@ -72,6 +72,17 @@ export function SecuritySection() {
     setIsChangingPassword(true);
 
     try {
+      const { isPasswordPwned } = await import("@/lib/auth/hibp");
+      const pwned = await isPasswordPwned(passwordData.newPassword);
+      if (pwned.pwned) {
+        showToastMessage(
+          "كلمة المرور هذه ظهرت في تسريب بيانات معروف. اختر كلمة مرور أخرى",
+          "error"
+        );
+        setIsChangingPassword(false);
+        return;
+      }
+
       // Update password using Supabase Auth
       const { error } = await supabase.auth.updateUser({
         password: passwordData.newPassword,

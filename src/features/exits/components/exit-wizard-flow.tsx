@@ -44,7 +44,7 @@ export function ExitWizardFlow({
   // Update URL when step changes (debounced to prevent spam)
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
-    const urlStep = params.get("step");
+    const urlStep = params.get('step');
     
     // Only update if step actually changed
     if (urlStep !== currentStep.toString()) {

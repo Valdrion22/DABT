@@ -1,0 +1,42 @@
+/**
+ * Cache Cleanup Cron Job
+ * Runs every 6 hours to delete expired Turso cache entries
+ * 
+ * Vercel Cron: 0 *\/6 * * *
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { cleanupExpired } from '@/lib/cache/turso';
+
+export async function GET(request: NextRequest) {
+  try {
+    // Verify cron secret
+    const authHeader = request.headers.get('authorization');
+    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+      console.error('[Cache Cleanup] Unauthorized request');
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    console.log('[Cache Cleanup] Starting cleanup...');
+    
+    // Delete expired entries
+    await cleanupExpired();
+    
+    console.log('[Cache Cleanup] Cleanup complete');
+    
+    return NextResponse.json({ 
+      success: true,
+      message: 'Cache cleanup completed',
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('[Cache Cleanup] Error:', error);
+    return NextResponse.json(
+      { 
+        error: 'Cache cleanup failed',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      },
+      { status: 500 }
+    );
+  }
+}

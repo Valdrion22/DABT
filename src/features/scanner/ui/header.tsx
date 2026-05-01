@@ -7,7 +7,7 @@
 
 import { ModeConfig } from '../config/modes';
 import { useTranslation } from '@/lib/i18n';
-import { useLanguageContext } from '@/contexts/language-context';
+import { useLanguage } from '@/contexts/language-context';
 
 interface ScannerHeaderProps {
   config: ModeConfig;
@@ -44,7 +44,7 @@ export function ScannerHeader({ config, scanMode, classContext }: ScannerHeaderP
           {config.title}
         </h1>
         <p className="text-lg font-medium text-zinc-600 dark:text-zinc-400">
-          {scanMode === 'single' ? t('scanMode.single') : config.description}
+          {scanMode === 'single' ? t.scanMode?.single : config.description}
         </p>
       </div>
 
@@ -53,7 +53,7 @@ export function ScannerHeader({ config, scanMode, classContext }: ScannerHeaderP
         <div className="flex items-center justify-center gap-2 flex-wrap animate-in fade-in slide-in-from-top-6 duration-700">
           <div className="px-5 py-2.5 bg-white dark:bg-zinc-800 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 shadow-sm hover:shadow-md transition-shadow">
             <span className="text-sm font-bold text-zinc-900 dark:text-white">
-              {t('classContext.grade')} {classContext.grade} - {classContext.section}
+              {t.classContext?.grade} {classContext.grade} - {classContext.section}
             </span>
           </div>
           
@@ -68,7 +68,7 @@ export function ScannerHeader({ config, scanMode, classContext }: ScannerHeaderP
           {classContext.period && (
             <div className="px-5 py-2.5 bg-white dark:bg-zinc-800 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 shadow-sm hover:shadow-md transition-shadow">
               <span className="text-sm font-bold text-zinc-900 dark:text-white">
-                {t('classContext.period')} {classContext.period}
+                {t.classContext?.period} {classContext.period}
               </span>
             </div>
           )}

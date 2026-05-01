@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { BatchSubmitPayload, BatchSubmitResponse } from '@/lib/attendance/types';
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
 
     // Auth check
     const {
@@ -82,6 +83,17 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
+    revalidatePath('/dashboard/attendance');
+    revalidatePath('/dashboard/absences');
+    revalidatePath('/dashboard/absences/daily');
+    revalidatePath('/dashboard/absences/first-period');
+    revalidatePath('/dashboard/absences/students');
+    revalidatePath('/dashboard/absences/classes');
+    revalidatePath('/dashboard/principal');
+    revalidatePath('/dashboard/principal/attendance');
+    revalidatePath('/dashboard/student-affairs');
+    revalidatePath('/dashboard');
 
     const response: BatchSubmitResponse = {
       success: true,

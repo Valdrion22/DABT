@@ -9,7 +9,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 interface UserRecord {
   role: string;
-  school_id: string | number;
+  school_id: string;
   person_id: number;
   full_name_ar: string;
   full_name_en: string | null;
@@ -180,7 +180,13 @@ function parseFromMetadata(authUser: User, authSession: Session, logMissingSchoo
     appMetadataKeys: Object.keys(appMetadata || {})
   });
   
-  if (!schoolId && logMissingSchoolId) {
+  // Only log missing schoolId errors on protected routes (not landing page)
+  const isPublicRoute = typeof window !== 'undefined' && (
+    window.location.pathname === '/' || 
+    window.location.pathname.startsWith('/login')
+  );
+  
+  if (!schoolId && logMissingSchoolId && !isPublicRoute) {
     console.error('❌ parseUser: No schoolId found in metadata! This will cause data loading issues.');
     console.error('❌ User metadata:', JSON.stringify({ claims, appMetadata }, null, 2));
     console.error('❌ This user needs their metadata updated. Run:');

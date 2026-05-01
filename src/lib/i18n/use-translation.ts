@@ -13,7 +13,7 @@ export function useTranslation() {
   const lang = language as Language;
   
   return {
-    t: translations[lang],
+    t: translations[lang] as Translations,
     locale: lang,
     language: lang,
     isRTL,
