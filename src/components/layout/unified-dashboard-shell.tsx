@@ -248,7 +248,49 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
               {t.dashboard.quickActions}
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-6 gap-3 lg:gap-4 w-full">
-              {quickActions.map((action, index) => (
+              {quickActions.map((action, index) => {
+                // Render separator
+                if (action.isSeparator) {
+                  return (
+                    <div
+                      key={action.id}
+                      className="col-span-2 sm:col-span-3 md:col-span-3 lg:col-span-6 flex items-center gap-4 my-2"
+                    >
+                      <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent" />
+                    </div>
+                  );
+                }
+
+                // Render more button with special styling
+                if (action.isMore) {
+                  return (
+                    <motion.button
+                      key={action.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ 
+                        duration: 0.4, 
+                        delay: 0.05 * index,
+                        ease: [0.34, 1.56, 0.64, 1]
+                      }}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={action.onClick}
+                      className="col-span-2 sm:col-span-3 md:col-span-3 lg:col-span-6 group relative flex items-center justify-center gap-3 p-4 rounded-[22px] bg-gradient-to-r from-slate-50 to-slate-100 border-2 border-dashed border-slate-300 hover:border-slate-400 hover:from-slate-100 hover:to-slate-200 transition-all duration-500"
+                      style={{
+                        WebkitTapHighlightColor: 'transparent'
+                      }}
+                    >
+                      <span className="text-sm font-semibold text-slate-700 group-hover:text-slate-900 transition-colors">
+                        {action.label}
+                      </span>
+                      <action.icon className="w-5 h-5 text-slate-600 group-hover:text-slate-800 group-hover:translate-x-1 transition-all" strokeWidth={2} />
+                    </motion.button>
+                  );
+                }
+
+                // Regular action button
+                return (
                 <motion.button
                   key={action.id}
                   initial={{ opacity: 0, y: 20 }}
@@ -363,7 +405,8 @@ export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
                     </span>
                   )}
                 </motion.button>
-              ))}
+                );
+              })}
             </div>
           </section>
 

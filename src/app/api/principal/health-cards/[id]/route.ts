@@ -49,7 +49,7 @@ export async function PUT(
       .eq('id', user.id)
       .single();
 
-    if (!userData || !['principal', 'assistant_principal', 'vice_principal', 'admin'].includes(userData.role)) {
+    if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.role)) {
       return NextResponse.json(
         { success: false, error: 'Forbidden' },
         { status: 403 }
@@ -143,7 +143,7 @@ export async function DELETE(
       .eq('id', user.id)
       .single();
 
-    if (!userData || !['principal', 'assistant_principal', 'vice_principal', 'admin'].includes(userData.role)) {
+    if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.role)) {
       return NextResponse.json(
         { success: false, error: 'Forbidden' },
         { status: 403 }

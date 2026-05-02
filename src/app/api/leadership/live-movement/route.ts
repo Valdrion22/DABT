@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getLiveSchoolMovement } from '@/lib/queries/leadership-dashboard';
 
-const ALLOWED_LEADERSHIP_ROLES = ['principal', 'assistant_principal', 'vice_principal'] as const;
+const ALLOWED_LEADERSHIP_ROLES = ['principal', 'vice_principal'] as const;
 
 export async function GET(request: NextRequest) {
   try {

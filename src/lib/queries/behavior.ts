@@ -47,7 +47,7 @@ export async function getRecentBehaviorIncidents(
     .from('behavior_incidents')
     .select(`
       *,
-      students (
+      students!behavior_incidents_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,
@@ -137,7 +137,7 @@ export async function getBehaviorIncidentById(id: string) {
     .from('behavior_incidents')
     .select(`
       *,
-      students (
+      students!behavior_incidents_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,
@@ -223,7 +223,7 @@ export async function getBehaviorIncidentsByType(
     .from('behavior_incidents')
     .select(`
       *,
-      students (
+      students!behavior_incidents_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,
@@ -251,7 +251,7 @@ export async function getPendingBehaviorIncidents(schoolId?: string) {
     .from('behavior_incidents')
     .select(`
       *,
-      students (
+      students!behavior_incidents_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,
@@ -280,7 +280,7 @@ export async function getIncidentsRequiringNotification(schoolId?: string) {
     .from('behavior_incidents')
     .select(`
       *,
-      students (
+      students!behavior_incidents_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,

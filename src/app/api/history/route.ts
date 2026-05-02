@@ -8,7 +8,7 @@ import { getHistoryEvents } from '@/lib/api/history';
 import type { HistoryFilters } from '@/lib/api/history/types';
 import { createClient } from '@/lib/supabase/server';
 
-const LEADERSHIP_ROLES = ['admin', 'principal', 'assistant_principal', 'vice_principal', 'student_affairs'] as const;
+const LEADERSHIP_ROLES = ['admin', 'principal', 'vice_principal', 'student_affairs'] as const;
 
 export async function GET(request: NextRequest) {
   try {

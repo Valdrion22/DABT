@@ -61,7 +61,7 @@ export const apiService = {
       .from('users')
       .select('id, full_name_ar, full_name_en, role')
       .eq('school_id', schoolId)
-      .in('role', ['teacher', 'principal', 'vice_principal', 'assistant_principal']);
+      .in('role', ['teacher', 'principal', 'vice_principal']);
 
     if (error) throw error;
     return Array.isArray(data) ? data : [];

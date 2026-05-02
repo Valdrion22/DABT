@@ -44,7 +44,9 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
     async function fetchSchedule() {
       try {
         // OPTIMIZED: Use new API endpoint that reduces queries from 2N+1 to 3
-        const response = await fetch(`/api/teacher/schedule?teacherId=${teacherId}`);
+        const response = await fetch(`/api/teacher/schedule?teacherId=${teacherId}`, {
+          credentials: 'include', // CRITICAL: Include cookies for auth
+        });
         
         if (response.ok) {
           const data = await response.json();

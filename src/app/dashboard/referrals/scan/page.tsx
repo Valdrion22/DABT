@@ -31,7 +31,7 @@ export default async function ReferralScanPage() {
   }
   
   // Check authorization
-  const allowedRoles = ['principal', 'assistant_principal', 'student_affairs'];
+  const allowedRoles = ['principal', 'vice_principal', 'student_affairs'];
   if (!allowedRoles.includes(userData.role)) {
     redirect('/dashboard');
   }

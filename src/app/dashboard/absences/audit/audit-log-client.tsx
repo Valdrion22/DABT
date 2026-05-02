@@ -68,10 +68,6 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
             full_name_en,
             grade,
             section
-          ),
-          users!attendance_audit_log_changed_by_fkey (
-            full_name_ar,
-            full_name_en
           )
         `,
           { count: 'exact' }
@@ -79,7 +75,7 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
         .eq('school_id', schoolId)
         .gte('date', filters.startDate)
         .lte('date', filters.endDate)
-        .order('changed_at', { ascending: false });
+        .order('created_at', { ascending: false });
 
       if (filters.studentSearch) {
         query = query.or(
@@ -103,11 +99,26 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
 
       if (error) throw error;
 
+      // Fetch user info separately for entries with changed_by_user_id
+      const userIds = [...new Set((data || []).map((e: any) => e.changed_by_user_id).filter(Boolean))];
+      let usersMap: Record<string, any> = {};
+      
+      if (userIds.length > 0) {
+        const { data: usersData } = await supabase
+          .from('users')
+          .select('id, full_name_ar, full_name_en')
+          .in('id', userIds);
+        
+        if (usersData) {
+          usersMap = Object.fromEntries(usersData.map(u => [u.id, u]));
+        }
+      }
+
       setEntries(
         (data || []).map((entry: any) => ({
           ...entry,
           student: entry.students,
-          changer: entry.users,
+          changer: entry.changed_by_user_id ? usersMap[entry.changed_by_user_id] : null,
         }))
       );
     } catch (error) {

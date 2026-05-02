@@ -94,21 +94,26 @@ export function FirstPeriodClient({
   };
   
   return (
-    <div className="w-full space-y-6 max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50">
+    <div className="w-full space-y-6 max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/20 to-slate-50">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="flex items-center justify-between"
+      >
         <div className="flex items-center gap-4">
           <button
             onClick={() => router.push('/dashboard/absences')}
-            className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/95 backdrop-blur-xl border border-white/60 shadow-sm hover:shadow-md transition-all"
           >
-            <ChevronLeft className="w-5 h-5 text-slate-600" />
+            <ChevronLeft className="w-5 h-5 text-slate-600" strokeWidth={2.5} />
           </button>
           <div>
-            <h1 className="text-3xl font-extrabold text-slate-900">
+            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
               {language === 'ar' ? 'الحصة الأولى والتأخير' : 'First Period & Late'}
             </h1>
-            <p className="text-slate-500 mt-1">
+            <p className="text-slate-500 mt-1 font-medium">
               {language === 'ar' 
                 ? 'مراجعة غياب الحصة الأولى وحساب التأخير' 
                 : 'Review first period absences and late calculations'}
@@ -118,39 +123,47 @@ export function FirstPeriodClient({
         
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={`px-4 py-2.5 rounded-xl font-semibold transition-all flex items-center gap-2 ${
+          className={`px-4 py-2.5 rounded-[12px] font-bold transition-all flex items-center gap-2 ${
             showFilters
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+              ? 'bg-gradient-to-br from-purple-500 to-purple-600 text-white shadow-lg shadow-purple-500/30'
+              : 'bg-white/95 backdrop-blur-xl text-slate-700 border border-white/60 shadow-sm hover:shadow-md'
           }`}
         >
-          <Filter className="w-4 h-4" />
+          <Filter className="w-4 h-4" strokeWidth={2.5} />
           {language === 'ar' ? 'تصفية' : 'Filters'}
         </button>
-      </div>
+      </motion.div>
       
       {/* Rule Explanation Card */}
-      <div className="bg-gradient-to-br from-amber-500 to-orange-600 rounded-3xl p-6 shadow-lg text-white">
-        <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0">
-            <Info className="w-7 h-7" />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, delay: 0.1 }}
+        className="bg-gradient-to-br from-amber-500 to-orange-600 rounded-[22px] p-6 shadow-lg text-white relative overflow-hidden"
+      >
+        <div className="absolute -right-12 -top-12 w-48 h-48 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute -left-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl" />
+        
+        <div className="relative z-10 flex items-start gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-[14px] bg-white/20 backdrop-blur-sm flex-shrink-0 shadow-lg">
+            <Info className="w-7 h-7" strokeWidth={2.5} />
           </div>
           <div className="flex-1">
-            <h2 className="text-2xl font-bold mb-3">
+            <h2 className="text-2xl font-bold mb-3 tracking-tight">
               {language === 'ar' ? 'قاعدة التأخير' : 'Late Rule'}
             </h2>
             <div className="space-y-2 text-amber-50">
-              <p className="flex items-center gap-2">
+              <p className="flex items-center gap-2 font-medium">
                 <span className="w-2 h-2 rounded-full bg-white"></span>
                 {language === 'ar' 
                   ? 'غائب في الحصة الأولى + حاضر في حصص لاحقة = متأخر'
                   : 'Absent in first period + present in later periods = Late'}
               </p>
-              <p className="flex items-center gap-2">
+              <p className="flex items-center gap-2 font-medium">
                 <span className="w-2 h-2 rounded-full bg-white"></span>
-                <strong>{lateThreshold}</strong> {language === 'ar' ? 'تأخيرات = 1 غياب' : 'lates = 1 absence equivalent'}
+                <strong className="tabular-nums">{lateThreshold}</strong> {language === 'ar' ? 'تأخيرات = 1 غياب' : 'lates = 1 absence equivalent'}
               </p>
-              <p className="flex items-center gap-2">
+              <p className="flex items-center gap-2 font-medium">
                 <span className="w-2 h-2 rounded-full bg-white"></span>
                 {language === 'ar' 
                   ? 'غائب طوال اليوم = غياب (ليس تأخير)'
@@ -159,27 +172,32 @@ export function FirstPeriodClient({
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
       
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-4 border border-slate-100">
-          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'الإجمالي' : 'Total'}</p>
-          <p className="text-3xl font-bold text-slate-800">{stats.total}</p>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2 }}
+        className="grid grid-cols-1 md:grid-cols-4 gap-4"
+      >
+        <div className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-1">{language === 'ar' ? 'الإجمالي' : 'Total'}</p>
+          <p className="text-3xl font-bold text-slate-900 tabular-nums">{stats.total}</p>
         </div>
-        <div className="bg-white rounded-2xl p-4 border border-slate-100">
-          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'محسوب كمتأخر' : 'Computed as Late'}</p>
-          <p className="text-3xl font-bold text-amber-600">{stats.computedLate}</p>
+        <div className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-1">{language === 'ar' ? 'محسوب كمتأخر' : 'Computed as Late'}</p>
+          <p className="text-3xl font-bold text-amber-600 tabular-nums">{stats.computedLate}</p>
         </div>
-        <div className="bg-white rounded-2xl p-4 border border-slate-100">
-          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'غائب طوال اليوم' : 'Full Day Absent'}</p>
-          <p className="text-3xl font-bold text-rose-600">{stats.fullDayAbsent}</p>
+        <div className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-1">{language === 'ar' ? 'غائب طوال اليوم' : 'Full Day Absent'}</p>
+          <p className="text-3xl font-bold text-rose-600 tabular-nums">{stats.fullDayAbsent}</p>
         </div>
-        <div className="bg-white rounded-2xl p-4 border border-slate-100">
-          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'بعذر' : 'Excused'}</p>
-          <p className="text-3xl font-bold text-blue-600">{stats.excused}</p>
+        <div className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-1">{language === 'ar' ? 'بعذر' : 'Excused'}</p>
+          <p className="text-3xl font-bold text-blue-600 tabular-nums">{stats.excused}</p>
         </div>
-      </div>
+      </motion.div>
       
       {/* Filters */}
       <AnimatePresence>

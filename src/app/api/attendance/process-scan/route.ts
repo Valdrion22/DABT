@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
-    if (!roleData || !['teacher', 'attendance_officer', 'admin', 'principal', 'assistant_principal', 'vice_principal'].includes(roleData.role)) {
+    if (!roleData || !['teacher', 'attendance_officer', 'admin', 'principal', 'vice_principal'].includes(roleData.role)) {
       return NextResponse.json(
         { success: false, error: 'Forbidden' },
         { status: 403 }

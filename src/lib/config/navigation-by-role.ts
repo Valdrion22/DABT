@@ -37,13 +37,6 @@ export const teacherNavigation: NavigationConfig = {
           ariaLabel: 'Navigate to Dashboard'
         },
         {
-          icon: ScanLine,
-          label: 'Print Cards',
-          labelAr: 'طباعة البطاقات',
-          href: '/dashboard/teacher/cards',
-          ariaLabel: 'Print student cards'
-        },
-        {
           icon: LogOut,
           label: 'Exit Management',
           labelAr: 'إدارة الخروج',

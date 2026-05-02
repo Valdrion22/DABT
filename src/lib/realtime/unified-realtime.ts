@@ -138,10 +138,12 @@ export function useUnifiedRealtime(config: RealtimeConfig) {
   
   useEffect(() => {
     const channels: RealtimeChannel[] = [];
+    const channelId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     
     // Subscribe to exit_requests changes
-    const exitsChannel = supabase
-      .channel(`exits:${config.schoolId}`)
+    const exitsChannel = supabase.channel(`exits:${config.schoolId}:${channelId}`);
+    
+    exitsChannel
       .on(
         'postgres_changes',
         {
@@ -165,8 +167,9 @@ export function useUnifiedRealtime(config: RealtimeConfig) {
     channels.push(exitsChannel);
     
     // Subscribe to attendance_logs changes
-    const attendanceChannel = supabase
-      .channel(`attendance:${config.schoolId}`)
+    const attendanceChannel = supabase.channel(`attendance:${config.schoolId}:${channelId}`);
+    
+    attendanceChannel
       .on(
         'postgres_changes',
         {
@@ -190,8 +193,9 @@ export function useUnifiedRealtime(config: RealtimeConfig) {
     channels.push(attendanceChannel);
 
     // Subscribe to scan_events changes (alternate write path used by some scanner flows)
-    const scanEventsChannel = supabase
-      .channel(`scan-events:${config.schoolId}`)
+    const scanEventsChannel = supabase.channel(`scan-events:${config.schoolId}:${channelId}`);
+    
+    scanEventsChannel
       .on(
         'postgres_changes',
         {
@@ -215,8 +219,9 @@ export function useUnifiedRealtime(config: RealtimeConfig) {
     channels.push(scanEventsChannel);
 
     // Subscribe to behavior_incidents changes
-    const behaviorChannel = supabase
-      .channel(`behavior:${config.schoolId}`)
+    const behaviorChannel = supabase.channel(`behavior:${config.schoolId}:${channelId}`);
+    
+    behaviorChannel
       .on(
         'postgres_changes',
         {
@@ -240,8 +245,9 @@ export function useUnifiedRealtime(config: RealtimeConfig) {
     channels.push(behaviorChannel);
     
     // Subscribe to administrative_referrals changes
-    const referralsChannel = supabase
-      .channel(`referrals:${config.schoolId}`)
+    const referralsChannel = supabase.channel(`referrals:${config.schoolId}:${channelId}`);
+    
+    referralsChannel
       .on(
         'postgres_changes',
         {
@@ -265,35 +271,35 @@ export function useUnifiedRealtime(config: RealtimeConfig) {
     channels.push(referralsChannel);
     
     // Subscribe to health_cards changes (all roles - teachers need rules for exit creation)
-    {
-      const healthCardsChannel = supabase
-        .channel(`health-cards:${config.schoolId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
+    const healthCardsChannel = supabase.channel(`health-cards:${config.schoolId}:${channelId}`);
+    
+    healthCardsChannel
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'health_cards',
+        filter: `school_id=eq.${config.schoolId}`,
+      },
+      (payload) => {
+          invalidateQueries('health_cards', {
             table: 'health_cards',
-            filter: `school_id=eq.${config.schoolId}`,
-          },
-          (payload) => {
-            invalidateQueries('health_cards', {
-              table: 'health_cards',
-              eventType: payload.eventType as any,
-              old: payload.old,
-              new: payload.new,
-              timestamp: new Date().toISOString(),
-            });
-          }
-        )
-        .subscribe();
-      
-      channels.push(healthCardsChannel);
-    }
+            eventType: payload.eventType as any,
+            old: payload.old,
+            new: payload.new,
+            timestamp: new Date().toISOString(),
+          });
+        }
+      )
+      .subscribe();
+    
+    channels.push(healthCardsChannel);
     
     // Subscribe to students changes
-    const studentsChannel = supabase
-      .channel(`students:${config.schoolId}`)
+    const studentsChannel = supabase.channel(`students:${config.schoolId}:${channelId}`);
+    
+    studentsChannel
       .on(
         'postgres_changes',
         {

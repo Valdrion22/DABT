@@ -24,7 +24,7 @@ import {
 } from '@/lib/auth/identity';
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-const ALLOWED_REGISTRATION_ROLES = ['admin', 'principal', 'assistant_principal', 'vice_principal'] as const;
+const ALLOWED_REGISTRATION_ROLES = ['admin', 'principal', 'vice_principal'] as const;
 
 export async function POST(request: NextRequest) {
   try {

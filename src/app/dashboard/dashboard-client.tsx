@@ -195,6 +195,9 @@ export function DashboardClient({
     queryKey: ['school-total-students', schoolId],
     queryFn: async () => {
       if (!schoolId) return 0;
+      // #region agent log
+      fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H12',location:'src/app/dashboard/dashboard-client.tsx:totalSchoolStudents',message:'Direct browser Supabase students count query',data:{schoolId},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       const supabase = createClient();
 
       const { count } = await supabase
@@ -217,6 +220,9 @@ export function DashboardClient({
     queryKey: ['dashboard-pending-counts', schoolId],
     queryFn: async () => {
       if (!schoolId) return { pendingExits: 0, pendingIncidents: 0 };
+      // #region agent log
+      fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H12',location:'src/app/dashboard/dashboard-client.tsx:pendingCounts',message:'Direct browser Supabase pending counts query',data:{schoolId},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
 
       const supabase = createClient();
 
@@ -338,6 +344,9 @@ export function DashboardClient({
     queryKey: ['dashboard-activity', schoolId],
     queryFn: async () => {
       if (!schoolId) return initialActivity;
+      // #region agent log
+      fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H12',location:'src/app/dashboard/dashboard-client.tsx:activity',message:'Direct browser Supabase activity query',data:{schoolId},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       
       const supabase = createClient();
       const today = new Date().toISOString().split('T')[0];
@@ -396,6 +405,9 @@ export function DashboardClient({
     if (role === 'attendance_officer') {
       router.push('/dashboard/absences');
     }
+    if (role === 'principal' || role === 'vice_principal') {
+      router.push('/dashboard/principal');
+    }
   }, [role, router]);
 
   // Student Affairs - render inline at /dashboard
@@ -411,10 +423,7 @@ export function DashboardClient({
     );
   }
 
-  if (role === 'principal' || role === 'vice_principal' || role === 'attendance_officer') {
-    return <DashboardLoading />;
-  }
-  
+  // All roles use unified dashboard now
   // Teachers use the unified dashboard (not a separate component)
 
   // Generate time-based greeting (separate for EN/AR so shell can pick)

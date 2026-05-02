@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
-    if (!userData || !['teacher', 'admin', 'principal', 'assistant_principal', 'vice_principal'].includes(userData.role)) {
+    if (!userData || !['teacher', 'admin', 'principal', 'vice_principal'].includes(userData.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     const teacherId = searchParams.get('teacher_id');
     const classId = searchParams.get('class_id');
     const search = searchParams.get('search');
-    const isLeadership = ['admin', 'principal', 'assistant_principal', 'vice_principal'].includes(userData.role);
+    const isLeadership = ['admin', 'principal', 'vice_principal'].includes(userData.role);
     const effectiveTeacherId = isLeadership ? teacherId : user.id;
 
     let query = supabase

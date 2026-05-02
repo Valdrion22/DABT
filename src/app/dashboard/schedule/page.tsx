@@ -18,7 +18,6 @@ export default async function ScheduleManagementPage() {
 
   if (
     userData.role !== 'principal' &&
-    userData.role !== 'assistant_principal' &&
     userData.role !== 'vice_principal'
   ) {
     redirect('/dashboard');

@@ -219,17 +219,17 @@ export function AbsencesOverviewClient({
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-white rounded-3xl p-8 shadow-lg border-2 border-slate-200/50 hover:shadow-xl transition-all"
+          className="bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.12)] p-8 transition-all duration-500"
         >
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg">
-              <UserCheck className="w-6 h-6 text-white" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br from-emerald-500 to-green-600 shadow-lg shadow-emerald-500/30">
+              <UserCheck className="w-6 h-6 text-white" strokeWidth={2.5} />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">
+              <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
                 {t.absences.teacherScanStatus}
               </h2>
-              <p className="text-sm text-slate-600 font-medium">
+              <p className="text-sm text-slate-500 font-semibold">
                 {scans.sessions?.length || 0} {language === 'ar' ? 'معلم سجل' : 'teachers scanned'}
               </p>
             </div>
@@ -242,30 +242,30 @@ export function AbsencesOverviewClient({
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.3 + index * 0.05 }}
-                className="flex items-center justify-between p-4 bg-gradient-to-r from-slate-50 to-slate-100/50 rounded-2xl hover:from-emerald-50 hover:to-emerald-100/50 transition-all border border-slate-200 hover:border-emerald-200"
+                className="flex items-center justify-between p-4 bg-slate-50 rounded-[12px] hover:bg-emerald-50 transition-all border border-slate-100 hover:border-emerald-200"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white border-2 border-slate-200 flex items-center justify-center">
-                    <UserCheck className="w-5 h-5 text-emerald-600" />
+                  <div className="w-10 h-10 rounded-[10px] bg-white border border-slate-200 flex items-center justify-center">
+                    <UserCheck className="w-5 h-5 text-emerald-600" strokeWidth={2.5} />
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900">
+                    <p className="font-bold text-slate-900 tracking-tight">
                       {language === 'ar' ? session.teachers?.full_name_ar : session.teachers?.full_name_en || session.teachers?.full_name_ar}
                     </p>
-                    <p className="text-sm text-slate-600 font-medium">
+                    <p className="text-sm text-slate-500 font-semibold">
                       Grade {session.classes?.grade} - {session.classes?.section} • {session.unique_students} students
                     </p>
                   </div>
                 </div>
-                <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                <CheckCircle2 className="w-6 h-6 text-emerald-500" strokeWidth={2.5} />
               </motion.div>
             ))}
             {(!scans.sessions || scans.sessions.length === 0) && (
-              <div className="text-center py-12 bg-slate-50 rounded-2xl">
-                <div className="w-16 h-16 rounded-2xl bg-slate-200 flex items-center justify-center mx-auto mb-4">
-                  <UserCheck className="w-8 h-8 text-slate-400" />
+              <div className="text-center py-12 bg-slate-50 rounded-[12px]">
+                <div className="w-16 h-16 rounded-[14px] bg-slate-200 flex items-center justify-center mx-auto mb-4">
+                  <UserCheck className="w-8 h-8 text-slate-400" strokeWidth={2} />
                 </div>
-                <p className="text-slate-600 font-medium">{t.absences.noScansToday}</p>
+                <p className="text-slate-500 font-semibold">{t.absences.noScansToday}</p>
               </div>
             )}
           </div>
@@ -273,10 +273,10 @@ export function AbsencesOverviewClient({
           {scans.missingCount > 0 && (
             <button 
               onClick={() => router.push('/dashboard/absences/classes')}
-              className="w-full mt-4 bg-gradient-to-r from-rose-50 to-pink-50 hover:from-rose-100 hover:to-pink-100 text-rose-700 rounded-2xl p-4 font-bold transition-all flex items-center justify-between border-2 border-rose-200 hover:border-rose-300 shadow-sm"
+              className="w-full mt-4 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-[12px] p-4 font-bold transition-all flex items-center justify-between border border-rose-200 hover:border-rose-300"
             >
               <span>{scans.missingCount} {t.absences.classesWithoutAttendance}</span>
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
             </button>
           )}
         </motion.div>
@@ -286,17 +286,17 @@ export function AbsencesOverviewClient({
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white rounded-3xl p-8 shadow-lg border-2 border-slate-200/50 hover:shadow-xl transition-all"
+          className="bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.12)] p-8 transition-all duration-500"
         >
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg">
-              <BarChart3 className="w-6 h-6 text-white" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br from-purple-500 to-purple-600 shadow-lg shadow-purple-500/30">
+              <BarChart3 className="w-6 h-6 text-white" strokeWidth={2.5} />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">
+              <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
                 {t.absences.attendanceByGrade}
               </h2>
-              <p className="text-sm text-slate-600 font-medium">
+              <p className="text-sm text-slate-500 font-semibold">
                 {language === 'ar' ? 'نظرة عامة على جميع الصفوف' : 'Overview of all grades'}
               </p>
             </div>
@@ -312,23 +312,23 @@ export function AbsencesOverviewClient({
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-md">
-                      <span className="text-white font-bold text-sm">{grade.grade}</span>
+                    <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center shadow-md shadow-purple-500/20">
+                      <span className="text-white font-bold text-sm tabular-nums">{grade.grade}</span>
                     </div>
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-slate-900 tracking-tight">
                       {language === 'ar' ? `الصف ${grade.grade}` : `Grade ${grade.grade}`}
                     </span>
                   </div>
-                  <span className="text-sm text-slate-600 font-semibold px-3 py-1 bg-slate-100 rounded-lg">
+                  <span className="text-sm text-slate-600 font-bold px-3 py-1 bg-slate-100 rounded-[8px] tabular-nums">
                     {grade.present}/{grade.total}
                   </span>
                 </div>
-                <div className="relative w-full bg-slate-200 rounded-full h-4 overflow-hidden">
+                <div className="relative w-full bg-slate-200 rounded-full h-3 overflow-hidden">
                   <motion.div 
                     initial={{ width: 0 }}
                     animate={{ width: `${grade.rate}%` }}
                     transition={{ duration: 1, delay: 0.5 + index * 0.1, ease: "easeOut" }}
-                    className={`h-4 rounded-full shadow-lg ${
+                    className={`h-3 rounded-full ${
                       grade.rate >= 90 ? 'bg-gradient-to-r from-emerald-500 to-green-600' :
                       grade.rate >= 75 ? 'bg-gradient-to-r from-amber-500 to-orange-600' :
                       'bg-gradient-to-r from-rose-500 to-red-600'
@@ -338,11 +338,11 @@ export function AbsencesOverviewClient({
               </motion.div>
             ))}
             {(!gradeRates || gradeRates.length === 0) && (
-              <div className="text-center py-12 bg-slate-50 rounded-2xl">
-                <div className="w-16 h-16 rounded-2xl bg-slate-200 flex items-center justify-center mx-auto mb-4">
-                  <BarChart3 className="w-8 h-8 text-slate-400" />
+              <div className="text-center py-12 bg-slate-50 rounded-[12px]">
+                <div className="w-16 h-16 rounded-[14px] bg-slate-200 flex items-center justify-center mx-auto mb-4">
+                  <BarChart3 className="w-8 h-8 text-slate-400" strokeWidth={2} />
                 </div>
-                <p className="text-slate-600 font-medium">{t.absences.noDataAvailable}</p>
+                <p className="text-slate-500 font-semibold">{t.absences.noDataAvailable}</p>
               </div>
             )}
           </div>

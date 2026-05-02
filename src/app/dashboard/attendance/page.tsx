@@ -42,7 +42,6 @@ export default async function AttendancePage() {
     if (
       userData?.school_id &&
       (userData.role === 'principal' ||
-        userData.role === 'assistant_principal' ||
         userData.role === 'vice_principal')
     ) {
       return (

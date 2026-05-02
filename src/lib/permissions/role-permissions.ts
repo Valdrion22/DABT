@@ -16,7 +16,6 @@
 
 export type UserRole =
   | 'principal'
-  | 'assistant_principal' // Vice Principal
   | 'teacher'
   | 'attendance_officer' // Absence Officer
   | 'student_affairs'
@@ -90,7 +89,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   // ============================================================================
   // VICE PRINCIPAL (Assistant Principal) - Restricted access
   // ============================================================================
-  assistant_principal: [
+  vice_principal: [
     { resource: 'students', actions: ['read', 'update'] }, // Cannot create/delete
     { resource: 'attendance', actions: ['read', 'update'] }, // Cannot create/delete
     { resource: 'exits', actions: ['read', 'update'] }, // Can approve/mark returns
@@ -361,7 +360,7 @@ export function canAccessSensitiveData(role: UserRole): boolean {
  * Check if role is leadership
  */
 export function isLeadership(role: UserRole): boolean {
-  return ['principal', 'assistant_principal'].includes(role);
+  return ['principal', 'vice_principal'].includes(role);
 }
 
 /**

@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Only principal/admin can scan arrivals
-    if (!['principal', 'assistant_principal', 'vice_principal', 'admin'].includes(profile.role)) {
+    if (!['principal', 'vice_principal', 'admin'].includes(profile.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

@@ -65,6 +65,10 @@ export function useScanner(
           const results = await batchDecodeQR(videoElement, 30, {
             mode: 'multi',
             priority: 'ultra',
+            pipeline: 'turbo',
+            qualityTier: 'auto',
+            useFrameScheduler: true,
+            useWorkerPool: true,
           });
           const now = Date.now();
           const decodeMs = now - decodeStart;
@@ -89,10 +93,14 @@ export function useScanner(
             }));
           }
         } else {
-          // Single mode decoder
+          // Single mode decoder with turbo pipeline
           const result = await decodeQR(videoElement, {
             mode: 'single',
             priority: 'balanced',
+            pipeline: 'turbo',
+            qualityTier: 'auto',
+            useFrameScheduler: true,
+            useWorkerPool: true,
           });
 
           if (result && result.studentId) {

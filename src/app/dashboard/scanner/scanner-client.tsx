@@ -25,6 +25,7 @@ import { SavingOverlay } from '@/features/scanner/components/SavingOverlay';
 import { SuccessToast } from '@/features/scanner/components/SuccessToast';
 import { ErrorToast } from '@/features/scanner/components/ErrorToast';
 import { ConfirmExitSheet } from '@/features/scanner/components/ConfirmExitSheet';
+import { BenchmarkHUD } from '@/features/scanner/components/BenchmarkHUD';
 import { Requesting } from '@/features/scanner/states/Requesting';
 import { TapToStart } from '@/features/scanner/states/TapToStart';
 import { PermissionDenied } from '@/features/scanner/states/PermissionDenied';
@@ -76,6 +77,7 @@ export function ScannerClient() {
   // State
   const [scanType, setScanType] = useState<ScanType>(config.defaultScanType);
   const [showMetrics, setShowMetrics] = useState(false);
+  const [showBenchmarkHUD, setShowBenchmarkHUD] = useState(false);
   const [showStudentList, setShowStudentList] = useState(false);
   const [showConfirmExit, setShowConfirmExit] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -191,6 +193,19 @@ export function ScannerClient() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roster.scannedIds, mode]);
+
+  // Keyboard shortcut: Ctrl+Shift+B to toggle benchmark HUD
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key === 'B') {
+        e.preventDefault();
+        setShowBenchmarkHUD(prev => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Handlers
   const handleBack = () => {
@@ -447,6 +462,12 @@ export function ScannerClient() {
         }}
         onClose={() => setShowStudentList(false)}
         locale={locale}
+      />
+
+      {/* Benchmark HUD - Ctrl+Shift+B to toggle */}
+      <BenchmarkHUD
+        visible={showBenchmarkHUD}
+        onClose={() => setShowBenchmarkHUD(false)}
       />
     </div>
   );

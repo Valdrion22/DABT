@@ -23,7 +23,6 @@ export default async function CardsPage() {
     if (
       userData?.school_id &&
       (userData.role === 'principal' ||
-        userData.role === 'assistant_principal' ||
         userData.role === 'vice_principal')
     ) {
       return (

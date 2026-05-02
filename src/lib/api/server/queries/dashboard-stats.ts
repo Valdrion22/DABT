@@ -94,15 +94,33 @@ export const getTeacherDashboardStats = cache(async (schoolId?: string) => {
             .eq('status', 'pending')
         ]);
         
-        // Calculate attendance rate
+        // Get today's attendance summary for accurate stats
+        const { data: attendanceSummary } = await supabase
+          .from('daily_attendance_summary')
+          .select('computed_status')
+          .eq('school_id', resolvedSchoolId)
+          .eq('date', today.toISOString().split('T')[0]);
+        
+        // Count present, late, absent, excused from summary
+        const presentCount = attendanceSummary?.filter(s => s.computed_status === 'present').length || 0;
+        const lateCount = attendanceSummary?.filter(s => s.computed_status === 'late').length || 0;
+        const absentCount = attendanceSummary?.filter(s => s.computed_status === 'absent').length || 0;
+        const excusedCount = attendanceSummary?.filter(s => s.computed_status === 'excused').length || 0;
+        
+        // Calculate attendance rate (present + late) / total
+        const attendedCount = presentCount + lateCount;
         const attendanceRate = totalStudents && totalStudents > 0
-          ? Math.round((attendanceToday || 0) / totalStudents * 100)
+          ? Math.round(attendedCount / totalStudents * 100)
           : 0;
         
         return {
           data: {
             totalStudents: totalStudents || 0,
-            attendanceToday: attendanceToday || 0,
+            attendanceToday: attendedCount,
+            presentToday: presentCount,
+            lateToday: lateCount,
+            absentToday: absentCount,
+            excusedToday: excusedCount,
             attendanceRate,
             pendingIncidents: pendingIncidents || 0,
             pendingExits: pendingExits || 0,
@@ -221,21 +239,39 @@ export const getPrincipalDashboardStats = cache(async (schoolId?: string) => {
             .gte('risk_score', 0.5)
         ]);
         
-        // Calculate attendance rate
-        const attendanceRate = totalStudents && totalStudents > 0
-          ? Math.round((presentToday || 0) / totalStudents * 100)
-          : 0;
+        // Get today's attendance summary for accurate counts
+        const { data: attendanceSummary } = await supabase
+          .from('daily_attendance_summary')
+          .select('computed_status')
+          .eq('school_id', resolvedSchoolId)
+          .eq('date', today.toISOString().split('T')[0]);
         
-        // Calculate absent count
-        const absentToday = (totalStudents || 0) - (presentToday || 0) - (lateToday || 0);
+        // Count from summary if available, otherwise use attendance_logs
+        const summaryPresentCount = attendanceSummary?.filter(s => s.computed_status === 'present').length || 0;
+        const summaryLateCount = attendanceSummary?.filter(s => s.computed_status === 'late').length || 0;
+        const summaryAbsentCount = attendanceSummary?.filter(s => s.computed_status === 'absent').length || 0;
+        const summaryExcusedCount = attendanceSummary?.filter(s => s.computed_status === 'excused').length || 0;
+        
+        // Use summary if available, otherwise fallback to logs
+        const finalPresentCount = attendanceSummary && attendanceSummary.length > 0 ? summaryPresentCount : (presentToday || 0);
+        const finalLateCount = attendanceSummary && attendanceSummary.length > 0 ? summaryLateCount : (lateToday || 0);
+        const finalAbsentCount = attendanceSummary && attendanceSummary.length > 0 ? summaryAbsentCount : Math.max(0, (totalStudents || 0) - (presentToday || 0) - (lateToday || 0));
+        const finalExcusedCount = attendanceSummary && attendanceSummary.length > 0 ? summaryExcusedCount : 0;
+        
+        // Calculate attendance rate (present + late) / total
+        const attendedCount = finalPresentCount + finalLateCount;
+        const attendanceRate = totalStudents && totalStudents > 0
+          ? Math.round(attendedCount / totalStudents * 100)
+          : 0;
         
         return {
           data: {
             totalStudents: totalStudents || 0,
             totalTeachers: totalTeachers || 0,
-            presentToday: presentToday || 0,
-            absentToday: Math.max(0, absentToday),
-            lateToday: lateToday || 0,
+            presentToday: finalPresentCount,
+            absentToday: finalAbsentCount,
+            lateToday: finalLateCount,
+            excusedToday: finalExcusedCount,
             attendanceRate,
             incidentsToday: incidentsToday || 0,
             pendingExits: pendingExits || 0,

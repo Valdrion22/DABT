@@ -8,7 +8,7 @@ import {
   deleteSchoolDayOverride,
 } from '@/lib/queries/schedule-management';
 
-const ALLOWED_SCHEDULE_ROLES = ['principal', 'assistant_principal', 'vice_principal'] as const;
+const ALLOWED_SCHEDULE_ROLES = ['principal', 'vice_principal'] as const;
 
 export async function GET(request: NextRequest) {
   try {

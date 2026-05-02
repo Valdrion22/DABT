@@ -20,7 +20,6 @@ export default async function ReferralsPage() {
     if (
       userData?.school_id &&
       (userData.role === 'principal' ||
-        userData.role === 'assistant_principal' ||
         userData.role === 'vice_principal')
     ) {
       return (

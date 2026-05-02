@@ -40,7 +40,7 @@ export async function POST(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    if (!['student_affairs', 'principal', 'assistant_principal', 'vice_principal', 'admin'].includes(profile.role)) {
+    if (!['student_affairs', 'principal', 'vice_principal', 'admin'].includes(profile.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

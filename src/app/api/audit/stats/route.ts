@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Only principal/admin can view audit stats
-    if (!['principal', 'assistant_principal', 'admin'].includes(profile.role)) {
+    if (!['principal', 'vice_principal', 'admin'].includes(profile.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

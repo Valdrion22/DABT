@@ -7,7 +7,7 @@ import {
   getCardPermissionSummary,
 } from '@/lib/queries/leadership-dashboard';
 
-const ALLOWED_LEADERSHIP_ROLES = ['principal', 'assistant_principal', 'vice_principal'] as const;
+const ALLOWED_LEADERSHIP_ROLES = ['principal', 'vice_principal'] as const;
 
 export async function GET(request: NextRequest) {
   try {
@@ -34,11 +34,41 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const [referrals, movement, attendance, cards] = await Promise.all([
+    // Get teacher activity stats
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayISO = today.toISOString();
+
+    const [referrals, movement, attendance, cards, teacherStats, classStats] = await Promise.all([
       getReferralOverview(userData.school_id),
       getLiveSchoolMovement(userData.school_id),
       getAttendanceOverview(userData.school_id),
       getCardPermissionSummary(userData.school_id),
+      // Active teachers today (started attendance session)
+      supabase
+        .from('scan_sessions')
+        .select('teacher_id', { count: 'exact', head: false })
+        .eq('school_id', userData.school_id)
+        .gte('started_at', todayISO)
+        .then(({ data }) => {
+          const uniqueTeachers = new Set(data?.map(s => s.teacher_id) || []);
+          return uniqueTeachers.size;
+        }),
+      // Classes not marked yet (total classes - classes with attendance today)
+      supabase
+        .from('classes')
+        .select('id', { count: 'exact' })
+        .eq('school_id', userData.school_id)
+        .eq('active', true)
+        .then(async ({ count: totalClasses }) => {
+          const { data: markedClasses } = await supabase
+            .from('scan_sessions')
+            .select('class_id')
+            .eq('school_id', userData.school_id)
+            .gte('started_at', todayISO);
+          const uniqueMarked = new Set(markedClasses?.map(s => s.class_id) || []);
+          return Math.max(0, (totalClasses || 0) - uniqueMarked.size);
+        }),
     ]);
 
     const data = {
@@ -59,8 +89,8 @@ export async function GET(request: NextRequest) {
       activeHealthCards: cards.activeHealthCards,
       expiringCards: cards.expiringWithin30Days,
       highRiskStudents: referrals.overdueArrival,
-      activeTeachers: 0,
-      classesNotMarked: 0,
+      activeTeachers: teacherStats,
+      classesNotMarked: classStats,
     };
 
     return NextResponse.json(data);

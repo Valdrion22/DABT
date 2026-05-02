@@ -39,6 +39,9 @@ export function PrintStudentClient({ schoolId, school }: PrintStudentClientProps
       const result = await response.json();
       return result.data;
     },
+    staleTime: 5 * 60 * 1000, // 5 min
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   const generateTokensMutation = useMutation({

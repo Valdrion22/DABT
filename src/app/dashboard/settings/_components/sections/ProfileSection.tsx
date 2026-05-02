@@ -62,7 +62,7 @@ export function ProfileSection() {
             email,
             phone,
             role,
-            schools (
+            schools!fk_users_school (
               name_ar
             )
           `)
@@ -104,7 +104,6 @@ export function ProfileSection() {
     const roleLabels: Record<string, string> = {
       teacher: "معلم",
       principal: "مدير",
-      assistant_principal: "مساعد مدير",
       student_affairs: "شؤون الطلاب",
       attendance_officer: "مسؤول الحضور",
       activities_specialist: "أخصائي أنشطة",

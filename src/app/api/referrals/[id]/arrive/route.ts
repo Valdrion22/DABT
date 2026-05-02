@@ -46,7 +46,7 @@ export async function POST(
     }
 
     // Only principal/admin can mark arrivals
-    if (!['principal', 'assistant_principal', 'vice_principal', 'admin'].includes(profile.role)) {
+    if (!['principal', 'vice_principal', 'admin'].includes(profile.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

@@ -110,7 +110,7 @@ export function WizardLayout({
   }, [currentStep, mode]);
 
   return (
-    <div className="min-h-[100dvh] bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
+    <div className="h-full flex flex-col">
       {/* Ambient Background Effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <motion.div
@@ -380,7 +380,7 @@ export function WizardLayout({
       </motion.header>
 
       {/* Main Content */}
-      <main className="relative pt-[140px] pb-8 px-4 min-h-[100dvh] flex flex-col lg:pt-[120px]">
+      <main className="relative pt-[140px] pb-8 px-4 flex-1 flex flex-col lg:pt-[120px]">
         <div className="mx-auto max-w-3xl w-full flex-1 flex flex-col">
           <AnimatePresence mode="wait">
             <motion.div

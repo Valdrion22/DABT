@@ -164,7 +164,10 @@ export function PrintWizard({
   };
 
   return (
-    <div dir={isRTL ? 'rtl' : 'ltr'}>
+    <div 
+      className="fixed inset-0 z-[100] bg-gradient-to-br from-purple-50 via-white to-blue-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 overflow-auto"
+      dir={isRTL ? 'rtl' : 'ltr'}
+    >
       <WizardLayout
         currentStep={currentStep}
         totalSteps={STEPS.length}
@@ -173,7 +176,7 @@ export function PrintWizard({
           isRTL ? `${students.length} بطاقة جاهزة للطباعة` : `${students.length} cards ready to print`
         }
         onBack={onClose}
-        accentColor="blue"
+        accentColor="purple"
         showSparkles
       >
         <div className="flex-1 flex flex-col">
@@ -239,7 +242,7 @@ export function PrintWizard({
               : 'Continue'
           }
           backText={isRTL ? 'السابق' : 'Back'}
-          accentColor="blue"
+          accentColor="purple"
           showCount={step === 'slots'}
           count={selectedSlots.length}
           isLastStep={step === 'print'}
@@ -259,8 +262,8 @@ function WelcomeStep({ isRTL }: { isRTL: boolean }) {
       icon: Printer,
       titleAr: 'اختر الطابعة',
       titleEn: 'Choose Printer',
-      from: '#3B82F6',
-      to: '#06B6D4',
+      from: '#7C3AED',
+      to: '#A855F7',
     },
     {
       icon: Target,
@@ -273,7 +276,7 @@ function WelcomeStep({ isRTL }: { isRTL: boolean }) {
       icon: Sparkles,
       titleAr: 'طباعة مثالية',
       titleEn: 'Perfect Print',
-      from: '#10B981',
+      from: '#3B82F6',
       to: '#06B6D4',
     },
   ];
@@ -343,17 +346,17 @@ function WelcomeIllustration() {
     >
       <defs>
         <linearGradient id="welcomeBg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#3B82F6" />
-          <stop offset="55%" stopColor="#7C3AED" />
-          <stop offset="100%" stopColor="#EC4899" />
+          <stop offset="0%" stopColor="#7C3AED" />
+          <stop offset="55%" stopColor="#A855F7" />
+          <stop offset="100%" stopColor="#3B82F6" />
         </linearGradient>
         <linearGradient id="welcomeCard1" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#E0E7FF" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#F3E8FF" stopOpacity="0.9" />
         </linearGradient>
         <linearGradient id="welcomeCard2" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#DBEAFE" />
+          <stop offset="100%" stopColor="#EDE9FE" />
         </linearGradient>
         <radialGradient id="welcomeGlow">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.6" />
@@ -501,14 +504,14 @@ function PrinterCard({
       whileTap={{ scale: 0.98 }}
       className={`relative rounded-3xl p-6 border-2 transition-all text-start overflow-hidden
         ${selected
-          ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 shadow-xl shadow-blue-500/20'
+          ? 'border-purple-500 bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-950/40 dark:to-blue-950/40 shadow-xl shadow-purple-500/20'
           : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'}
       `}
     >
       {selected && (
         <motion.div
           layoutId="printer-check"
-          className="absolute top-3 end-3 w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center shadow-lg"
+          className="absolute top-3 end-3 w-7 h-7 rounded-full bg-purple-600 flex items-center justify-center shadow-lg"
         >
           <CheckCircle2 className="w-4 h-4 text-white" />
         </motion.div>
@@ -521,7 +524,7 @@ function PrinterCard({
 }
 
 function PersonalPrinterSVG({ selected }: { selected: boolean }) {
-  const accent = selected ? '#3B82F6' : '#94A3B8';
+  const accent = selected ? '#A855F7' : '#94A3B8';
   return (
     <svg width="140" height="120" viewBox="0 0 140 120" fill="none">
       <defs>
@@ -583,7 +586,7 @@ function PersonalPrinterSVG({ selected }: { selected: boolean }) {
 }
 
 function OfficePrinterSVG({ selected }: { selected: boolean }) {
-  const accent = selected ? '#3B82F6' : '#94A3B8';
+  const accent = selected ? '#A855F7' : '#94A3B8';
   return (
     <svg width="140" height="120" viewBox="0 0 140 120" fill="none">
       <defs>
@@ -661,17 +664,56 @@ function TestPrintStep({
         {isRTL ? 'اطبع ورقة اختبار لمعايرة الاتجاه' : 'Print a test sheet to calibrate direction'}
       </p>
 
-      <div className="max-w-md mx-auto rounded-2xl border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/30 p-4 mb-6 flex gap-3">
-        <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-        <div>
-          <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-            {isRTL ? 'قبل طباعة البطاقات الفعلية' : 'Before printing actual cards'}
-          </p>
-          <p className="text-xs text-amber-800 dark:text-amber-300 mt-1">
-            {isRTL
-              ? 'سنطبع ورقة بعلامة حمراء. هذا يساعدنا في معايرة اتجاه الطباعة.'
-              : "We'll print a test sheet with a red marker. This helps us calibrate print direction."}
-          </p>
+      <div className="max-w-md mx-auto space-y-4 mb-6">
+        {/* Instruction 1: Insert paper */}
+        <div className="rounded-2xl border-2 border-purple-200 dark:border-purple-900/40 bg-purple-50 dark:bg-purple-950/30 p-4 flex gap-3">
+          <div className="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold flex-shrink-0">
+            1
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-purple-900 dark:text-purple-200">
+              {isRTL ? 'أدخل الورقة في الطابعة' : 'Insert paper into printer'}
+            </p>
+            <p className="text-xs text-purple-800 dark:text-purple-300 mt-1">
+              {isRTL
+                ? 'ضع الورقة البيضاء في درج الطابعة كالمعتاد'
+                : 'Place blank white paper in printer tray as usual'}
+            </p>
+          </div>
+        </div>
+
+        {/* Instruction 2: Print */}
+        <div className="rounded-2xl border-2 border-blue-200 dark:border-blue-900/40 bg-blue-50 dark:bg-blue-950/30 p-4 flex gap-3">
+          <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold flex-shrink-0">
+            2
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">
+              {isRTL ? 'اضغط طباعة' : 'Click print below'}
+            </p>
+            <p className="text-xs text-blue-800 dark:text-blue-300 mt-1">
+              {isRTL
+                ? 'ستطبع ورقة بيضاء مع مربع أحمر فقط'
+                : 'Will print blank sheet with red square only'}
+            </p>
+          </div>
+        </div>
+
+        {/* Instruction 3: Check position */}
+        <div className="rounded-2xl border-2 border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/30 p-4 flex gap-3">
+          <div className="w-8 h-8 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold flex-shrink-0">
+            3
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+              {isRTL ? 'تحقق من موقع المربع الأحمر' : 'Check red square position'}
+            </p>
+            <p className="text-xs text-amber-800 dark:text-amber-300 mt-1">
+              {isRTL
+                ? 'في الخطوة التالية، حدد أين ظهر المربع الأحمر'
+                : 'In next step, select where the red square appeared'}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -685,7 +727,7 @@ function TestPrintStep({
           disabled={isPrinting}
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
-          className="relative inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-lg shadow-blue-500/40 disabled:opacity-60 overflow-hidden"
+          className="relative inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold shadow-lg shadow-purple-500/40 disabled:opacity-60 overflow-hidden"
         >
           <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full hover:translate-x-full transition-transform duration-700" />
           {isPrinting ? (
@@ -728,7 +770,7 @@ function TestPrintIllustration({ printing, done }: { printing: boolean; done: bo
       </defs>
 
       {/* Soft halo */}
-      <circle cx="140" cy="140" r="130" fill="#3B82F6" opacity="0.05" />
+      <circle cx="140" cy="140" r="130" fill="#A855F7" opacity="0.05" />
 
       {/* Paper */}
       <motion.g
@@ -798,7 +840,7 @@ function TestPrintIllustration({ printing, done }: { printing: boolean; done: bo
               cx={120 + i * 18}
               cy={30}
               r={2.5}
-              fill="#3B82F6"
+              fill="#A855F7"
               animate={{ y: [0, 220], opacity: [1, 0] }}
               transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
             />
@@ -996,7 +1038,7 @@ function SlotsStep({
   return (
     <div className="pt-2 pb-6">
       <div className="flex items-center justify-center gap-2 mb-2">
-        <Layout className="w-6 h-6 text-blue-600" />
+        <Layout className="w-6 h-6 text-purple-600" />
         <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white text-center">
           {isRTL ? 'حدد مواقع البطاقات' : 'Select Card Positions'}
         </h2>
@@ -1010,7 +1052,7 @@ function SlotsStep({
       {/* Counter pill */}
       <div className="flex justify-center mb-6">
         <motion.div
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg shadow-purple-500/30"
           animate={{ scale: selectedSlots.length > 0 ? [1, 1.04, 1] : 1 }}
           transition={{ duration: 0.4 }}
         >
@@ -1068,10 +1110,10 @@ function SlotButton({
       whileTap={!disabled ? { scale: 0.95 } : {}}
       className={`relative aspect-[2/3] rounded-xl border-2 transition-all flex items-center justify-center overflow-hidden
         ${selected
-          ? 'border-blue-600 bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-500/40'
+          ? 'border-purple-600 bg-gradient-to-br from-purple-500 to-blue-600 shadow-lg shadow-purple-500/40'
           : disabled
           ? 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 opacity-40 cursor-not-allowed'
-          : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-400'}
+          : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-purple-400'}
       `}
     >
       {selected ? (
@@ -1181,12 +1223,12 @@ function FinalIllustration({ printing }: { printing: boolean }) {
     <svg width="180" height="180" viewBox="0 0 180 180" fill="none">
       <defs>
         <linearGradient id="finalGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#10B981" />
+          <stop offset="0%" stopColor="#A855F7" />
           <stop offset="100%" stopColor="#3B82F6" />
         </linearGradient>
         <radialGradient id="finalGlow">
-          <stop offset="0%" stopColor="#10B981" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+          <stop offset="0%" stopColor="#A855F7" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#A855F7" stopOpacity="0" />
         </radialGradient>
       </defs>
 

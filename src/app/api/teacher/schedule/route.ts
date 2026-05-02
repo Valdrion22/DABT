@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'School ID not found' }, { status: 400 });
     }
 
-    const isLeadership = ['admin', 'principal', 'assistant_principal', 'vice_principal'].includes(userData.role);
+    const isLeadership = ['admin', 'principal', 'vice_principal'].includes(userData.role);
     if (!isLeadership && requestedTeacherId !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }

@@ -11,7 +11,6 @@ export type UserRole =
   | "teacher" 
   | "attendance_officer" 
   | "principal" 
-  | "assistant_principal" 
   | "parent"
   | "student_affairs"
   | "admin"
@@ -231,8 +230,8 @@ export const BETA_FEATURES: Partial<Record<UserRole, RoleFeatures>> = {
     }
   },
 
-  assistant_principal: {
-    role: "assistant_principal",
+  vice_principal: {
+    role: "vice_principal",
     phase: 2,
     enabled: CURRENT_BETA_PHASE >= 2,
     features: {

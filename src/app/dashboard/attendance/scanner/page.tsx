@@ -11,7 +11,7 @@ import { OfflineIndicator } from '@/features/attendance/components/offline-indic
 import { useAttendanceSession } from '@/features/attendance/hooks/use-attendance-session';
 import type { ScanType } from '@/features/scanner/lib/mode-config';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Users, UserCheck, UserX, VideoOff } from 'lucide-react';
+import { ArrowLeft, Users, UserCheck, UserX, VideoOff, Flashlight, Zap } from 'lucide-react';
 interface AttendanceStudent {
   id: string;
   personId: number;
@@ -26,7 +26,7 @@ interface AttendanceStudent {
 
 // ─── Production QR Scanner Hook ────────────────────────────────────
 // Uses production scanner with all optimizations
-import { batchDecodeQR, decodeQR } from '@/lib/scanner';
+import { batchDecodeQR, decodeQR, getBenchmarkStats } from '@/lib/scanner';
 
 function useProductionQRScanner(
   videoRef: React.RefObject<HTMLVideoElement | null>,
@@ -36,6 +36,10 @@ function useProductionQRScanner(
 ) {
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [metrics, setMetrics] = useState({ fps: 0, decodeMs: 0, hitRate: 0 });
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchEnabled, setTorchEnabled] = useState(false);
+  const [lowLight, setLowLight] = useState(false);
   const lastScanRef = useRef<string>('');
   const lastScanTimeRef = useRef<number>(0);
   const recentScansRef = useRef<Map<string, number>>(new Map());
@@ -43,6 +47,9 @@ function useProductionQRScanner(
   const animationFrameRef = useRef<number | null>(null);
   const isScanningRef = useRef(false);
   const pausedForSingleScanRef = useRef(false); // NEW: track single-mode pause
+  const cornerAnimationRef = useRef<Array<{ x: number; y: number; timestamp: number }>>([]);
+  const metricsIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lightCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -103,6 +110,13 @@ function useProductionQRScanner(
 
         streamRef.current = stream;
 
+        // Check torch support
+        const track = stream.getVideoTracks()[0];
+        const capabilities = track.getCapabilities?.();
+        if (capabilities && 'torch' in capabilities) {
+          setTorchSupported(true);
+        }
+
         // Attach stream to video element
         videoElement.srcObject = stream;
         videoElement.setAttribute('playsinline', '');
@@ -122,6 +136,42 @@ function useProductionQRScanner(
         });
 
         if (cancelled) return;
+
+        // Update metrics periodically
+        metricsIntervalRef.current = setInterval(() => {
+          const stats = getBenchmarkStats();
+          setMetrics({
+            fps: stats.fps,
+            decodeMs: Math.round(stats.decodeMs),
+            hitRate: Math.round(stats.hitRate * 100),
+          });
+        }, 500);
+
+        // Low light detection
+        const checkLowLight = () => {
+          if (!videoRef.current || videoRef.current.readyState !== videoRef.current.HAVE_ENOUGH_DATA) return;
+          
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          
+          canvas.width = 160;
+          canvas.height = 120;
+          ctx.drawImage(videoRef.current, 0, 0, 160, 120);
+          
+          const imageData = ctx.getImageData(0, 0, 160, 120);
+          const data = imageData.data;
+          let brightness = 0;
+          
+          for (let i = 0; i < data.length; i += 16) {
+            brightness += (data[i] + data[i + 1] + data[i + 2]) / 3;
+          }
+          
+          const avgBrightness = brightness / (data.length / 16);
+          setLowLight(avgBrightness < 60);
+        };
+        
+        lightCheckIntervalRef.current = setInterval(checkLowLight, 2000);
 
         // Production scanning loop using decodeQR
         const scanFrame = async () => {
@@ -161,6 +211,18 @@ function useProductionQRScanner(
                     x: (sumX / result.corners.length / video.videoWidth) * 100,
                     y: (sumY / result.corners.length / video.videoHeight) * 100,
                   };
+                  
+                  // Store corner animation
+                  cornerAnimationRef.current.push({
+                    x: position.x,
+                    y: position.y,
+                    timestamp: now,
+                  });
+                  
+                  // Clean old corners
+                  cornerAnimationRef.current = cornerAnimationRef.current.filter(
+                    c => now - c.timestamp < 1500
+                  );
                 }
                 onScan(result.studentId, position);
               }
@@ -178,12 +240,26 @@ function useProductionQRScanner(
                 if (result.studentId !== lastScanRef.current || now - lastScanTimeRef.current >= debounceMs) {
                   lastScanRef.current = result.studentId;
                   lastScanTimeRef.current = now;
+                  
+                  // Store corner animation for single mode
+                  if (result.corners && result.corners.length > 0 && videoRef.current) {
+                    const video = videoRef.current;
+                    const sumX = result.corners.reduce((sum, c) => sum + c.x, 0);
+                    const sumY = result.corners.reduce((sum, c) => sum + c.y, 0);
+                    cornerAnimationRef.current = [{
+                      x: (sumX / result.corners.length / video.videoWidth) * 100,
+                      y: (sumY / result.corners.length / video.videoHeight) * 100,
+                      timestamp: now,
+                    }];
+                  }
+                  
                   onScan(result.studentId);
 
                   pausedForSingleScanRef.current = true;
                   setTimeout(() => {
                     pausedForSingleScanRef.current = false;
                     lastScanRef.current = ''; // Clear to allow same student re-scan
+                    cornerAnimationRef.current = [];
                   }, 1200);
                 }
               }
@@ -222,6 +298,16 @@ function useProductionQRScanner(
     return () => {
       cancelled = true;
       
+      // Clear intervals
+      if (metricsIntervalRef.current) {
+        clearInterval(metricsIntervalRef.current);
+        metricsIntervalRef.current = null;
+      }
+      if (lightCheckIntervalRef.current) {
+        clearInterval(lightCheckIntervalRef.current);
+        lightCheckIntervalRef.current = null;
+      }
+      
       // Cancel animation frame
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
@@ -244,10 +330,34 @@ function useProductionQRScanner(
       setCameraError(null);
       pausedForSingleScanRef.current = false;
       recentScansRef.current.clear();
+      cornerAnimationRef.current = [];
     };
   }, [enabled, videoRef, onScan, mode]);
 
-  return { cameraReady, cameraError };
+  const toggleTorch = async () => {
+    if (!streamRef.current || !torchSupported) return;
+    
+    try {
+      const track = streamRef.current.getVideoTracks()[0];
+      await track.applyConstraints({
+        advanced: [{ torch: !torchEnabled } as any]
+      });
+      setTorchEnabled(!torchEnabled);
+    } catch (error) {
+      console.error('Torch toggle failed:', error);
+    }
+  };
+
+  return { 
+    cameraReady, 
+    cameraError, 
+    metrics, 
+    torchSupported, 
+    torchEnabled, 
+    toggleTorch,
+    lowLight,
+    corners: cornerAnimationRef.current,
+  };
 }
 
 // ─── Main Scanner Content ───────────────────────────────────────────
@@ -481,7 +591,16 @@ function AttendanceScannerContent() {
     } catch {}
   }, [handleScan]);
 
-  const { cameraReady, cameraError } = useProductionQRScanner(videoRef, cameraEnabled, handleQRData, scanMode);
+  const { 
+    cameraReady, 
+    cameraError, 
+    metrics, 
+    torchSupported, 
+    torchEnabled, 
+    toggleTorch,
+    lowLight,
+    corners,
+  } = useProductionQRScanner(videoRef, cameraEnabled, handleQRData, scanMode);
 
   // Handle marking student present from list
   const handleMarkPresent = useCallback((studentId: string) => {
@@ -630,14 +749,40 @@ function AttendanceScannerContent() {
             {isSingleMode && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="w-56 h-56 relative">
-                  {/* Top-left */}
-                  <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-white/60 rounded-tl-lg" />
-                  {/* Top-right */}
-                  <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-white/60 rounded-tr-lg" />
-                  {/* Bottom-left */}
-                  <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-white/60 rounded-bl-lg" />
-                  {/* Bottom-right */}
-                  <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-white/60 rounded-br-lg" />
+                  {/* Animated corners */}
+                  {corners.length > 0 ? (
+                    // Success corners (green)
+                    <>
+                      <motion.div 
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-emerald-400 rounded-tl-lg" 
+                      />
+                      <motion.div 
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-emerald-400 rounded-tr-lg" 
+                      />
+                      <motion.div 
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-emerald-400 rounded-bl-lg" 
+                      />
+                      <motion.div 
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-emerald-400 rounded-br-lg" 
+                      />
+                    </>
+                  ) : (
+                    // Default corners (white)
+                    <>
+                      <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-white/60 rounded-tl-lg" />
+                      <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-white/60 rounded-tr-lg" />
+                      <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-white/60 rounded-bl-lg" />
+                      <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-white/60 rounded-br-lg" />
+                    </>
+                  )}
 
                   {/* Scan line */}
                   <motion.div
@@ -727,25 +872,76 @@ function AttendanceScannerContent() {
 
         {/* Stats overlay (only in single/fullscreen mode) */}
         {isSingleMode && cameraReady && (
-          <div className="absolute top-20 left-4 right-4 z-10">
-            <div className="bg-black/40 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-3">
-              <div className="flex items-center justify-between text-white">
-                <div className="flex items-center gap-2">
-                  <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-xs text-white/50">{locale === 'ar' ? 'حاضر' : 'Present'}</span>
-                  <span className="text-sm font-bold">{presentCount}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold">{rate}%</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <UserX className="w-3.5 h-3.5 text-red-400" />
-                  <span className="text-xs text-white/50">{locale === 'ar' ? 'غائب' : 'Absent'}</span>
-                  <span className="text-sm font-bold">{absentCount}</span>
+          <>
+            <div className="absolute top-20 left-4 right-4 z-10">
+              <div className="bg-black/40 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-3">
+                <div className="flex items-center justify-between text-white">
+                  <div className="flex items-center gap-2">
+                    <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-xs text-white/50">{locale === 'ar' ? 'حاضر' : 'Present'}</span>
+                    <span className="text-sm font-bold">{presentCount}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold">{rate}%</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <UserX className="w-3.5 h-3.5 text-red-400" />
+                    <span className="text-xs text-white/50">{locale === 'ar' ? 'غائب' : 'Absent'}</span>
+                    <span className="text-sm font-bold">{absentCount}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+            
+            {/* Performance metrics HUD */}
+            <div className="absolute top-36 left-4 z-10">
+              <div className="bg-black/30 backdrop-blur-xl border border-white/[0.06] rounded-xl px-2.5 py-1.5">
+                <div className="flex items-center gap-3 text-[10px] text-white/40 font-mono">
+                  <div className="flex items-center gap-1">
+                    <Zap className="w-3 h-3" />
+                    <span>{metrics.fps} FPS</span>
+                  </div>
+                  <div>{metrics.decodeMs}ms</div>
+                  <div>{metrics.hitRate}%</div>
+                </div>
+              </div>
+            </div>
+            
+            {/* Torch button */}
+            {torchSupported && (
+              <div className="absolute top-20 right-4 z-10 pointer-events-auto">
+                <motion.button
+                  whileTap={{ scale: 0.9 }}
+                  onClick={toggleTorch}
+                  className={`w-12 h-12 rounded-full backdrop-blur-xl border flex items-center justify-center transition-all ${
+                    torchEnabled
+                      ? 'bg-yellow-500/90 border-yellow-400/50 shadow-lg shadow-yellow-500/30'
+                      : 'bg-black/40 border-white/[0.08] hover:bg-black/60'
+                  }`}
+                >
+                  <Flashlight className={`w-5 h-5 ${torchEnabled ? 'text-white' : 'text-white/60'}`} />
+                </motion.button>
+              </div>
+            )}
+            
+            {/* Low light warning */}
+            {lowLight && !torchEnabled && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="absolute top-36 right-4 z-10"
+              >
+                <div className="bg-yellow-500/90 backdrop-blur-xl border border-yellow-400/50 rounded-xl px-3 py-2 shadow-lg">
+                  <div className="flex items-center gap-2">
+                    <Flashlight className="w-3.5 h-3.5 text-white" />
+                    <span className="text-[11px] font-medium text-white">
+                      {locale === 'ar' ? 'إضاءة منخفضة' : 'Low light'}
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </>
         )}
       </div>
 

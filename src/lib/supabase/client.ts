@@ -24,7 +24,6 @@
 import { createBrowserClient } from '@supabase/ssr'
 import type { Database } from './types'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { memoryCache, CACHE_TTL } from '@/lib/cache/memory'
 
 export type TypedSupabaseClient = SupabaseClient<Database>
 
@@ -103,12 +102,6 @@ export async function getStudents(
   schoolId: number,
   filters?: { grade?: number; section?: string; active?: boolean }
 ) {
-  const cacheKey = `client:students:${schoolId}:${filters?.grade ?? 'all'}:${filters?.section ?? 'all'}:${filters?.active ?? 'active'}`
-  const cached = memoryCache.get<any[]>(cacheKey)
-  if (cached) {
-    return { data: cached, error: null }
-  }
-
   // #region agent log
   fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H11',location:'src/lib/supabase/client.ts:getStudents',message:'Browser-side getStudents helper called',data:{hasGrade:Boolean(filters?.grade),hasSection:Boolean(filters?.section)},timestamp:Date.now()})}).catch(()=>{});
   // #endregion
@@ -129,12 +122,7 @@ export async function getStudents(
     query = query.eq('is_active', true) // Default to active students
   }
 
-  const result = await query.order('full_name_ar')
-  if (!result.error && result.data) {
-    memoryCache.set(cacheKey, result.data, CACHE_TTL.SEMI_STATIC)
-  }
-
-  return result
+  return query.order('full_name_ar')
 }
 
 /**
@@ -149,23 +137,11 @@ export async function getStudentByPersonId(
   client: TypedSupabaseClient,
   personId: number
 ) {
-  const cacheKey = `client:student:person_id:${personId}`
-  const cached = memoryCache.get<any>(cacheKey)
-  if (cached) {
-    return { data: cached, error: null }
-  }
-
-  const result = await client
+  return client
     .from('students')
     .select('*')
     .eq('person_id', personId)
     .single()
-
-  if (!result.error && result.data) {
-    memoryCache.set(cacheKey, result.data, CACHE_TTL.SEMI_STATIC)
-  }
-
-  return result
 }
 
 /**
@@ -181,12 +157,6 @@ export async function getExitRequests(
   schoolId: number,
   status?: string
 ) {
-  const cacheKey = `client:exits:${schoolId}:${status ?? 'all'}`
-  const cached = memoryCache.get<any[]>(cacheKey)
-  if (cached) {
-    return { data: cached, error: null }
-  }
-
   let query = client
     .from('exit_requests')
     .select('*, students(*), teachers(*)')
@@ -197,12 +167,7 @@ export async function getExitRequests(
     query = query.eq('status', status as any)
   }
 
-  const result = await query
-  if (!result.error && result.data) {
-    memoryCache.set(cacheKey, result.data, CACHE_TTL.DYNAMIC)
-  }
-
-  return result
+  return query
 }
 
 /**
@@ -217,23 +182,11 @@ export async function getBehaviorIncidents(
   client: TypedSupabaseClient,
   studentId: number
 ) {
-  const cacheKey = `client:behavior:${studentId}`
-  const cached = memoryCache.get<any[]>(cacheKey)
-  if (cached) {
-    return { data: cached, error: null }
-  }
-
-  const result = await client
+  return client
     .from('behavior_incidents')
     .select('*')
     .eq('student_id', studentId)
     .order('incident_time', { ascending: false }) // Fixed: use incident_time not timestamp
-
-  if (!result.error && result.data) {
-    memoryCache.set(cacheKey, result.data, CACHE_TTL.DYNAMIC)
-  }
-
-  return result
 }
 
 /**
@@ -250,12 +203,6 @@ export async function getScanEvents(
   startDate?: Date,
   endDate?: Date
 ) {
-  const cacheKey = `client:scan_events:${studentId}:${startDate?.toISOString() ?? 'none'}:${endDate?.toISOString() ?? 'none'}`
-  const cached = memoryCache.get<any[]>(cacheKey)
-  if (cached) {
-    return { data: cached, error: null }
-  }
-
   let query = client
     .from('scan_events')
     .select('*')
@@ -269,10 +216,5 @@ export async function getScanEvents(
     query = query.lte('timestamp', endDate.toISOString())
   }
 
-  const result = await query
-  if (!result.error && result.data) {
-    memoryCache.set(cacheKey, result.data, CACHE_TTL.DYNAMIC)
-  }
-
-  return result
+  return query
 }

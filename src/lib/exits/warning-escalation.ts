@@ -21,6 +21,18 @@ export async function escalateLateReturns(): Promise<{
 }> {
   try {
     const supabase = await createClient();
+    
+    // Get current user's school_id for RLS
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return {
+        success: false,
+        processed: 0,
+        escalated: 0,
+        alertsCreated: 0,
+        error: 'Not authenticated'
+      };
+    }
     const now = new Date();
 
     // Get all approved/overdue exits

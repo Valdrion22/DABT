@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/lib/i18n';
 import { UnifiedDashboardShell } from '@/components/layout/unified-dashboard-shell';
@@ -11,22 +12,25 @@ import {
   LogOut,
   AlertTriangle,
   BarChart3,
-  FileText,
   Search,
   Flag,
   Calendar,
   Settings,
-  Bell,
-  CheckCircle2,
-  Clock,
-  UserX,
-  Activity,
+  Timer,
   Shield,
   MapPin,
+  Activity,
+  Clock,
+  UserX,
   ArrowRight,
-  Timer,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import {
+  TeacherActivityMonitor,
+  ScheduleControlPanel,
+  AttendanceIntelligence,
+  UnifiedStudentTimeline,
+} from '@/features/leadership/components';
 
 interface PrincipalDashboardClientProps {
   userName: string;
@@ -40,10 +44,11 @@ export function PrincipalDashboardClient({
   schoolId,
 }: PrincipalDashboardClientProps) {
   const router = useRouter();
-  const { t, language } = useTranslation();
+  const { language } = useTranslation();
+  const [selectedStudentId, setSelectedStudentId] = useState(0);
 
   // Fetch leadership overview data
-  const { data: overview, isLoading: overviewLoading } = useQuery({
+  const { data: overview } = useQuery({
     queryKey: ['leadership-overview', schoolId],
     queryFn: async () => {
       const response = await fetch('/api/leadership/overview');
@@ -55,7 +60,7 @@ export function PrincipalDashboardClient({
   });
 
   // Fetch live movement data
-  const { data: liveMovementData, isLoading: movementLoading } = useQuery({
+  const { data: liveMovementData } = useQuery({
     queryKey: ['live-movement', schoolId],
     queryFn: async () => {
       const response = await fetch('/api/leadership/live-movement');
@@ -129,7 +134,7 @@ export function PrincipalDashboardClient({
       icon: Flag,
       color: '#EF4444',
       bgColor: '#FEE2E2',
-      onClick: () => router.push('/dashboard/referrals'),
+      onClick: () => router.push('/dashboard/principal/referrals'),
       badge: stats.pendingReferrals || 0,
     },
     {
@@ -139,7 +144,7 @@ export function PrincipalDashboardClient({
       icon: Shield,
       color: '#8B5CF6',
       bgColor: '#F3E8FF',
-      onClick: () => router.push('/dashboard/cards'),
+      onClick: () => router.push('/dashboard/principal/cards'),
     },
     {
       id: 'schedule',
@@ -148,7 +153,7 @@ export function PrincipalDashboardClient({
       icon: Settings,
       color: '#10B981',
       bgColor: '#D1FAE5',
-      onClick: () => router.push('/dashboard/schedule'),
+      onClick: () => router.push('/dashboard/principal/schedule'),
     },
     {
       id: 'search',
@@ -336,13 +341,14 @@ export function PrincipalDashboardClient({
               return (
                 <div
                   key={student.exit_id}
-                  className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors"
+                  className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer"
+                  onClick={() => setSelectedStudentId(student.student_id)}
                 >
                   <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
                     <Users className="w-5 h-5 text-purple-600" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-900 truncate">
+                    <p className="font-semibold text-slate-900 truncate hover:text-purple-600">
                       {language === 'ar' ? student.full_name_ar : student.full_name_en}
                     </p>
                     <p className="text-sm text-slate-600">
@@ -372,6 +378,13 @@ export function PrincipalDashboardClient({
           </div>
         </section>
       )}
+
+      {/* Student Timeline Modal */}
+      <UnifiedStudentTimeline
+        studentId={selectedStudentId}
+        isOpen={!!selectedStudentId}
+        onClose={() => setSelectedStudentId(0)}
+      />
 
       {/* Quick Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -414,6 +427,18 @@ export function PrincipalDashboardClient({
           </div>
           <p className="text-2xl font-bold text-green-900">{stats.activeTeachers}</p>
         </div>
+      </div>
+
+      {/* Schedule Control Panel */}
+      <ScheduleControlPanel schoolId={schoolId} />
+
+      {/* Two Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Teacher Activity Monitor */}
+        <TeacherActivityMonitor schoolId={schoolId} />
+
+        {/* Attendance Intelligence */}
+        <AttendanceIntelligence schoolId={schoolId} />
       </div>
 
       {/* Command Center Message */}

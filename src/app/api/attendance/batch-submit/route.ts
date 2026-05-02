@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    if (!['teacher', 'admin', 'principal', 'assistant_principal', 'vice_principal', 'attendance_officer'].includes(userData.role)) {
+    if (!['teacher', 'admin', 'principal', 'vice_principal', 'attendance_officer'].includes(userData.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { session, scannedStudents } = payload;
-    const isLeadership = ['admin', 'principal', 'assistant_principal', 'vice_principal', 'attendance_officer'].includes(userData.role);
+    const isLeadership = ['admin', 'principal', 'vice_principal', 'attendance_officer'].includes(userData.role);
     const effectiveTeacherId = isLeadership ? (session.teacherId || user.id) : user.id;
 
     // Validate all scanned students belong to actor's school.

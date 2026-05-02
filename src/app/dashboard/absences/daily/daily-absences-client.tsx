@@ -132,21 +132,26 @@ export function DailyAbsencesClient({
   };
   
   return (
-    <div className="w-full space-y-6 max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50">
+    <div className="w-full space-y-6 max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/20 to-slate-50">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="flex items-center justify-between"
+      >
         <div className="flex items-center gap-4">
           <button
             onClick={() => router.push('/dashboard/absences')}
-            className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/95 backdrop-blur-xl border border-white/60 shadow-sm hover:shadow-md transition-all"
           >
-            <ChevronLeft className="w-5 h-5 text-slate-600" />
+            <ChevronLeft className="w-5 h-5 text-slate-600" strokeWidth={2.5} />
           </button>
           <div>
-            <h1 className="text-3xl font-extrabold text-slate-900">
+            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
               {language === 'ar' ? 'الغياب اليومي' : 'Daily Absences'}
             </h1>
-            <p className="text-slate-500 mt-1">
+            <p className="text-slate-500 mt-1 font-medium">
               {language === 'ar' ? 'إدارة غياب اليوم حسب الفصل والحصة' : 'Manage today\'s absences by class and period'}
             </p>
           </div>
@@ -155,48 +160,53 @@ export function DailyAbsencesClient({
         <div className="flex items-center gap-3">
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`px-4 py-2.5 rounded-xl font-semibold transition-all flex items-center gap-2 ${
+            className={`px-4 py-2.5 rounded-[12px] font-bold transition-all flex items-center gap-2 ${
               showFilters
-                ? 'bg-indigo-600 text-white shadow-md'
-                : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+                ? 'bg-gradient-to-br from-purple-500 to-purple-600 text-white shadow-lg shadow-purple-500/30'
+                : 'bg-white/95 backdrop-blur-xl text-slate-700 border border-white/60 shadow-sm hover:shadow-md'
             }`}
           >
-            <Filter className="w-4 h-4" />
+            <Filter className="w-4 h-4" strokeWidth={2.5} />
             {language === 'ar' ? 'تصفية' : 'Filters'}
           </button>
           
           <button
-            className="px-4 py-2.5 rounded-xl font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-colors flex items-center gap-2"
+            className="px-4 py-2.5 rounded-[12px] font-bold bg-white/95 backdrop-blur-xl text-slate-700 border border-white/60 shadow-sm hover:shadow-md transition-all flex items-center gap-2"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4" strokeWidth={2.5} />
             {language === 'ar' ? 'تصدير' : 'Export'}
           </button>
         </div>
-      </div>
+      </motion.div>
       
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        <div className="bg-white rounded-2xl p-4 border border-slate-100">
-          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'الإجمالي' : 'Total'}</p>
-          <p className="text-3xl font-bold text-slate-800">{stats.total}</p>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.1 }}
+        className="grid grid-cols-1 md:grid-cols-5 gap-4"
+      >
+        <div className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-1">{language === 'ar' ? 'الإجمالي' : 'Total'}</p>
+          <p className="text-3xl font-bold text-slate-900 tabular-nums">{stats.total}</p>
         </div>
-        <div className="bg-white rounded-2xl p-4 border border-slate-100">
-          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'يحتاج مراجعة' : 'Needs Review'}</p>
-          <p className="text-3xl font-bold text-purple-600">{stats.pending}</p>
+        <div className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-1">{language === 'ar' ? 'يحتاج مراجعة' : 'Needs Review'}</p>
+          <p className="text-3xl font-bold text-purple-600 tabular-nums">{stats.pending}</p>
         </div>
-        <div className="bg-white rounded-2xl p-4 border border-slate-100">
-          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'غائب' : 'Absent'}</p>
-          <p className="text-3xl font-bold text-rose-600">{stats.absent}</p>
+        <div className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-1">{language === 'ar' ? 'غائب' : 'Absent'}</p>
+          <p className="text-3xl font-bold text-rose-600 tabular-nums">{stats.absent}</p>
         </div>
-        <div className="bg-white rounded-2xl p-4 border border-slate-100">
-          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'متأخر' : 'Late'}</p>
-          <p className="text-3xl font-bold text-amber-600">{stats.late}</p>
+        <div className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-1">{language === 'ar' ? 'متأخر' : 'Late'}</p>
+          <p className="text-3xl font-bold text-amber-600 tabular-nums">{stats.late}</p>
         </div>
-        <div className="bg-white rounded-2xl p-4 border border-slate-100">
-          <p className="text-sm text-slate-500 mb-1">{language === 'ar' ? 'بعذر' : 'Excused'}</p>
-          <p className="text-3xl font-bold text-blue-600">{stats.excused}</p>
+        <div className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-1">{language === 'ar' ? 'بعذر' : 'Excused'}</p>
+          <p className="text-3xl font-bold text-blue-600 tabular-nums">{stats.excused}</p>
         </div>
-      </div>
+      </motion.div>
       
       {/* Filters Panel */}
       <AnimatePresence>
@@ -205,18 +215,18 @@ export function DailyAbsencesClient({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm"
+            className="bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-6"
           >
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                <label className="block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-2">
                   {language === 'ar' ? 'التاريخ' : 'Date'}
                 </label>
                 <input
                   type="date"
                   value={filters.date || ''}
                   onChange={(e) => applyFilters({ ...filters, date: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all"
+                  className="w-full px-4 py-2.5 rounded-[12px] border border-slate-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all font-medium"
                 />
               </div>
               
@@ -284,7 +294,12 @@ export function DailyAbsencesClient({
       </AnimatePresence>
       
       {/* Absences Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2 }}
+        className="bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] overflow-hidden"
+      >
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-slate-50 border-b border-slate-100">
@@ -322,8 +337,8 @@ export function DailyAbsencesClient({
               ) : absences.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center">
-                    <Search className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                    <p className="text-slate-500 font-medium">
+                    <Search className="w-12 h-12 text-slate-300 mx-auto mb-3" strokeWidth={2} />
+                    <p className="text-slate-500 font-semibold">
                       {language === 'ar' ? 'لا توجد سجلات' : 'No records found'}
                     </p>
                   </td>
@@ -333,16 +348,16 @@ export function DailyAbsencesClient({
                   <tr key={record.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4">
                       <div>
-                        <p className="font-bold text-slate-800">
+                        <p className="font-bold text-slate-900 tracking-tight">
                           {language === 'ar' ? record.students?.full_name_ar : record.students?.full_name_en || record.students?.full_name_ar}
                         </p>
                         {record.students?.student_id_number && (
-                          <p className="text-sm text-slate-500">ID: {record.students.student_id_number}</p>
+                          <p className="text-sm text-slate-500 font-medium">ID: {record.students.student_id_number}</p>
                         )}
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm font-semibold text-slate-700">
+                      <span className="text-sm font-bold text-slate-700">
                         Grade {record.students?.grade} - {record.students?.section}
                       </span>
                     </td>
@@ -371,17 +386,17 @@ export function DailyAbsencesClient({
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => setEditingRecord(record)}
-                          className="p-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 transition-colors"
+                          className="p-2 rounded-[10px] bg-purple-50 hover:bg-purple-100 text-purple-600 transition-colors"
                           title={language === 'ar' ? 'تعديل' : 'Edit'}
                         >
-                          <Edit3 className="w-4 h-4" />
+                          <Edit3 className="w-4 h-4" strokeWidth={2.5} />
                         </button>
                         <button
                           onClick={() => setViewingAudit(record)}
-                          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                          className="p-2 rounded-[10px] bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
                           title={language === 'ar' ? 'السجل' : 'History'}
                         >
-                          <History className="w-4 h-4" />
+                          <History className="w-4 h-4" strokeWidth={2.5} />
                         </button>
                       </div>
                     </td>
@@ -395,7 +410,7 @@ export function DailyAbsencesClient({
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-500 font-medium">
               {language === 'ar' 
                 ? `عرض ${(page - 1) * pageSize + 1} - ${Math.min(page * pageSize, total)} من ${total}`
                 : `Showing ${(page - 1) * pageSize + 1} - ${Math.min(page * pageSize, total)} of ${total}`}
@@ -404,24 +419,24 @@ export function DailyAbsencesClient({
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="px-4 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="px-4 py-2 rounded-[10px] bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-bold"
               >
                 {language === 'ar' ? 'السابق' : 'Previous'}
               </button>
-              <span className="px-4 py-2 text-sm font-semibold text-slate-700">
+              <span className="px-4 py-2 text-sm font-bold text-slate-700 tabular-nums">
                 {page} / {totalPages}
               </span>
               <button
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
-                className="px-4 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="px-4 py-2 rounded-[10px] bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-bold"
               >
                 {language === 'ar' ? 'التالي' : 'Next'}
               </button>
             </div>
           </div>
         )}
-      </div>
+      </motion.div>
       
       {/* Edit Modal */}
       {editingRecord && (

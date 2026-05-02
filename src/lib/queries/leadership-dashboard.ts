@@ -186,22 +186,42 @@ export async function getLiveSchoolMovement(schoolId: string): Promise<LiveSchoo
 
       const formattedExits = (exits || []).map((e: any) => ({
         id: e.id,
+        exit_id: e.id,
         student_id: e.student_id,
         student_name_ar: e.students.full_name_ar,
         student_name_en: e.students.full_name_en,
         grade: e.students.grade,
         section: e.students.section,
         destination: e.destination_custom || e.exit_destinations?.name_en || 'Unknown',
+        destination_name_en: e.destination_custom || e.exit_destinations?.name_en || 'Unknown',
+        destination_name_ar: e.destination_custom || e.exit_destinations?.name_ar || 'غير معروف',
         requested_at: e.requested_at,
         expected_return_at: e.expected_return_at,
         actual_return_at: e.actual_return_at,
         status: e.status,
         overdue_level: e.overdue_level,
+        overdue_minutes: e.status === 'overdue' ? Math.floor((Date.now() - new Date(e.expected_return_at).getTime()) / 60000) : null,
         duration_minutes: e.duration_minutes,
+        has_health_card: false, // Will be populated below
       }));
 
-      const activeExits = formattedExits.filter(e => e.status === 'approved').length;
-      const overdueExits = formattedExits.filter(e => e.status === 'overdue').length;
+      // Get health cards for students
+      if (formattedExits.length > 0) {
+        const studentIds = formattedExits.map((e: any) => e.student_id);
+        const { data: healthCards } = await supabase
+          .from('health_cards')
+          .select('student_id')
+          .in('student_id', studentIds)
+          .eq('is_active', true);
+
+        const healthCardSet = new Set((healthCards || []).map((h: any) => h.student_id));
+        formattedExits.forEach((exit: any) => {
+          exit.has_health_card = healthCardSet.has(exit.student_id);
+        });
+      }
+
+      const activeExits = formattedExits.filter((e: any) => e.status === 'approved').length;
+      const overdueExits = formattedExits.filter((e: any) => e.status === 'overdue').length;
 
       return {
         activeExits,

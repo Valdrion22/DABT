@@ -44,7 +44,7 @@ export interface UserSession {
   /** School ID (UUID - null if not assigned to a school yet) */
   schoolId: string | null;
   /** User role */
-  role: 'teacher' | 'principal' | 'vice_principal' | 'assistant_principal' | 'student_affairs' | 'attendance_officer' | 'activities_specialist' | 'yard_supervisor' | 'parent' | 'staff' | 'admin';
+  role: 'teacher' | 'principal' | 'vice_principal' | 'student_affairs' | 'attendance_officer' | 'activities_specialist' | 'yard_supervisor' | 'parent' | 'staff' | 'admin';
   /** Person ID (for teachers/staff) - can be UUID string or integer */
   personId?: string | number;
 }
