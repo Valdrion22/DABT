@@ -121,15 +121,21 @@ export async function GET(request: NextRequest) {
       attendanceMap.set(key, a);
     });
 
+    // Build student count map - count ONCE per grade-section
     const studentCountMap = new Map<string, number>();
     (students || []).forEach((s: any) => {
       const key = `${s.grade}-${s.section}`;
-      studentCountMap.set(key, (studentCountMap.get(key) || 0) + 1);
+      if (!studentCountMap.has(key)) {
+        studentCountMap.set(key, 0);
+      }
+      studentCountMap.set(key, studentCountMap.get(key)! + 1);
     });
 
     // Build schedule with attendance data (no additional queries)
     const now = new Date();
-    const currentTime = now.toTimeString().slice(0, 5); // HH:MM
+    // Get local time in Oman timezone (UTC+4)
+    const omanTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Muscat' }));
+    const currentTime = omanTime.toTimeString().slice(0, 5); // HH:MM
 
     const schedule = sessions.map((session: any) => {
       const template = session.schedule_templates;
@@ -139,7 +145,7 @@ export async function GET(request: NextRequest) {
       const attendanceRecord = attendanceMap.get(attendanceKey);
       const totalStudents = studentCountMap.get(classKey) || 0;
 
-      // Determine status
+      // Determine status - compare times as strings (HH:MM format)
       let status: 'past' | 'current' | 'upcoming' = 'upcoming';
       if (currentTime >= template.end_time) {
         status = 'past';
