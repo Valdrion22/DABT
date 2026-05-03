@@ -192,31 +192,6 @@ export function DashboardClient({
     queryKey: ['teacher-schedule', teacherId, schoolId]
   });
   
-  // OPTIMIZED: Fetch total registered students with proper caching
-  const { data: totalSchoolStudents } = useQuery({
-    queryKey: ['school-total-students', schoolId],
-    queryFn: async () => {
-      if (!schoolId) return 0;
-      // #region agent log
-      fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H12',location:'src/app/dashboard/dashboard-client.tsx:totalSchoolStudents',message:'Direct browser Supabase students count query',data:{schoolId},timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
-      const supabase = createClient();
-
-      const { count } = await supabase
-        .from('students')
-        .select('*', { count: 'exact', head: true })
-        .eq('school_id', schoolId)
-        .eq('is_active', true);
-
-      return count || 0;
-    },
-    enabled: !!schoolId,
-    // OPTIMIZED: Student count rarely changes, cache for 1 hour
-    staleTime: 60 * 60 * 1000, // 1 hour
-    gcTime: 2 * 60 * 60 * 1000, // 2 hours
-    refetchOnWindowFocus: false,
-  });
-
   // OPTIMIZED: Fetch pending counts with proper caching
   const { data: pendingCounts } = useQuery({
     queryKey: ['dashboard-pending-counts', schoolId],
@@ -269,77 +244,23 @@ export function DashboardClient({
       needsAttention: pendingCounts?.pendingIncidents || 0,
     };
 
-    // For teachers, use schedule data if available
-    if (role === 'teacher' && scheduleData?.schedule && Array.isArray(scheduleData.schedule)) {
-      const schedule = scheduleData.schedule;
-      
-      console.log('📊 Computing stats from schedule:', {
-        scheduleLength: schedule.length,
-        scheduleData: scheduleData,
-        firstClass: schedule[0]
-      });
-      
-      let totalStudents = 0;
-      let studentsMarked = 0;
-
-      schedule.forEach((cls: any) => {
-        const classTotal = cls.total_students || 0;
-        totalStudents += classTotal;
-        
-        if (cls.attendance_taken) {
-          const marked = (cls.present_count || 0) + (cls.absent_count || 0) + (cls.late_count || 0);
-          studentsMarked += marked;
-          console.log('  Class:', cls.subject, cls.grade + cls.section, '- Total:', classTotal, 'Marked:', marked);
-        }
-      });
-
-      const attendanceRate = totalStudents > 0 ? Math.round((studentsMarked / totalStudents) * 100) : 0;
-
-      console.log('📊 Dashboard Stats (computed):', {
-        scheduleLength: schedule.length,
-        totalStudents,
-        studentsMarked,
-        attendanceRate,
-        classesToday: schedule.length,
-      });
-
-      // Use totalSchoolStudents as fallback for totalStudents when schedule-based count is 0
-      const effectiveTotal = totalStudents > 0 ? totalStudents : (totalSchoolStudents || 0);
-
-      return {
-        ...base,
-        attendanceRate: effectiveTotal > 0 ? Math.round((studentsMarked / effectiveTotal) * 100) : 0,
-        studentsMarked,
-        totalStudents: effectiveTotal,
-        classesToday: schedule.length,
-        needsAttention: pendingCounts?.pendingIncidents || 0,
-      };
-    }
-
-    // For teachers without schedule data, try to use stats from API response
+    // For teachers, ALWAYS use schedule data if available (single source of truth)
     if (role === 'teacher' && scheduleData?.stats) {
-      const effectiveTotal = scheduleData.stats.totalStudents || totalSchoolStudents || 0;
+      console.log('📊 Using schedule API stats (single source of truth):', scheduleData.stats);
+      
       return {
         ...base,
         attendanceRate: Math.round(scheduleData.stats.attendanceRate || 0),
         studentsMarked: scheduleData.stats.studentsMarked || 0,
-        totalStudents: effectiveTotal,
+        totalStudents: scheduleData.stats.totalStudents || 0,
         classesToday: scheduleData.stats.totalClasses || 0,
         needsAttention: pendingCounts?.pendingIncidents || 0,
       };
     }
 
-    // Fallback: still show total students even if no schedule for today
-    if (role === 'teacher' && totalSchoolStudents) {
-      return {
-        ...base,
-        totalStudents: totalSchoolStudents,
-        needsAttention: pendingCounts?.pendingIncidents || 0,
-      };
-    }
-
+    // Fallback for non-teachers or when schedule not loaded
     return base;
-  }, [initialStats, scheduleData, pendingCounts, role, isLoadingSchedule, totalSchoolStudents]);
+  }, [initialStats, scheduleData, pendingCounts, role]);
   
   // OPTIMIZED: Recent activity query with proper caching
   const { data: activity = initialActivity } = useQuery({

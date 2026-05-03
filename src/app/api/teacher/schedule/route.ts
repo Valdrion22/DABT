@@ -103,15 +103,36 @@ export async function GET(request: NextRequest) {
       console.error('Error fetching attendance:', attendanceError);
     }
 
-    // QUERY 3: Get ALL student counts (ONE query, not N queries)
-    const { data: students, error: studentsError } = await supabase
+    // QUERY 3: Get student counts ONLY for teacher's grade-sections (ONE query, not N queries)
+    // Extract unique grade-sections from teacher's sessions
+    const teacherGradeSections = Array.from(new Set(sessions.map((s: any) => `${s.grade}-${s.section}`)));
+    
+    console.log('📚 Teacher grade-sections:', teacherGradeSections);
+    
+    // Build OR conditions for grade-section pairs
+    let studentsQuery = supabase
       .from('students')
       .select('grade, section')
       .eq('school_id', schoolId)
       .eq('is_active', true);
+    
+    // Filter by teacher's grade-sections only
+    if (teacherGradeSections.length > 0) {
+      // Use OR filter for each grade-section pair
+      const orConditions = teacherGradeSections.map(gs => {
+        const [grade, section] = gs.split('-');
+        return `and(grade.eq.${grade},section.eq.${section})`;
+      }).join(',');
+      studentsQuery = studentsQuery.or(orConditions);
+      console.log('🔍 OR conditions:', orConditions);
+    }
+    
+    const { data: students, error: studentsError } = await studentsQuery;
 
     if (studentsError) {
       console.error('Error fetching students:', studentsError);
+    } else {
+      console.log('✅ Students fetched:', students?.length, 'students');
     }
 
     // Build lookup maps (in-memory, no additional DB calls)
@@ -186,11 +207,20 @@ export async function GET(request: NextRequest) {
       if (!uniqueGradeSections.has(classKey)) {
         uniqueGradeSections.add(classKey);
         totalStudents += cls.total_students;
+        console.log(`  📊 Counting ${cls.grade}-${cls.section}: ${cls.total_students} students`);
       }
       
       if (cls.attendance_taken) {
         studentsMarked += cls.present_count + cls.absent_count + cls.late_count;
       }
+    });
+
+    console.log('📈 Final stats:', {
+      totalClasses: schedule.length,
+      uniqueGradeSections: Array.from(uniqueGradeSections),
+      totalStudents,
+      studentsMarked,
+      attendanceRate: totalStudents > 0 ? Math.round((studentsMarked / totalStudents) * 100) : 0,
     });
 
     const attendanceRate = totalStudents > 0 ? Math.round((studentsMarked / totalStudents) * 100) : 0;
