@@ -62,10 +62,11 @@ function validateFormat(data: string): ValidationResult {
     // Not JSON
   }
 
-  // STUDENT: format (legacy)
+  // STUDENT: format — handles both STUDENT:{id} and STUDENT:{id}:{token}
   if (data.startsWith('STUDENT:')) {
-    const id = data.replace('STUDENT:', '');
-    if (/^\d+$/.test(id)) {
+    const rest = data.replace('STUDENT:', '');
+    const idPart = rest.split(':')[0];
+    if (/^\d+$/.test(idPart)) {
       return { isValid: true, confidence: 0.95 };
     }
   }
@@ -114,9 +115,10 @@ function calculateConfidence(data: string): number {
 export function extractStudentId(data: string): string | null {
   if (!data) return null;
 
-  // STUDENT: format (legacy)
+  // STUDENT: format — handles both STUDENT:{id} and STUDENT:{id}:{token}
   if (data.startsWith('STUDENT:')) {
-    return data.replace('STUDENT:', '');
+    const rest = data.replace('STUDENT:', '');
+    return rest.split(':')[0];
   }
 
   // CARD- format (new)

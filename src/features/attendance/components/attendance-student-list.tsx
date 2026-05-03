@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Check, UserCheck, UserX, Search, QrCode, Clock, TrendingUp, Award, AlertCircle, ArrowLeft } from 'lucide-react';
 
@@ -29,7 +29,7 @@ interface AttendanceStudentListProps {
 
 type FilterMode = 'all' | 'present' | 'absent';
 
-// QR Scanner Hook
+// Lightweight QR Scanner Hook - uses production scanner from main page
 function useQRScanner(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   enabled: boolean,
@@ -39,7 +39,8 @@ function useQRScanner(
   const [cameraError, setCameraError] = useState<string | null>(null);
   const lastScanRef = useRef<string>('');
   const lastScanTimeRef = useRef<number>(0);
-  const readerRef = useRef<any>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -50,7 +51,7 @@ function useQRScanner(
         setCameraReady(false);
         setCameraError(null);
 
-        // Wait for mounted video element before starting camera.
+        // Wait for video element
         const waitForVideoElement = async (): Promise<HTMLVideoElement> => {
           const startedAt = Date.now();
           while (!videoRef.current) {
@@ -65,38 +66,86 @@ function useQRScanner(
 
         const videoElement = await waitForVideoElement();
 
-        const { BrowserQRCodeReader } = await import('@zxing/library');
-        const reader = new BrowserQRCodeReader();
-        readerRef.current = reader;
+        // Get camera stream
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280, max: 1280 },
+            height: { ideal: 720, max: 720 },
+            frameRate: { ideal: 15, max: 15 } // Lower FPS for performance
+          }
+        });
+
+        if (cancelled) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+
+        streamRef.current = stream;
+        videoElement.srcObject = stream;
+        videoElement.setAttribute('playsinline', '');
+        videoElement.muted = true;
+
+        await new Promise<void>((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('Video load timeout')), 10000);
+          videoElement.onloadedmetadata = () => {
+            clearTimeout(timeout);
+            videoElement.play().then(() => resolve()).catch(reject);
+          };
+        });
 
         if (cancelled) return;
 
-        // Use decodeFromConstraints with video element
-        const controls = await (reader as any).decodeFromConstraints(
-          {
-            video: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1920, max: 1920 },
-              height: { ideal: 1080, max: 1080 },
-              frameRate: { ideal: 30, max: 30 },
-            },
-          },
-          videoElement,
-          (result: any, err: any) => {
-            if (cancelled) return;
-            if (result) {
-              setCameraReady(true);
-              const text = result.getText();
-              const now = Date.now();
-              if (text === lastScanRef.current && now - lastScanTimeRef.current < 2000) return;
-              lastScanRef.current = text;
-              lastScanTimeRef.current = now;
-              onScan(text);
+        // Use production scanner if available, fallback to zxing
+        let scanFunction: any;
+        try {
+          const { decodeQR } = await import('@/lib/scanner');
+          scanFunction = decodeQR;
+        } catch {
+          // Fallback to zxing
+          const { BrowserQRCodeReader } = await import('@zxing/library');
+          const reader = new BrowserQRCodeReader();
+          scanFunction = async (video: HTMLVideoElement) => {
+            try {
+              const result = await reader.decodeFromVideoElement(video);
+              return result ? { studentId: result.getText() } : null;
+            } catch {
+              return null;
             }
-          },
-        );
+          };
+        }
 
-        if (!cancelled) setCameraReady(true);
+        // Scanning loop
+        const scanFrame = async () => {
+          if (cancelled || !videoRef.current || videoRef.current.readyState !== videoRef.current.HAVE_ENOUGH_DATA) {
+            animationFrameRef.current = requestAnimationFrame(scanFrame);
+            return;
+          }
+
+          try {
+            const result = await scanFunction(videoRef.current, { mode: 'single', priority: 'balanced' });
+            if (result?.studentId) {
+              const now = Date.now();
+              if (result.studentId !== lastScanRef.current || now - lastScanTimeRef.current >= 1000) {
+                lastScanRef.current = result.studentId;
+                lastScanTimeRef.current = now;
+                onScan(result.studentId);
+              }
+            }
+          } catch {
+            // Ignore scan errors
+          }
+
+          if (!cancelled) {
+            // Scan every 200ms for better performance
+            setTimeout(() => {
+              animationFrameRef.current = requestAnimationFrame(scanFrame);
+            }, 200);
+          }
+        };
+
+        animationFrameRef.current = requestAnimationFrame(scanFrame);
+        setCameraReady(true);
       } catch (err: any) {
         if (!cancelled) {
           setCameraError(
@@ -112,10 +161,21 @@ function useQRScanner(
 
     return () => {
       cancelled = true;
-      if (readerRef.current) {
-        readerRef.current.reset();
-        readerRef.current = null;
+      
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
       }
+      
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
+      
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+      
       setCameraReady(false);
     };
   }, [enabled, videoRef, onScan]);
@@ -149,9 +209,7 @@ export function AttendanceStudentList({
     try {
       const parsed = JSON.parse(data);
       if (parsed.person_id && Number(parsed.person_id) === scanningStudent.personId) {
-        onMarkPresent(scanningStudent.id);
-        setScanningStudent(null);
-        setCameraEnabled(false);
+        handleSuccessfulScan(scanningStudent.id);
         return;
       }
     } catch {}
@@ -159,9 +217,7 @@ export function AttendanceStudentList({
     // Try as plain number
     const num = parseInt(data, 10);
     if (!isNaN(num) && num === scanningStudent.personId) {
-      onMarkPresent(scanningStudent.id);
-      setScanningStudent(null);
-      setCameraEnabled(false);
+      handleSuccessfulScan(scanningStudent.id);
       return;
     }
     
@@ -170,15 +226,30 @@ export function AttendanceStudentList({
       const url = new URL(data);
       const pid = url.searchParams.get('person_id') || url.searchParams.get('id');
       if (pid && Number(pid) === scanningStudent.personId) {
-        onMarkPresent(scanningStudent.id);
-        setScanningStudent(null);
-        setCameraEnabled(false);
+        handleSuccessfulScan(scanningStudent.id);
         return;
       }
     } catch {}
   };
 
   const { cameraReady, cameraError } = useQRScanner(videoRef, cameraEnabled, handleQRData);
+
+  // Clean up scanner when component unmounts or sheet closes
+  useEffect(() => {
+    return () => {
+      setCameraEnabled(false);
+      setScanningStudent(null);
+    };
+  }, []);
+
+  // Reset scanner state when sheet closes
+  useEffect(() => {
+    if (!isOpen) {
+      setCameraEnabled(false);
+      setScanningStudent(null);
+      setExpandedStudentId(null);
+    }
+  }, [isOpen]);
 
   // Start scanning for a student
   const handleStartScan = (student: AttendanceStudent) => {
@@ -193,7 +264,14 @@ export function AttendanceStudentList({
     setCameraEnabled(false);
   };
 
-  // Filter students based on mode and search
+  // Handle successful scan
+  const handleSuccessfulScan = (studentId: string) => {
+    onMarkPresent(studentId);
+    setScanningStudent(null);
+    setCameraEnabled(false);
+  };
+
+  // Filter students based on mode and search - memoized with proper deps
   const filteredStudents = useMemo(() => {
     let filtered = students;
 
@@ -218,17 +296,18 @@ export function AttendanceStudentList({
     return filtered;
   }, [students, filterMode, searchQuery]);
 
-  const handleStudentClick = (studentId: string) => {
+  // Memoized handlers to prevent re-renders
+  const handleStudentClick = useCallback((studentId: string) => {
     if (expandedStudentId === studentId) {
       setExpandedStudentId(null);
     } else {
       setExpandedStudentId(studentId);
     }
-  };
+  }, [expandedStudentId]);
 
-  const handleMarkPresentClick = (student: AttendanceStudent) => {
+  const handleMarkPresentClick = useCallback((student: AttendanceStudent) => {
     handleStartScan(student);
-  };
+  }, []);
 
   return (
     <AnimatePresence>
@@ -239,7 +318,12 @@ export function AttendanceStudentList({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={scanningStudent ? undefined : onClose}
+            onClick={scanningStudent ? undefined : () => {
+              // Clean up scanner state when closing
+              setScanningStudent(null);
+              setCameraEnabled(false);
+              onClose();
+            }}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
           />
 
@@ -276,7 +360,11 @@ export function AttendanceStudentList({
                     </div>
                     <motion.button
                       whileTap={{ scale: 0.95 }}
-                      onClick={handleCancelScan}
+                      onClick={() => {
+                        setScanningStudent(null);
+                        setCameraEnabled(false);
+                        onClose();
+                      }}
                       className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm font-semibold text-gray-700 transition-colors"
                     >
                       {isRTL ? 'إلغاء' : 'Cancel'}
@@ -396,7 +484,12 @@ export function AttendanceStudentList({
                 </div>
                 <motion.button
                   whileTap={{ scale: 0.9 }}
-                  onClick={onClose}
+                  onClick={() => {
+                    // Clean up scanner state when closing
+                    setScanningStudent(null);
+                    setCameraEnabled(false);
+                    onClose();
+                  }}
                   className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
                 >
                   <X className="w-5 h-5 text-gray-600" />
@@ -530,164 +623,133 @@ export function AttendanceStudentList({
               </div>
             </div>
 
-            {/* Student List */}
+            {/* Student List - Optimized */}
             <div className="flex-1 overflow-y-auto px-6 pb-6">
               <div className="space-y-2">
-                <AnimatePresence mode="popLayout">
-                  {filteredStudents.map((student, index) => {
-                    const isExpanded = expandedStudentId === student.id;
-                    const isAbsent = !student.isPresent;
+                {filteredStudents.map((student, index) => {
+                  const isExpanded = expandedStudentId === student.id;
+                  const isAbsent = !student.isPresent;
 
-                    return (
-                      <motion.div
-                        key={student.id}
-                        layout
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9 }}
-                        transition={{ delay: index * 0.02 }}
-                        className="relative"
+                  return (
+                    <div
+                      key={student.id}
+                      className="relative"
+                    >
+                      {/* Student Card - Simplified animations */}
+                      <button
+                        onClick={() => handleStudentClick(student.id)}
+                        disabled={!isAbsent}
+                        className={`
+                          w-full p-4 rounded-xl text-left transition-colors relative overflow-hidden
+                          ${
+                            student.isPresent
+                              ? 'bg-emerald-50 border-2 border-emerald-200'
+                              : 'bg-white border-2 border-gray-200 hover:border-purple-300'
+                          }
+                          ${isExpanded ? 'ring-2 ring-purple-500 ring-offset-2' : ''}
+                        `}
                       >
-                        {/* Student Card */}
-                        <motion.button
-                          layout
-                          onClick={() => handleStudentClick(student.id)}
-                          disabled={!isAbsent}
-                          className={`
-                            w-full p-4 rounded-xl text-left transition-all relative overflow-hidden
-                            ${
-                              student.isPresent
-                                ? 'bg-gradient-to-br from-emerald-50 to-emerald-100/50 border-2 border-emerald-200'
-                                : 'bg-white border-2 border-gray-200 hover:border-purple-300 hover:shadow-md'
-                            }
-                            ${isExpanded ? 'shadow-xl ring-2 ring-purple-500 ring-offset-2' : ''}
-                          `}
-                        >
-                          {/* Gradient overlay for present students */}
-                          {student.isPresent && (
-                            <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/5 to-transparent pointer-events-none" />
-                          )}
-                          
-                          <div className="flex items-center justify-between relative z-10">
-                            <div className="flex items-center gap-3 flex-1">
-                              {/* Status Icon */}
-                              <div
-                                className={`
-                                w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 transition-all
-                                ${
-                                  student.isPresent
-                                    ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30'
-                                    : 'bg-gray-200 text-gray-500'
-                                }
-                              `}
-                              >
-                                {student.isPresent ? (
-                                  <UserCheck className="w-6 h-6" />
-                                ) : (
-                                  <UserX className="w-6 h-6" />
-                                )}
-                              </div>
-
-                              {/* Student Info */}
-                              <div className="flex-1 min-w-0">
-                                <p className="font-bold text-gray-900 truncate">
-                                  {student[isRTL ? 'nameAr' : 'nameEn']}
-                                </p>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <span className="text-xs text-gray-500">
-                                    {student.studentId}
-                                  </span>
-                                  {student.isPresent && (
-                                    <>
-                                      <span className="text-gray-300">•</span>
-                                      <div className="flex items-center gap-1 text-emerald-600">
-                                        <Clock className="w-3 h-3" />
-                                        <span className="text-xs font-medium">
-                                          {student.scannedAt && new Date(String(student.scannedAt)).toLocaleTimeString(
-                                            isRTL ? 'ar' : 'en',
-                                            { hour: '2-digit', minute: '2-digit' }
-                                          )}
-                                        </span>
-                                      </div>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3 flex-1">
+                            {/* Status Icon - Simplified */}
+                            <div
+                              className={`
+                              w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0
+                              ${
+                                student.isPresent
+                                  ? 'bg-emerald-500 text-white'
+                                  : 'bg-gray-200 text-gray-500'
+                              }
+                            `}
+                            >
+                              {student.isPresent ? (
+                                <UserCheck className="w-6 h-6" />
+                              ) : (
+                                <UserX className="w-6 h-6" />
+                              )}
                             </div>
 
-                            {/* Status badge */}
-                            {student.isPresent ? (
-                              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                                <span className="text-xs font-semibold text-emerald-700">
-                                  {isRTL ? 'حاضر' : 'Present'}
+                            {/* Student Info */}
+                            <div className="flex-1 min-w-0">
+                              <p className="font-bold text-gray-900 truncate">
+                                {student[isRTL ? 'nameAr' : 'nameEn']}
+                              </p>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-xs text-gray-500">
+                                  {student.studentId}
                                 </span>
+                                {student.isPresent && student.scannedAt && (
+                                  <>
+                                    <span className="text-gray-300">•</span>
+                                    <div className="flex items-center gap-1 text-emerald-600">
+                                      <Clock className="w-3 h-3" />
+                                      <span className="text-xs font-medium">
+                                        {new Date(String(student.scannedAt)).toLocaleTimeString(
+                                          isRTL ? 'ar' : 'en',
+                                          { hour: '2-digit', minute: '2-digit' }
+                                        )}
+                                      </span>
+                                    </div>
+                                  </>
+                                )}
                               </div>
-                            ) : (
-                              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200">
-                                <AlertCircle className="w-3 h-3 text-red-600" />
-                                <span className="text-xs font-semibold text-red-700">
-                                  {isRTL ? 'غائب' : 'Absent'}
-                                </span>
-                              </div>
-                            )}
+                            </div>
                           </div>
-                        </motion.button>
 
-                        {/* Expanded Actions */}
-                        <AnimatePresence>
-                          {isExpanded && isAbsent && (
-                            <motion.div
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: 'auto' }}
-                              exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="overflow-hidden"
-                            >
-                              <div className="pt-3 space-y-2">
-                                <motion.button
-                                  whileTap={{ scale: 0.98 }}
-                                  onClick={() => handleMarkPresentClick(student)}
-                                  className="w-full h-14 rounded-xl bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-bold flex items-center justify-center gap-3 shadow-lg shadow-purple-500/40 transition-all relative overflow-hidden group"
-                                >
-                                  {/* Shimmer effect */}
-                                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
-                                  
-                                  <QrCode className="w-6 h-6 relative z-10" />
-                                  <span className="relative z-10">
-                                    {isRTL ? 'مسح QR لتعليم حاضر' : 'Scan QR to Mark Present'}
-                                  </span>
-                                </motion.button>
-                                
-                                {/* Info text */}
-                                <p className="text-xs text-center text-gray-500 px-4">
-                                  {isRTL 
-                                    ? 'سيتم فتح الماسح الضوئي لتأكيد حضور الطالب'
-                                    : 'Scanner will open to confirm student presence'}
-                                </p>
-                              </div>
-                            </motion.div>
+                          {/* Status badge - Simplified */}
+                          {student.isPresent ? (
+                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-100 border border-emerald-200">
+                              <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                              <span className="text-xs font-semibold text-emerald-700">
+                                {isRTL ? 'حاضر' : 'Present'}
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200">
+                              <AlertCircle className="w-3 h-3 text-red-600" />
+                              <span className="text-xs font-semibold text-red-700">
+                                {isRTL ? 'غائب' : 'Absent'}
+                              </span>
+                            </div>
                           )}
-                        </AnimatePresence>
-                      </motion.div>
-                    );
-                  })}
-                </AnimatePresence>
+                        </div>
+                      </button>
+
+                      {/* Expanded Actions - Simplified animation */}
+                      {isExpanded && isAbsent && (
+                        <div className="pt-3 space-y-2">
+                          <button
+                            onClick={() => handleMarkPresentClick(student)}
+                            className="w-full h-14 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold flex items-center justify-center gap-3 transition-colors"
+                          >
+                            <QrCode className="w-6 h-6" />
+                            <span>
+                              {isRTL ? 'مسح QR لتعليم حاضر' : 'Scan QR to Mark Present'}
+                            </span>
+                          </button>
+                          
+                          {/* Info text */}
+                          <p className="text-xs text-center text-gray-500 px-4">
+                            {isRTL 
+                              ? 'سيتم فتح الماسح الضوئي لتأكيد حضور الطالب'
+                              : 'Scanner will open to confirm student presence'}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
 
                 {/* Empty State */}
                 {filteredStudents.length === 0 && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="flex flex-col items-center justify-center py-12 text-center"
-                  >
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
                     <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
                       <Search className="w-8 h-8 text-gray-400" />
                     </div>
                     <p className="text-gray-600 font-medium">
                       {isRTL ? 'لا توجد نتائج' : 'No results found'}
                     </p>
-                  </motion.div>
+                  </div>
                 )}
               </div>
             </div>

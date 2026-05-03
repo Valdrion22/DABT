@@ -387,6 +387,7 @@ function AttendanceScannerContent() {
   const [lastScannedName, setLastScannedName] = useState('');
   const [showScanFlash, setShowScanFlash] = useState(false);
   const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [mainScannerDisabled, setMainScannerDisabled] = useState(false);
   const [scanPositions, setScanPositions] = useState<Array<{ id: string; x: number; y: number; name: string }>>([]);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -569,22 +570,15 @@ function AttendanceScannerContent() {
 
   // Process QR data - extract person_id
   const handleQRData = useCallback((data: string, position?: { x: number; y: number }) => {
-    // STUDENT: format (legacy)
+    // STUDENT: format — handles both STUDENT:{id} and STUDENT:{id}:{token}
     if (data.startsWith('STUDENT:')) {
-      const id = data.replace('STUDENT:', '');
-      const num = parseInt(id, 10);
+      const rest = data.replace('STUDENT:', '');
+      const idStr = rest.split(':')[0];
+      const num = parseInt(idStr, 10);
       if (!isNaN(num)) {
         handleScan(num, position);
         return;
       }
-    }
-
-    // CARD- format (new) - extract from database by card_token
-    if (data.startsWith('CARD-')) {
-      // For now, we need to look up the student by card_token
-      // This requires an API call, so we'll handle it differently
-      console.log('CARD format not yet supported in scanner:', data);
-      return;
     }
 
     // Try to parse as JSON { person_id: ... }
@@ -620,7 +614,7 @@ function AttendanceScannerContent() {
     toggleTorch,
     lowLight,
     corners,
-  } = useProductionQRScanner(videoRef, cameraEnabled, handleQRData, scanMode);
+  } = useProductionQRScanner(videoRef, cameraEnabled && !mainScannerDisabled, handleQRData, scanMode);
 
   // Handle marking student present from list
   const handleMarkPresent = useCallback((studentId: string) => {
@@ -1018,7 +1012,10 @@ function AttendanceScannerContent() {
             <div className="flex gap-2">
               <motion.button
                 whileTap={{ scale: 0.97 }}
-                onClick={() => setShowStudentList(true)}
+                onClick={() => {
+                  setMainScannerDisabled(true); // Disable main scanner first
+                  setShowStudentList(true);
+                }}
                 className="flex-1 h-12 rounded-xl bg-white/[0.08] hover:bg-white/[0.12] border border-white/[0.06] text-white font-medium flex items-center justify-center gap-2 transition-colors"
               >
                 <Users className="w-4 h-4 text-white/60" />
@@ -1044,7 +1041,10 @@ function AttendanceScannerContent() {
         presentCount={presentCount}
         absentCount={absentCount}
         isOpen={showStudentList}
-        onClose={() => setShowStudentList(false)}
+        onClose={() => {
+          setShowStudentList(false);
+          setMainScannerDisabled(false); // Re-enable main scanner
+        }}
         onMarkPresent={handleMarkPresent}
         locale={locale}
       />
