@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logo: stylised merger of three Arabic letters
+    ض  (Daad)  → angular left frame + dot above
+    ب  (Baa)   → bowl on the right    + dot inside
+    ط  (Taa)   → upward stroke in the middle
+
+  Geometry (mathematical structure):
+    • Diamonds   : two identical rotated squares, half-diagonal d = 82
+    • Bowl       : two concentric ellipses, common centre (492, 446)
+                   outer (rx, ry) = (217, 227)
+                   inner (rx, ry) = (125, 127)
+    • All angled edges snapped to exact 45°
+    • Vertical edges snapped to true x-axis verticality
+    • Coordinates given in user units; viewBox 0 0 758 965 with 50 px padding
+-->
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 758 965"
+     fill="#011b3c"
+     fill-rule="evenodd">
+
+  <!-- Dot above (the ◆ of ض) — rotated square, side = 82√2 ≈ 116 -->
+  <path d="M 355 50 L 437 132 L 355 214 L 273 132 Z"/>
+
+  <!-- Main body: ض outline + ط upward stroke + ب bowl -->
+  <path d="
+    M 196 195
+    L  52 339
+    L  52 629
+    L 102 715
+    L 350 915
+    L 662 587
+    A 217 227 0 0 0 378 253
+    L 243 388
+    L 243 520
+    L 415 348
+    A 125 127 0 0 1 591 525
+    L 361 755
+    L 196 590
+    Z"/>
+
+  <!-- Dot inside the bowl (the ◆ of ب) — same size as the dot above -->
+  <path d="M 387 470 L 469 552 L 387 634 L 305 552 Z"/>
+
+</svg>

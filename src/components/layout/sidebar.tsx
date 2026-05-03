@@ -107,7 +107,8 @@ export const Sidebar = memo(function Sidebar() {
     'yard supervisor': 'teacher',
   };
   
-  const userRole = user?.role ? roleMapping[user.role.toLowerCase()] || 'teacher' : 'teacher';
+  const activeRole = user?.activeRole || user?.role;
+  const userRole = activeRole ? roleMapping[activeRole.toLowerCase()] || 'teacher' : 'teacher';
   const navigationConfig = getNavigationByRole(userRole);
 
   // Event handlers for quick attendance action

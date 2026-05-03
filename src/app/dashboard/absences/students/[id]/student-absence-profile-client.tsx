@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/lib/i18n';
-import { ChevronLeft, Clock, FileText, Printer, CalendarDays, History, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, Clock, FileText, Printer, CalendarDays, History, AlertTriangle, CheckCircle2, UserPlus } from 'lucide-react';
 
 interface StudentAbsenceProfileClientProps {
   profile: {
@@ -27,6 +28,38 @@ export function StudentAbsenceProfileClient({ profile }: StudentAbsenceProfileCl
   const { language } = useTranslation();
   const { student, stats, summaries, periodRecords, auditLog } = profile;
   const studentName = language === 'ar' ? student.full_name_ar : student.full_name_en || student.full_name_ar;
+  
+  const [isRequesting, setIsRequesting] = useState(false);
+  const [requestSuccess, setRequestSuccess] = useState(false);
+  
+  const handleRequestToOffice = async () => {
+    if (!confirm(language === 'ar' 
+      ? `هل تريد طلب ${studentName} للحضور إلى المكتب؟`
+      : `Request ${studentName} to come to the office?`)) {
+      return;
+    }
+    
+    setIsRequesting(true);
+    try {
+      const response = await fetch('/api/attendance-officer/request-student', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: student.id,
+          schoolId: student.school_id,
+        }),
+      });
+      
+      if (!response.ok) throw new Error('Request failed');
+      
+      setRequestSuccess(true);
+      setTimeout(() => setRequestSuccess(false), 3000);
+    } catch (error) {
+      alert(language === 'ar' ? 'فشل الطلب' : 'Request failed');
+    } finally {
+      setIsRequesting(false);
+    }
+  };
 
   const statusLabel = (status: string) => {
     const labels: Record<string, { ar: string; en: string }> = {
@@ -69,13 +102,34 @@ export function StudentAbsenceProfileClient({ profile }: StudentAbsenceProfileCl
               </p>
             </div>
           </div>
-          <button
-            onClick={() => window.print()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-slate-800"
-          >
-            <Printer className="h-4 w-4" />
-            {language === 'ar' ? 'طباعة الملف' : 'Print profile'}
-          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={handleRequestToOffice}
+              disabled={isRequesting || requestSuccess}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${
+                requestSuccess 
+                  ? 'bg-emerald-600 text-white cursor-not-allowed'
+                  : isRequesting
+                  ? 'bg-slate-400 text-white cursor-not-allowed'
+                  : 'bg-indigo-600 text-white hover:bg-indigo-700'
+              }`}
+            >
+              <UserPlus className="h-4 w-4" />
+              {requestSuccess 
+                ? (language === 'ar' ? 'تم الطلب ✓' : 'Requested ✓')
+                : isRequesting
+                ? (language === 'ar' ? 'جاري الطلب...' : 'Requesting...')
+                : (language === 'ar' ? 'طلب للمكتب' : 'Request to office')
+              }
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-slate-800"
+            >
+              <Printer className="h-4 w-4" />
+              {language === 'ar' ? 'طباعة الملف' : 'Print profile'}
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-5">

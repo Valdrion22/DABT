@@ -105,12 +105,12 @@ export async function GET(
         type: 'exits',
         timestamp: exit.requested_at,
         title: `Exit Request: ${exit.status}`,
-        description: `Destination: ${exit.destination_custom || exit.exit_destinations?.name_en || 'Unknown'}`,
+        description: `Destination: ${exit.exit_destinations?.name_en || 'Unknown'}`,
         metadata: {
           status: exit.status,
-          duration: exit.duration_minutes,
+          duration: exit.expected_duration_minutes,
           overdue: exit.overdue_level,
-          returned: exit.actual_return_at ? 'Yes' : 'No',
+          returned: exit.returned_at ? 'Yes' : 'No',
         },
       });
     }

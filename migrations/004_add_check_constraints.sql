@@ -120,11 +120,11 @@ ALTER TABLE health_cards
 -- 4. Students - Data Validation
 -- ============================================
 
--- Grade must be valid (1-12)
+-- Grade must be valid (1-12) - cast VARCHAR to INTEGER
 ALTER TABLE students
   DROP CONSTRAINT IF EXISTS chk_students_grade,
   ADD CONSTRAINT chk_students_grade
-    CHECK (grade >= 1 AND grade <= 12);
+    CHECK (grade::integer >= 1 AND grade::integer <= 12);
 
 -- Risk score must be 0-100
 ALTER TABLE students

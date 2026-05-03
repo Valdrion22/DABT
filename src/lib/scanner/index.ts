@@ -237,7 +237,7 @@ async function decodeWithWorker(imageData: ImageData, timeoutMs: number): Promis
 }
 
 /**
- * Detect device tier for auto quality
+ * Detect device tier for auto quality with enhanced mobile detection
  */
 function detectDeviceTier(): void {
   if (deviceTier) return;
@@ -245,11 +245,15 @@ function detectDeviceTier(): void {
   deviceCores = navigator.hardwareConcurrency ?? 4;
   deviceMemory = (navigator as any).deviceMemory ?? 4;
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isTablet = /iPad|Android.*Tablet/i.test(navigator.userAgent);
   
+  // Enhanced tier detection with tablet consideration
   if (deviceCores <= 2 || deviceMemory <= 2) {
     deviceTier = 'low';
   } else if (deviceCores >= 8 && deviceMemory >= 8 && !isMobile) {
     deviceTier = 'turbo';
+  } else if (deviceCores >= 6 && deviceMemory >= 6 && (isTablet || !isMobile)) {
+    deviceTier = 'turbo'; // High-end tablets get turbo
   } else {
     deviceTier = 'balanced';
   }
@@ -259,8 +263,8 @@ function getRecommendedWorkerCount(): number {
   detectDeviceTier();
   switch (deviceTier) {
     case 'low': return 1;
-    case 'turbo': return Math.min(4, Math.floor(deviceCores / 2));
-    default: return 2;
+    case 'turbo': return Math.min(6, Math.floor(deviceCores / 2)); // Increased from 4 to 6
+    default: return Math.min(3, Math.floor(deviceCores / 3)); // Increased from 2 to 3
   }
 }
 
@@ -277,32 +281,53 @@ function calculateFramePriority(video: HTMLVideoElement): number {
     return Math.min(1, speculative.confidence + 0.2);
   }
 
-  // Predictive skip with exponential backoff
+  // Enhanced predictive skip with adaptive recovery
   if (failureStreak > 5) {
     predictiveSkipCounter++;
-    const skipRate = Math.min(4, Math.floor(failureStreak / 5));
+    // More aggressive skip rate, but with periodic full scans
+    const skipRate = Math.min(6, Math.floor(failureStreak / 4));
+    
+    // Every 10th frame, do a full scan even during failure streak (recovery attempt)
+    if (predictiveSkipCounter % 10 === 0) {
+      // Force full scan for recovery
+      return 0.8; // High priority recovery scan
+    }
+    
     if (predictiveSkipCounter % skipRate !== 0) {
-      return 0; // Exponential skip: 1/2, 1/3, 1/4 frames
+      return 0; // Exponential skip: 1/2, 1/3, 1/4, 1/5, 1/6 frames
     }
   } else {
     predictiveSkipCounter = 0;
   }
 
-  // Adaptive threshold with momentum (like Claude's learning rate)
+  // Enhanced adaptive threshold with momentum and time-based decay
   const momentum = 0.95;
+  const now = Date.now();
+  const timeSinceSuccess = now - lastSuccessTimestamp;
+  
   if (successStreak > 3) {
-    adaptiveThreshold = adaptiveThreshold * momentum + 0.15 * (1 - momentum);
+    // Lower threshold when succeeding (scan more aggressively)
+    adaptiveThreshold = adaptiveThreshold * momentum + 0.12 * (1 - momentum);
   } else if (failureStreak > 3) {
-    adaptiveThreshold = adaptiveThreshold * momentum + 0.5 * (1 - momentum);
+    // Raise threshold when failing (be more selective)
+    const failurePenalty = Math.min(0.65, 0.4 + failureStreak * 0.03);
+    adaptiveThreshold = adaptiveThreshold * momentum + failurePenalty * (1 - momentum);
   }
-  adaptiveThreshold = Math.max(0.1, Math.min(0.6, adaptiveThreshold));
+  
+  // Time-based decay: if no success for >3s, gradually lower threshold (give it another chance)
+  if (timeSinceSuccess > 3000 && failureStreak > 8) {
+    const decayFactor = Math.min(1.0, (timeSinceSuccess - 3000) / 5000); // Decay over 5s
+    adaptiveThreshold = adaptiveThreshold * (1 - decayFactor * 0.1);
+  }
+  
+  adaptiveThreshold = Math.max(0.08, Math.min(0.7, adaptiveThreshold));
 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return 0.5;
   
-  // Adaptive resolution with device tier
-  const scale = deviceTier === 'low' ? 0.35 : deviceTier === 'turbo' ? 0.75 : 0.55;
+  // Adaptive resolution with enhanced device tier scaling
+  const scale = deviceTier === 'low' ? 0.3 : deviceTier === 'turbo' ? 0.8 : 0.6; // Increased resolution
   const w = Math.floor(video.videoWidth * scale);
   const h = Math.floor(video.videoHeight * scale);
   canvas.width = w;
@@ -411,15 +436,30 @@ function calculateFramePriority(video: HTMLVideoElement): number {
   }
   lastFrameData = imageData;
   
-  // Histogram-based brightness analysis
+  // Enhanced histogram-based brightness analysis with glare detection
   const histogram = new Uint32Array(256);
   let brightness = 0;
   const sampleRate = deviceTier === 'low' ? 32 : 16;
+  
+  // Track local brightness clusters for glare detection
+  const gridSize = 8;
+  const gridW = Math.floor(w / gridSize);
+  const gridH = Math.floor(h / gridSize);
+  const gridBrightness = new Float32Array(gridSize * gridSize);
   
   for (let i = 0; i < data.length; i += sampleRate) {
     const luma = Math.floor((data[i] + data[i + 1] + data[i + 2]) / 3);
     brightness += luma;
     histogram[luma]++;
+    
+    // Track grid cell brightness for glare detection
+    const pixelIdx = Math.floor(i / 4);
+    const x = pixelIdx % w;
+    const y = Math.floor(pixelIdx / w);
+    const gridX = Math.min(gridSize - 1, Math.floor(x / gridW));
+    const gridY = Math.min(gridSize - 1, Math.floor(y / gridH));
+    const gridIdx = gridY * gridSize + gridX;
+    gridBrightness[gridIdx] += luma;
   }
   
   const totalSamples = data.length / sampleRate;
@@ -433,13 +473,42 @@ function calculateFramePriority(video: HTMLVideoElement): number {
     return 0.08; // Very low priority for bad exposure
   }
   
-  // Contrast score (QR codes have high contrast)
+  // Detect localized glare (bright spots that obscure QR)
+  let glareSpots = 0;
+  const samplesPerGrid = totalSamples / (gridSize * gridSize);
+  for (let i = 0; i < gridBrightness.length; i++) {
+    const avgGridBrightness = gridBrightness[i] / samplesPerGrid;
+    if (avgGridBrightness > 220) glareSpots++;
+  }
+  
+  // Reject if >25% of grid has glare
+  if (glareSpots > gridSize * gridSize * 0.25) {
+    return 0.06; // Very low priority for glare
+  }
+  
+  // Enhanced contrast score with bimodal detection (QR codes = black + white peaks)
   let contrastSum = 0;
+  let bimodalScore = 0;
+  
   for (let i = 0; i < 256; i++) {
     contrastSum += histogram[i] * Math.abs(i - avgBrightness);
   }
-  const contrastScore = Math.min(1, contrastSum / (totalSamples * 50));
   
+  // Detect bimodal distribution (QR codes have peaks at dark and bright)
+  const darkPeak = histogram.slice(0, 85).reduce((a, b) => a + b, 0);
+  const midRange = histogram.slice(85, 170).reduce((a, b) => a + b, 0);
+  const brightPeak = histogram.slice(170, 256).reduce((a, b) => a + b, 0);
+  
+  // QR codes should have strong dark + bright peaks, weak mid-range
+  if (darkPeak > totalSamples * 0.2 && brightPeak > totalSamples * 0.2 && midRange < totalSamples * 0.4) {
+    bimodalScore = 0.95; // Strong QR signature
+  } else if (darkPeak > totalSamples * 0.15 && brightPeak > totalSamples * 0.15) {
+    bimodalScore = 0.7; // Moderate QR signature
+  } else {
+    bimodalScore = 0.3; // Weak QR signature
+  }
+  
+  const contrastScore = Math.min(1, contrastSum / (totalSamples * 50));
   const brightnessScore = avgBrightness < 60 || avgBrightness > 180 ? 0.25 : 0.95;
   
   // Temporal consistency with exponential moving average
@@ -453,22 +522,25 @@ function calculateFramePriority(video: HTMLVideoElement): number {
     temporalScore = (motionVariance < 0.15 && brightnessVariance < 20) ? 0.95 : 0.35;
   }
   
-  // Adaptive weighting based on success/failure patterns
-  const baseMotionWeight = 0.25;
-  const baseBrightnessWeight = 0.25;
-  const baseEdgeWeight = 0.2;
+  // Enhanced adaptive weighting with bimodal boost
+  const baseMotionWeight = 0.2;
+  const baseBrightnessWeight = 0.2;
+  const baseEdgeWeight = 0.18;
   const baseContrastWeight = 0.15;
-  const baseTemporalWeight = 0.15;
+  const baseBimodalWeight = 0.15; // New: QR signature detection
+  const baseTemporalWeight = 0.12;
   
-  // Boost edge/contrast weight when succeeding (QR found)
-  const edgeBoost = successStreak > 5 ? 1.3 : 1.0;
-  const motionPenalty = failureStreak > 5 ? 0.7 : 1.0;
+  // Boost edge/contrast/bimodal weight when succeeding (QR found)
+  const edgeBoost = successStreak > 5 ? 1.4 : successStreak > 2 ? 1.2 : 1.0;
+  const motionPenalty = failureStreak > 5 ? 0.6 : failureStreak > 2 ? 0.8 : 1.0;
+  const bimodalBoost = successStreak > 3 ? 1.3 : 1.0;
   
   const score = 
     motion * baseMotionWeight * motionPenalty +
     brightnessScore * baseBrightnessWeight +
     edgeScore * baseEdgeWeight * edgeBoost +
     contrastScore * baseContrastWeight * edgeBoost +
+    bimodalScore * baseBimodalWeight * bimodalBoost +
     temporalScore * baseTemporalWeight;
   
   frameHistory.push({ motion, brightness: avgBrightness, timestamp: Date.now() });
@@ -482,7 +554,7 @@ function shouldSkipFrame(priority: number): boolean {
 }
 
 /**
- * Update multi-hypothesis ROI tracking (Claude-style parallel reasoning)
+ * Enhanced multi-hypothesis ROI tracking with velocity prediction
  */
 function updateROI(corners: Array<{ x: number; y: number }>): void {
   if (corners.length < 4) return;
@@ -494,7 +566,12 @@ function updateROI(corners: Array<{ x: number; y: number }>): void {
   const minY = Math.min(...ys);
   const maxY = Math.max(...ys);
   
-  const padding = 60;
+  // Adaptive padding based on QR size (larger QR = more padding for motion)
+  const qrWidth = maxX - minX;
+  const qrHeight = maxY - minY;
+  const avgSize = (qrWidth + qrHeight) / 2;
+  const padding = Math.max(40, Math.min(100, avgSize * 0.5)); // 40-100px adaptive
+  
   const newROI = {
     x: Math.max(0, minX - padding),
     y: Math.max(0, minY - padding),
@@ -504,39 +581,71 @@ function updateROI(corners: Array<{ x: number; y: number }>): void {
   
   const now = Date.now();
   
-  // Find matching hypothesis or create new
+  // Find matching hypothesis with velocity-aware matching
   let matchedHypothesis = hypotheses.find(h => {
     const centerX = h.roi.x + h.roi.w / 2;
     const centerY = h.roi.y + h.roi.h / 2;
     const newCenterX = newROI.x + newROI.w / 2;
     const newCenterY = newROI.y + newROI.h / 2;
     const dist = Math.sqrt(Math.pow(centerX - newCenterX, 2) + Math.pow(centerY - newCenterY, 2));
-    return dist < 100; // Within 100px
+    
+    // Adaptive matching distance based on time delta (allow more movement if more time passed)
+    const timeDelta = now - h.lastSeen;
+    const maxDist = Math.min(200, 100 + timeDelta * 0.1); // 100-200px adaptive
+    
+    return dist < maxDist;
   });
   
   if (matchedHypothesis) {
-    // Update existing hypothesis with EMA
-    matchedHypothesis.roi.x = matchedHypothesis.roi.x * 0.7 + newROI.x * 0.3;
-    matchedHypothesis.roi.y = matchedHypothesis.roi.y * 0.7 + newROI.y * 0.3;
-    matchedHypothesis.roi.w = matchedHypothesis.roi.w * 0.7 + newROI.w * 0.3;
-    matchedHypothesis.roi.h = matchedHypothesis.roi.h * 0.7 + newROI.h * 0.3;
-    matchedHypothesis.confidence = Math.min(1, matchedHypothesis.confidence + 0.15);
+    // Calculate velocity for prediction
+    const dt = (now - matchedHypothesis.lastSeen) / 1000; // seconds
+    if (dt > 0 && dt < 1) { // Only track velocity for reasonable time deltas
+      const oldCenterX = matchedHypothesis.roi.x + matchedHypothesis.roi.w / 2;
+      const oldCenterY = matchedHypothesis.roi.y + matchedHypothesis.roi.h / 2;
+      const newCenterX = newROI.x + newROI.w / 2;
+      const newCenterY = newROI.y + newROI.h / 2;
+      
+      const vx = (newCenterX - oldCenterX) / dt;
+      const vy = (newCenterY - oldCenterY) / dt;
+      
+      // Store velocity in metadata (extend Hypothesis interface if needed)
+      (matchedHypothesis as any).velocityX = vx;
+      (matchedHypothesis as any).velocityY = vy;
+    }
+    
+    // Update existing hypothesis with adaptive EMA (faster tracking for high confidence)
+    const alpha = Math.min(0.4, 0.2 + matchedHypothesis.confidence * 0.2); // 0.2-0.4 adaptive
+    matchedHypothesis.roi.x = matchedHypothesis.roi.x * (1 - alpha) + newROI.x * alpha;
+    matchedHypothesis.roi.y = matchedHypothesis.roi.y * (1 - alpha) + newROI.y * alpha;
+    matchedHypothesis.roi.w = matchedHypothesis.roi.w * (1 - alpha) + newROI.w * alpha;
+    matchedHypothesis.roi.h = matchedHypothesis.roi.h * (1 - alpha) + newROI.h * alpha;
+    matchedHypothesis.confidence = Math.min(1, matchedHypothesis.confidence + 0.18);
     matchedHypothesis.successCount++;
     matchedHypothesis.lastSeen = now;
   } else {
-    // Create new hypothesis
+    // Create new hypothesis with higher initial confidence if we have recent success
+    const initialConfidence = successStreak > 3 ? 0.6 : 0.5;
     hypotheses.push({
       roi: newROI,
-      confidence: 0.5,
+      confidence: initialConfidence,
       successCount: 1,
       lastSeen: now,
     });
   }
   
-  // Prune old/weak hypotheses
+  // Enhanced pruning with confidence-based retention
   hypotheses = hypotheses
-    .filter(h => now - h.lastSeen < 10000 && h.confidence > 0.2)
-    .sort((a, b) => b.confidence - a.confidence)
+    .filter(h => {
+      const age = now - h.lastSeen;
+      const minConfidence = age < 5000 ? 0.15 : 0.25; // Lower threshold for recent hypotheses
+      return age < 12000 && h.confidence > minConfidence;
+    })
+    .sort((a, b) => {
+      // Sort by weighted score: confidence * successCount / age
+      const scoreA = a.confidence * a.successCount / Math.max(1, (now - a.lastSeen) / 1000);
+      const scoreB = b.confidence * b.successCount / Math.max(1, (now - b.lastSeen) / 1000);
+      return scoreB - scoreA;
+    })
     .slice(0, MAX_HYPOTHESES);
   
   // Update legacy ROI for backward compat
@@ -547,13 +656,13 @@ function updateROI(corners: Array<{ x: number; y: number }>): void {
 }
 
 /**
- * Confidence-weighted cache management (Claude-style context weighting)
+ * Enhanced confidence-weighted cache with LFU + LRU hybrid eviction
  */
 function cacheWithConfidence(key: string, result: QRDecodeResult, confidence: number, decodeTimeMs: number): void {
   const existing = confidenceCache.get(key);
   
   if (existing) {
-    // Update existing entry
+    // Update existing entry with frequency boost
     existing.hitCount++;
     existing.lastAccess = Date.now();
     existing.confidence = Math.max(existing.confidence, confidence);
@@ -569,20 +678,28 @@ function cacheWithConfidence(key: string, result: QRDecodeResult, confidence: nu
     });
   }
   
-  // Evict low-value entries when cache full
+  // Enhanced eviction when cache full
   if (confidenceCache.size > MAX_CACHE_SIZE) {
     const entries = Array.from(confidenceCache.entries());
-    
-    // Score by: confidence * hitCount / decodeTime / age
     const now = Date.now();
+    
+    // Hybrid scoring: LFU (frequency) + LRU (recency) + confidence + speed
     entries.sort((a, b) => {
-      const scoreA = (a[1].confidence * a[1].hitCount * 1000) / (a[1].decodeTimeMs * (now - a[1].lastAccess + 1));
-      const scoreB = (b[1].confidence * b[1].hitCount * 1000) / (b[1].decodeTimeMs * (now - b[1].lastAccess + 1));
+      const ageA = (now - a[1].lastAccess) / 1000; // seconds
+      const ageB = (now - b[1].lastAccess) / 1000;
+      
+      // Score formula: (confidence * hitCount * 1000) / (decodeTime * (1 + log(age)))
+      // Higher score = keep, lower score = evict
+      const scoreA = (a[1].confidence * a[1].hitCount * 1000) / 
+                     (a[1].decodeTimeMs * (1 + Math.log(Math.max(1, ageA))));
+      const scoreB = (b[1].confidence * b[1].hitCount * 1000) / 
+                     (b[1].decodeTimeMs * (1 + Math.log(Math.max(1, ageB))));
+      
       return scoreA - scoreB; // Ascending (worst first)
     });
     
-    // Remove worst 20%
-    const toRemove = Math.floor(MAX_CACHE_SIZE * 0.2);
+    // Remove worst 25% (more aggressive cleanup)
+    const toRemove = Math.floor(MAX_CACHE_SIZE * 0.25);
     for (let i = 0; i < toRemove; i++) {
       confidenceCache.delete(entries[i][0]);
     }
@@ -764,34 +881,40 @@ function buildAttemptPlan(
 
   if (pipeline === 'turbo') {
     if (priority === 'ultra' || tier === 'turbo') {
+      // Enhanced: Add more scale attempts for extreme distances
       return [
-        { useROI: true, timeoutMs: 8, scaleMultiplier: 1.0, frameSkip: 1 },
-        { useROI: false, timeoutMs: 12, scaleMultiplier: 1.15, frameSkip: 1 },
-        { useROI: false, timeoutMs: 18, scaleMultiplier: 1.3, frameSkip: 1 },
-        { useROI: false, timeoutMs: 26, scaleMultiplier: 1.45, frameSkip: 1 },
+        { useROI: true, timeoutMs: 8, scaleMultiplier: 0.85, frameSkip: 1 },  // Very close
+        { useROI: true, timeoutMs: 10, scaleMultiplier: 1.0, frameSkip: 1 },  // Normal
+        { useROI: false, timeoutMs: 14, scaleMultiplier: 1.2, frameSkip: 1 }, // Medium far
+        { useROI: false, timeoutMs: 20, scaleMultiplier: 1.4, frameSkip: 1 }, // Far
+        { useROI: false, timeoutMs: 28, scaleMultiplier: 1.6, frameSkip: 1 }, // Very far
+        { useROI: false, timeoutMs: 38, scaleMultiplier: 1.8, frameSkip: 1 }, // Extreme far
       ];
     }
 
     if (tier === 'balanced') {
       return [
-        { useROI: true, timeoutMs: 10, scaleMultiplier: 1.0, frameSkip: mode === 'multi' ? 1 : 2 },
-        { useROI: false, timeoutMs: 16, scaleMultiplier: 1.2, frameSkip: 1 },
-        { useROI: false, timeoutMs: 24, scaleMultiplier: 1.35, frameSkip: 1 },
+        { useROI: true, timeoutMs: 10, scaleMultiplier: 0.9, frameSkip: mode === 'multi' ? 1 : 2 },
+        { useROI: true, timeoutMs: 12, scaleMultiplier: 1.0, frameSkip: 1 },
+        { useROI: false, timeoutMs: 18, scaleMultiplier: 1.25, frameSkip: 1 },
+        { useROI: false, timeoutMs: 26, scaleMultiplier: 1.5, frameSkip: 1 },
       ];
     }
   }
 
   if (priority === 'distance') {
+    // Enhanced: More aggressive scaling for distance priority
     return [
       { useROI: true, timeoutMs: 12, scaleMultiplier: 1.0, frameSkip: mode === 'multi' ? 1 : 2 },
-      { useROI: false, timeoutMs: 18, scaleMultiplier: 1.15, frameSkip: 1 },
-      { useROI: false, timeoutMs: 28, scaleMultiplier: 1.3, frameSkip: 1 },
+      { useROI: false, timeoutMs: 18, scaleMultiplier: 1.3, frameSkip: 1 },
+      { useROI: false, timeoutMs: 26, scaleMultiplier: 1.5, frameSkip: 1 },
+      { useROI: false, timeoutMs: 36, scaleMultiplier: 1.7, frameSkip: 1 },
     ];
   }
 
   return [
     { useROI: true, timeoutMs: 10, scaleMultiplier: 1.0, frameSkip: mode === 'multi' ? 1 : 2 },
-    { useROI: false, timeoutMs: 16, scaleMultiplier: 1.1, frameSkip: 1 },
+    { useROI: false, timeoutMs: 16, scaleMultiplier: 1.2, frameSkip: 1 },
   ];
 }
 

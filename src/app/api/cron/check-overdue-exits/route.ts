@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
         student_id,
         school_id,
         expected_return_at,
-        duration_minutes,
+        expected_duration_minutes,
         students!inner(
           full_name_ar,
           full_name_en,

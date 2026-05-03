@@ -37,6 +37,7 @@ import {
   Bell,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { HallwayScannerModal } from '@/features/scanner/components/hallway-scanner-modal';
 
 // Dynamic imports for heavy components - reduces initial bundle size
 const ScheduleSection = dynamic(
@@ -77,6 +78,7 @@ export function DashboardClient({
   const queryClient = useQueryClient();
   const { t, language } = useTranslation();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showHallwayScanner, setShowHallwayScanner] = useState(false);
 
   useEffect(() => {
     // #region agent log
@@ -776,6 +778,27 @@ export function DashboardClient({
       >
         {mainContent}
       </UnifiedDashboardShell>
+      
+      {/* Floating Hallway QR Scanner Button - Teachers only */}
+      {role === 'teacher' && (
+        <>
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setShowHallwayScanner(true)}
+            className="fixed bottom-24 right-6 z-40 w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 shadow-2xl flex items-center justify-center hover:shadow-purple-500/50 transition-shadow"
+            title="Scan Student QR"
+          >
+            <QrCode className="w-8 h-8 text-white" />
+          </motion.button>
+          
+          <HallwayScannerModal
+            isOpen={showHallwayScanner}
+            onClose={() => setShowHallwayScanner(false)}
+            schoolId={schoolId}
+          />
+        </>
+      )}
     </ErrorBoundary>
   );
 }

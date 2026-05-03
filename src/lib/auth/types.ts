@@ -4,7 +4,9 @@ export interface AuthUser {
   id: string;
   email?: string;
   phone?: string;
-  role: string;
+  role: string; // Current active role (for backward compatibility)
+  roles?: string[]; // All available roles
+  activeRole?: string; // Currently selected role
   schoolId: string;
   personId: string | number;
   fullNameAr: string;
@@ -23,6 +25,7 @@ export interface AuthState {
 export interface AuthActions {
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  switchRole?: (newRole: string) => Promise<boolean>;
 }
 
 export type AuthHook = AuthState & AuthActions;

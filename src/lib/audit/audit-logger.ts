@@ -47,7 +47,7 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
       school_id: entry.schoolId,
       user_id: entry.userId,
       user_email: user?.email,
-      user_role: user?.role,
+      user_role: user?.activeRole || user?.role,
       action: entry.action,
       entity_type: entry.entityType,
       entity_id: String(entry.entityId),

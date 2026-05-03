@@ -13,6 +13,7 @@ import {
   AlertCircle,
   ChevronRight,
   Clock,
+  UserPlus,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
@@ -27,6 +28,8 @@ export function StudentsSearchClient({ schoolId, userId }: StudentsSearchClientP
   const { language } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 500);
+  const [requestingStudents, setRequestingStudents] = useState<Set<string>>(new Set());
+  const [requestedStudents, setRequestedStudents] = useState<Set<string>>(new Set());
 
   useUnifiedRealtime({ schoolId, userId, role: 'attendance_officer' });
   
@@ -51,6 +54,50 @@ export function StudentsSearchClient({ schoolId, userId }: StudentsSearchClientP
   // Calculate late equivalent
   const getLateEquivalent = (lateCount: number, threshold: number = 5) => {
     return Math.floor(lateCount / threshold);
+  };
+  
+  const handleRequestToOffice = async (student: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    const studentName = language === 'ar' ? student.full_name_ar : student.full_name_en || student.full_name_ar;
+    
+    if (!confirm(language === 'ar' 
+      ? `هل تريد طلب ${studentName} للحضور إلى المكتب؟`
+      : `Request ${studentName} to come to the office?`)) {
+      return;
+    }
+    
+    setRequestingStudents(prev => new Set(prev).add(student.id));
+    
+    try {
+      const response = await fetch('/api/attendance-officer/request-student', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: student.id,
+          schoolId: schoolId,
+        }),
+      });
+      
+      if (!response.ok) throw new Error('Request failed');
+      
+      setRequestedStudents(prev => new Set(prev).add(student.id));
+      setTimeout(() => {
+        setRequestedStudents(prev => {
+          const next = new Set(prev);
+          next.delete(student.id);
+          return next;
+        });
+      }, 3000);
+    } catch (error) {
+      alert(language === 'ar' ? 'فشل الطلب' : 'Request failed');
+    } finally {
+      setRequestingStudents(prev => {
+        const next = new Set(prev);
+        next.delete(student.id);
+        return next;
+      });
+    }
   };
   
   return (
@@ -152,11 +199,13 @@ export function StudentsSearchClient({ schoolId, userId }: StudentsSearchClientP
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    onClick={() => router.push(`/dashboard/absences/students/${student.id}`)}
-                    className="bg-white rounded-2xl p-6 border border-slate-100 hover:shadow-lg hover:border-indigo-200 transition-all cursor-pointer group"
+                    className="bg-white rounded-2xl p-6 border border-slate-100 hover:shadow-lg hover:border-indigo-200 transition-all group"
                   >
                     {/* Student Header */}
-                    <div className="flex items-start justify-between mb-4">
+                    <div 
+                      onClick={() => router.push(`/dashboard/absences/students/${student.id}`)}
+                      className="flex items-start justify-between mb-4 cursor-pointer"
+                    >
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center">
                           <span className="text-lg font-bold text-indigo-600">
@@ -176,6 +225,10 @@ export function StudentsSearchClient({ schoolId, userId }: StudentsSearchClientP
                     </div>
                     
                     {/* Quick Stats */}
+                    <div 
+                      onClick={() => router.push(`/dashboard/absences/students/${student.id}`)}
+                      className="cursor-pointer"
+                    >
                     {summary ? (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
@@ -226,12 +279,37 @@ export function StudentsSearchClient({ schoolId, userId }: StudentsSearchClientP
                         {language === 'ar' ? 'لا توجد بيانات' : 'No data available'}
                       </div>
                     )}
+                    </div>
                     
                     {/* View Profile Button */}
-                    <button className="w-full mt-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-semibold transition-colors flex items-center justify-center gap-2">
-                      {language === 'ar' ? 'عرض الملف الشخصي' : 'View Profile'}
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
+                    <div className="flex gap-2 mt-4">
+                      <button 
+                        onClick={(e) => handleRequestToOffice(student, e)}
+                        disabled={requestingStudents.has(student.id) || requestedStudents.has(student.id)}
+                        className={`flex-1 py-2.5 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 ${
+                          requestedStudents.has(student.id)
+                            ? 'bg-emerald-50 text-emerald-600 cursor-not-allowed'
+                            : requestingStudents.has(student.id)
+                            ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                            : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-600'
+                        }`}
+                      >
+                        <UserPlus className="w-4 h-4" />
+                        {requestedStudents.has(student.id)
+                          ? (language === 'ar' ? 'تم ✓' : 'Requested ✓')
+                          : requestingStudents.has(student.id)
+                          ? (language === 'ar' ? '...' : '...')
+                          : (language === 'ar' ? 'طلب' : 'Request')
+                        }
+                      </button>
+                      <button 
+                        onClick={() => router.push(`/dashboard/absences/students/${student.id}`)}
+                        className="flex-1 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 font-semibold transition-colors flex items-center justify-center gap-2"
+                      >
+                        {language === 'ar' ? 'عرض' : 'View'}
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
                   </motion.div>
                 );
               })}

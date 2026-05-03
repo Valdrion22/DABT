@@ -7,8 +7,17 @@ ADD COLUMN IF NOT EXISTS min_grade INTEGER DEFAULT 1,
 ADD COLUMN IF NOT EXISTS max_grade INTEGER DEFAULT 12;
 
 -- 2. Add check constraint
-ALTER TABLE schools
-ADD CONSTRAINT check_grade_range CHECK (min_grade >= 1 AND max_grade <= 12 AND min_grade <= max_grade);
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'check_grade_range'
+      AND conrelid = 'public.schools'::regclass
+  ) THEN
+    ALTER TABLE schools
+    ADD CONSTRAINT check_grade_range CHECK (min_grade >= 1 AND max_grade <= 12 AND min_grade <= max_grade);
+  END IF;
+END $$;
 
 -- 3. Update existing schools to have full range (1-12) by default
 UPDATE schools
@@ -42,8 +51,8 @@ BEGIN
   FROM schools
   WHERE id = NEW.school_id;
   
-  -- Validate grade is within school range
-  IF NEW.grade < v_min_grade OR NEW.grade > v_max_grade THEN
+  -- Validate grade is within school range (cast varchar to integer)
+  IF NEW.grade::integer < v_min_grade OR NEW.grade::integer > v_max_grade THEN
     RAISE EXCEPTION 'Grade % is outside school range (%-%)' , NEW.grade, v_min_grade, v_max_grade;
   END IF;
   

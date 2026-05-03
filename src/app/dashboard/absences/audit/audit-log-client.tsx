@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { useLanguage } from '@/contexts/language-context';
 import { createClient } from '@/lib/supabase/client';
 import { FileText, Calendar, User, Clock, Filter } from 'lucide-react';
@@ -167,31 +168,40 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="w-full space-y-6 max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/20 to-slate-50">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
           {language === 'ar' ? 'سجل التدقيق' : 'Audit Log'}
         </h1>
-        <p className="text-sm text-gray-600 mt-1">
+        <p className="text-sm text-slate-500 mt-1 font-medium">
           {language === 'ar'
             ? 'تتبع جميع التغييرات على سجلات الحضور'
             : 'Track all changes to attendance records'}
         </p>
-      </div>
+      </motion.div>
 
       {/* Filters */}
-      <div className="bg-white border border-gray-200 rounded-lg p-4">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.1 }}
+        className="bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-6"
+      >
         <div className="flex items-center gap-2 mb-4">
-          <Filter className="w-5 h-5 text-gray-500" />
-          <h2 className="font-semibold text-gray-900">
+          <Filter className="w-5 h-5 text-slate-500" strokeWidth={2.5} />
+          <h2 className="font-bold text-slate-900 tracking-tight">
             {language === 'ar' ? 'الفلاتر' : 'Filters'}
           </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400 mb-2">
               {language === 'ar' ? 'من تاريخ' : 'Start Date'}
             </label>
             <input
@@ -200,7 +210,7 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
               onChange={(e) =>
                 setFilters({ ...filters, startDate: e.target.value })
               }
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2.5 border border-slate-200 rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all font-medium"
             />
           </div>
 
@@ -293,42 +303,55 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
             </select>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Audit Entries */}
       {loading ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-20 bg-gray-100 rounded-lg animate-pulse" />
+            <motion.div
+              key={i}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: i * 0.05 }}
+              className="h-24 bg-slate-100 rounded-[18px] animate-pulse"
+            />
           ))}
         </div>
       ) : entries.length === 0 ? (
-        <div className="text-center py-12 bg-gray-50 rounded-lg">
-          <FileText className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-          <p className="text-gray-600">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center py-12 bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)]"
+        >
+          <FileText className="w-12 h-12 text-slate-400 mx-auto mb-3" strokeWidth={2} />
+          <p className="text-slate-500 font-semibold">
             {language === 'ar'
               ? 'لا توجد سجلات تدقيق'
               : 'No audit entries found'}
           </p>
-        </div>
+        </motion.div>
       ) : (
         <div className="space-y-3">
-          {entries.map((entry) => (
-            <div
+          {entries.map((entry, index) => (
+            <motion.div
               key={entry.id}
-              className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-sm transition-shadow"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.03 }}
+              className="bg-white/95 backdrop-blur-xl rounded-[18px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] p-5 hover:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.12)] transition-all duration-300"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 space-y-2">
                   {/* Student Info */}
                   <div className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-gray-500" />
-                    <span className="font-semibold text-gray-900">
+                    <User className="w-4 h-4 text-slate-500" strokeWidth={2.5} />
+                    <span className="font-bold text-slate-900 tracking-tight">
                       {language === 'ar'
                         ? entry.student?.full_name_ar
                         : entry.student?.full_name_en}
                     </span>
-                    <span className="text-sm text-gray-600">
+                    <span className="text-sm text-slate-500 font-medium">
                       {language === 'ar'
                         ? `الصف ${entry.student?.grade} - ${entry.student?.section}`
                         : `Grade ${entry.student?.grade} - ${entry.student?.section}`}
@@ -354,16 +377,16 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
 
                   {/* Reason */}
                   {entry.reason && (
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-slate-600 font-medium">
                       {language === 'ar' ? 'السبب: ' : 'Reason: '}
                       {entry.reason}
                     </p>
                   )}
 
                   {/* Changed By & Time */}
-                  <div className="flex items-center gap-4 text-xs text-gray-500">
+                  <div className="flex items-center gap-4 text-xs text-slate-500 font-medium">
                     <div className="flex items-center gap-1">
-                      <User className="w-3 h-3" />
+                      <User className="w-3 h-3" strokeWidth={2.5} />
                       <span>
                         {language === 'ar'
                           ? entry.changer?.full_name_ar
@@ -371,22 +394,22 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
                       </span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      <span>{formatDateTime(entry.changed_at)}</span>
+                      <Clock className="w-3 h-3" strokeWidth={2.5} />
+                      <span className="tabular-nums">{formatDateTime(entry.changed_at)}</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
-                      <span>{entry.date}</span>
+                      <Calendar className="w-3 h-3" strokeWidth={2.5} />
+                      <span className="tabular-nums">{entry.date}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Source Badge */}
-                <div className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded">
+                <div className="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs rounded-[8px] font-bold uppercase tracking-wide">
                   {entry.source}
                 </div>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       )}
@@ -397,17 +420,17 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
           <button
             onClick={() => setPage(Math.max(1, page - 1))}
             disabled={page === 1}
-            className="px-4 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+            className="px-4 py-2 border border-slate-200 rounded-[10px] disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-50 font-bold transition-colors"
           >
             {language === 'ar' ? 'السابق' : 'Previous'}
           </button>
-          <span className="text-sm text-gray-600">
+          <span className="text-sm text-slate-600 font-bold tabular-nums">
             {language === 'ar' ? `صفحة ${page}` : `Page ${page}`}
           </span>
           <button
             onClick={() => setPage(page + 1)}
             disabled={entries.length < pageSize}
-            className="px-4 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+            className="px-4 py-2 border border-slate-200 rounded-[10px] disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-50 font-bold transition-colors"
           >
             {language === 'ar' ? 'التالي' : 'Next'}
           </button>

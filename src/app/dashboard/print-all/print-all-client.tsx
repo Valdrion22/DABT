@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { motion } from 'framer-motion';
 import {
   Printer,
   Users,
@@ -96,32 +95,32 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
       label: isRTL ? 'إجمالي الطلاب' : 'Total students',
       value: students.length,
       icon: Users,
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-slate-50 text-slate-700 border-slate-200',
     },
     {
       label: isRTL ? 'جاهزة للطباعة' : 'Ready to print',
       value: withTokens,
       icon: CheckCircle2,
-      tone: 'bg-emerald-100 text-emerald-700',
+      tone: 'bg-success-50 text-success-700 border-success-200',
     },
     {
       label: isRTL ? 'تحتاج إنشاء QR' : 'Need QR generation',
       value: withoutTokens,
       icon: AlertCircle,
-      tone: 'bg-amber-100 text-amber-700',
+      tone: 'bg-warning-50 text-warning-700 border-warning-200',
     },
   ];
 
   return (
     <div
-      className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-purple-50 p-4 md:p-8"
+      className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-purple-50 p-4 md:p-8"
       dir={isRTL ? 'rtl' : 'ltr'}
     >
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <Link
             href="/dashboard/cards"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-primary-600 transition-colors"
           >
             <Back className="w-4 h-4" />
             {isRTL ? 'العودة للبطاقات' : 'Back to cards'}
@@ -129,7 +128,7 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
         </div>
 
         <header className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-purple-500/30">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-purple flex items-center justify-center shadow-lg shadow-purple-500/30">
             <Printer className="w-7 h-7 text-white" />
           </div>
           <div>
@@ -145,38 +144,30 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
         </header>
 
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {stats.map((s, i) => (
-            <motion.div
+          {stats.map((s) => (
+            <div
               key={s.label}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"
+              className={`rounded-2xl bg-white border-2 p-5 shadow-sm ${s.tone}`}
             >
               <div
-                className={`w-10 h-10 rounded-xl ${s.tone} flex items-center justify-center mb-3`}
+                className={`w-11 h-11 rounded-xl ${s.tone} flex items-center justify-center mb-3 border`}
               >
                 <s.icon className="w-5 h-5" />
               </div>
-              <p className="text-3xl font-bold text-slate-900 tabular-nums">{s.value}</p>
-              <p className="text-xs text-slate-500 mt-1 font-semibold">{s.label}</p>
-            </motion.div>
+              <p className="text-3xl font-bold tabular-nums">{s.value}</p>
+              <p className="text-xs mt-1 font-semibold opacity-80">{s.label}</p>
+            </div>
           ))}
         </section>
 
-        <motion.section
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="rounded-3xl bg-white border border-slate-200 p-8 shadow-sm text-center"
-        >
-          <div className="w-16 h-16 rounded-2xl mx-auto bg-purple-100 flex items-center justify-center mb-4">
+        <section className="rounded-3xl bg-white border-2 border-slate-200 p-8 shadow-md text-center">
+          <div className="w-16 h-16 rounded-2xl mx-auto bg-purple-100 flex items-center justify-center mb-4 border-2 border-purple-200">
             <Sparkles className="w-8 h-8 text-purple-600" />
           </div>
           <h2 className="text-xl font-bold text-slate-900">
             {isRTL ? 'جاهز للطباعة' : 'Ready to print'}
           </h2>
-          <p className="text-sm text-slate-600 mt-1 max-w-md mx-auto">
+          <p className="text-sm text-slate-600 mt-2 max-w-md mx-auto leading-relaxed">
             {isRTL
               ? `سيتم إنشاء ${withoutTokens} رمز QR جديد وفتح صفحة طباعة لـ ${students.length} طالب.`
               : `Will generate ${withoutTokens} new QR codes and open a print sheet for ${students.length} students.`}
@@ -184,9 +175,9 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
           <button
             onClick={handlePrint}
             disabled={pending || students.length === 0}
-            className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-purple-600 text-white text-sm font-bold hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+            className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-purple text-white text-sm font-bold hover:shadow-glow-purple transition-shadow disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
           >
-            <Printer className="w-4 h-4" />
+            <Printer className="w-5 h-5" />
             {pending
               ? isRTL
                 ? 'جاري التحضير...'
@@ -196,9 +187,11 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
               : 'Print all'}
           </button>
           {error && (
-            <p className="mt-4 text-sm text-rose-600 font-semibold">{error}</p>
+            <div className="mt-4 px-4 py-3 rounded-xl bg-error-50 border-2 border-error-200">
+              <p className="text-sm text-error-700 font-semibold">{error}</p>
+            </div>
           )}
-        </motion.section>
+        </section>
       </div>
     </div>
   );

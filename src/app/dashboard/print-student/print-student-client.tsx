@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import {
   Printer,
   Search,
@@ -153,10 +152,8 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <motion.button
+            <button
               onClick={selected.size === students.length ? clearAll : selectAll}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
               className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border-2 border-slate-200 hover:border-primary-300 hover:bg-primary-50 transition-all shadow-sm"
             >
               {selected.size === students.length && students.length > 0
@@ -166,13 +163,11 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
                 : isRTL
                 ? 'تحديد الكل'
                 : 'Select all'}
-            </motion.button>
-            <motion.button
+            </button>
+            <button
               onClick={handlePrint}
               disabled={selected.size === 0 || pending}
-              whileHover={{ scale: selected.size === 0 ? 1 : 1.02 }}
-              whileTap={{ scale: selected.size === 0 ? 1 : 0.98 }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-purple text-white text-sm font-bold hover:shadow-glow-purple disabled:opacity-50 disabled:cursor-not-allowed shadow-lg transition-all"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-purple text-white text-sm font-bold hover:shadow-glow-purple disabled:opacity-50 disabled:cursor-not-allowed shadow-lg transition-shadow"
             >
               <Printer className="w-4 h-4" />
               {pending
@@ -180,13 +175,11 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
                   ? 'جاري الطباعة...'
                   : 'Printing...'
                 : `${isRTL ? 'طباعة' : 'Print'} (${selected.size})`}
-            </motion.button>
+            </button>
           </div>
         </header>
 
-        <motion.div 
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div 
           className="rounded-2xl bg-white border-2 border-slate-200 shadow-md p-4 hover:shadow-lg transition-shadow"
         >
           <div className="relative">
@@ -200,25 +193,17 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
               className={`w-full ${isRTL ? 'pr-11 pl-4' : 'pl-11 pr-4'} py-3.5 rounded-xl border-2 border-transparent bg-slate-50 focus:border-primary-400 focus:bg-white focus:ring-4 focus:ring-primary-100 outline-none text-sm font-medium transition-all`}
             />
           </div>
-        </motion.div>
+        </div>
 
         {isLoading ? (
           <div className="text-center py-16">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-              className="w-12 h-12 mx-auto mb-4 border-4 border-primary-200 border-t-primary-600 rounded-full"
-            />
+            <div className="w-12 h-12 mx-auto mb-4 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
             <p className="text-slate-500 text-sm font-medium">
               {isRTL ? 'جاري التحميل...' : 'Loading...'}
             </p>
           </div>
         ) : students.length === 0 ? (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-center py-16 rounded-2xl bg-white border-2 border-dashed border-slate-300"
-          >
+          <div className="text-center py-16 rounded-2xl bg-white border-2 border-dashed border-slate-300">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
               <Search className="w-8 h-8 text-slate-400" />
             </div>
@@ -228,21 +213,16 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
             <p className="text-slate-500 text-sm">
               {isRTL ? 'جرب البحث بكلمات مختلفة' : 'Try searching with different keywords'}
             </p>
-          </motion.div>
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-            {students.map((s, i) => {
+            {students.map((s) => {
               const isSelected = selected.has(s.id);
               return (
-                <motion.button
+                <button
                   key={s.id}
                   type="button"
                   onClick={() => toggle(s.id)}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(i * 0.02, 0.5), type: "spring", stiffness: 300, damping: 24 }}
-                  whileHover={{ scale: 1.02, y: -2 }}
-                  whileTap={{ scale: 0.98 }}
                   className={`relative text-left rounded-2xl border-2 p-5 transition-all ${
                     isSelected
                       ? 'border-primary-500 bg-gradient-to-br from-primary-50 to-purple-50 shadow-lg shadow-primary-200/50'
@@ -250,13 +230,9 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
                   }`}
                 >
                   {isSelected && (
-                    <motion.span 
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className="absolute top-3 right-3 w-7 h-7 rounded-full bg-gradient-purple text-white flex items-center justify-center shadow-lg"
-                    >
+                    <span className="absolute top-3 right-3 w-7 h-7 rounded-full bg-gradient-purple text-white flex items-center justify-center shadow-lg">
                       <CheckCircle2 className="w-4 h-4" />
-                    </motion.span>
+                    </span>
                   )}
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 rounded-xl ${isSelected ? 'bg-gradient-purple' : 'bg-gradient-to-br from-primary-400 to-purple-500'} text-white font-bold text-lg flex items-center justify-center shrink-0 shadow-md`}>
@@ -284,7 +260,7 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
                       </span>
                     )}
                   </div>
-                </motion.button>
+                </button>
               );
             })}
           </div>

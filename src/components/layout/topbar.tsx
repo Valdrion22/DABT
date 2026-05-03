@@ -644,7 +644,7 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
                     {user?.name || 'User'}
                   </span>
                   <span className="text-[10px] text-zinc-500 leading-tight">
-                    {user?.role || 'Teacher'}
+                    {user?.activeRole || user?.role || 'Teacher'}
                   </span>
                 </div>
               </>

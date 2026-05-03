@@ -8,8 +8,10 @@ import { Button } from '@/components/ui/button';
 import { getNavigationByRole } from '@/lib/config/navigation-by-role';
 import { NavSection } from '@/components/navigation/nav-section';
 import { UserProfileCard } from './user-profile-card';
+import { RoleSwitcher } from './role-switcher';
 import { QuickActions } from './quick-actions';
 import {} from './dabt-logo-icon';
+import { useSupabaseAuth } from '@/hooks/use-supabase-auth';
 
 interface MobileNavProps {
   /** Whether the mobile nav is open */
@@ -34,16 +36,10 @@ interface MobileNavProps {
  */
 export const MobileNav = memo(function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const pathname = usePathname() ?? '/';
+  const { user, switchRole } = useSupabaseAuth();
 
-  // TODO: Replace with actual user data from context/API
-  const mockUser = {
-    name: 'محمد أحمد',
-    role: 'Teacher • Grade 7-10',
-    isOnline: true
-  };
-
-  // Get role-based navigation (TODO: Get from auth context)
-  const userRole = 'teacher'; // TODO: Get from session/auth
+  // Get role-based navigation
+  const userRole = user?.activeRole || user?.role || 'teacher';
   const navigationConfig = getNavigationByRole(userRole);
 
   // Focus trap: Focus first interactive element when opened
@@ -183,9 +179,22 @@ export const MobileNav = memo(function MobileNav({ isOpen, onClose }: MobileNavP
         </div>
 
         {/* User Profile Card */}
-        <div className="px-4 py-4 border-t border-zinc-100 bg-white">
+        <div className="px-4 py-4 border-t border-zinc-100 bg-white space-y-3">
+          {/* Role Switcher - Only show if user has multiple roles */}
+          {user && switchRole && (
+            <RoleSwitcher
+              activeRole={user.activeRole || user.role}
+              availableRoles={user.roles || [user.role]}
+              onRoleSwitch={switchRole}
+            />
+          )}
+          
           <UserProfileCard
-            user={mockUser}
+            user={{
+              name: user?.fullNameAr || 'مستخدم',
+              role: user?.activeRole || user?.role || 'User',
+              isOnline: true
+            }}
             variant="compact"
             onClick={handleProfileClick}
           />

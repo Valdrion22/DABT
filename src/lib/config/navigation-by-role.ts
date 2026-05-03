@@ -13,6 +13,7 @@ import {
   Calendar,
   Clock,
   BookOpen,
+  GitMerge,
 } from 'lucide-react';
 import type { NavigationConfig } from './navigation.config';
 
@@ -361,6 +362,13 @@ export const attendanceOfficerNavigation: NavigationConfig = {
           labelAr: 'الفصول',
           href: '/dashboard/absences/classes',
           ariaLabel: 'View by class'
+        },
+        {
+          icon: GitMerge,
+          label: 'Exit Reconciliation',
+          labelAr: 'مطابقة الخروج',
+          href: '/dashboard/absences/reconciliation',
+          ariaLabel: 'Reconcile absences with exits'
         },
         {
           icon: FileText,

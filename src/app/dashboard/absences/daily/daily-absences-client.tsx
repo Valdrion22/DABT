@@ -301,25 +301,25 @@ export function DailyAbsencesClient({
         className="bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] overflow-hidden"
       >
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full" dir={language === 'ar' ? 'rtl' : 'ltr'}>
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>
-                <th className="px-6 py-4 text-left text-sm font-bold text-slate-700">
+                <th className={`px-6 py-4 text-sm font-bold text-slate-700 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                   {language === 'ar' ? 'الطالب' : 'Student'}
                 </th>
-                <th className="px-6 py-4 text-left text-sm font-bold text-slate-700">
+                <th className={`px-6 py-4 text-sm font-bold text-slate-700 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                   {language === 'ar' ? 'الفصل' : 'Class'}
                 </th>
-                <th className="px-6 py-4 text-left text-sm font-bold text-slate-700">
+                <th className={`px-6 py-4 text-sm font-bold text-slate-700 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                   {language === 'ar' ? 'الحالة' : 'Status'}
                 </th>
-                <th className="px-6 py-4 text-left text-sm font-bold text-slate-700">
+                <th className={`px-6 py-4 text-sm font-bold text-slate-700 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                   {language === 'ar' ? 'الحصص' : 'Periods'}
                 </th>
-                <th className="px-6 py-4 text-left text-sm font-bold text-slate-700">
+                <th className={`px-6 py-4 text-sm font-bold text-slate-700 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                   {language === 'ar' ? 'الحصة الأولى' : 'First Period'}
                 </th>
-                <th className="px-6 py-4 text-right text-sm font-bold text-slate-700">
+                <th className={`px-6 py-4 text-sm font-bold text-slate-700 ${language === 'ar' ? 'text-left' : 'text-right'}`}>
                   {language === 'ar' ? 'الإجراءات' : 'Actions'}
                 </th>
               </tr>
@@ -346,7 +346,7 @@ export function DailyAbsencesClient({
               ) : (
                 absences.map((record: any) => (
                   <tr key={record.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4">
+                    <td className={`px-6 py-4 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                       <div>
                         <p className="font-bold text-slate-900 tracking-tight">
                           {language === 'ar' ? record.students?.full_name_ar : record.students?.full_name_en || record.students?.full_name_ar}
@@ -356,15 +356,15 @@ export function DailyAbsencesClient({
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className={`px-6 py-4 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                       <span className="text-sm font-bold text-slate-700">
                         Grade {record.students?.grade} - {record.students?.section}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className={`px-6 py-4 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                       {getStatusBadge(record.computed_status)}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className={`px-6 py-4 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                       <div className="text-sm text-slate-600">
                         {record.computed_status === 'pending_review' ? (
                           <span className="text-purple-600 font-semibold">
@@ -377,13 +377,13 @@ export function DailyAbsencesClient({
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className={`px-6 py-4 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
                       {record.first_period_status ? getStatusBadge(record.first_period_status) : (
                         <span className="text-xs text-slate-400">{language === 'ar' ? 'غير متوفر' : 'N/A'}</span>
                       )}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-end gap-2">
+                    <td className={`px-6 py-4 ${language === 'ar' ? 'text-left' : 'text-right'}`}>
+                      <div className={`flex items-center gap-2 ${language === 'ar' ? 'justify-start' : 'justify-end'}`}>
                         <button
                           onClick={() => setEditingRecord(record)}
                           className="p-2 rounded-[10px] bg-purple-50 hover:bg-purple-100 text-purple-600 transition-colors"

@@ -9,6 +9,8 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 interface UserRecord {
   role: string;
+  roles?: string[] | null;
+  active_role?: string | null;
   school_id: string;
   person_id: number;
   full_name_ar: string;
@@ -136,7 +138,7 @@ async function findUserRecord(
 ): Promise<UserRecord | null> {
   const { data, error } = await supabase
     .from('users')
-    .select('role, school_id, person_id, full_name_ar, full_name_en')
+    .select('role, roles, active_role, school_id, person_id, full_name_ar, full_name_en')
     .eq(column, value)
     .limit(2);
 
@@ -217,18 +219,25 @@ function parseFromDatabase(
   // This ensures teachers can always fetch their schedule
   const personId = userData.role === 'teacher' ? authUser.id : (userData.person_id || 0);
 
+  // Use active_role if available, fallback to role
+  const activeRole = userData.active_role || userData.role;
+  const roles = userData.roles || [userData.role];
+
   console.log('👤 Parsed user from DB:', {
     userId: authUser.id,
-    role: userData.role,
+    role: activeRole,
+    roles,
     personId,
-    isTeacher: userData.role === 'teacher'
+    isTeacher: activeRole === 'teacher'
   });
 
   return {
     id: authUser.id,
     email: authUser.email,
     phone: authUser.phone,
-    role: userData.role,
+    role: activeRole,
+    roles,
+    activeRole,
     schoolId: String(userData.school_id),
     personId,
     fullNameAr: userData?.full_name_ar || 'مستخدم',

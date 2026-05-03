@@ -51,11 +51,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       'yard supervisor': 'teacher',
     };
     
-    const role = user?.role ? roleMapping[user.role.toLowerCase()] || 'teacher' : 'teacher';
+    const activeRole = user?.activeRole || user?.role;
+    const role = activeRole ? roleMapping[activeRole.toLowerCase()] || 'teacher' : 'teacher';
     const config = getNavigationByRole(role);
     
     return { userRole: role, navigationConfig: config };
-  }, [user?.role]); // Only recompute when user.role changes
+  }, [user?.activeRole, user?.role]); // Recompute when active role changes
 
   // Map navigation config to NavSection format for AppShell
   const sections: NavSection[] = useMemo(() => {
@@ -94,7 +95,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         await prefetchAll({
           schoolId: session.schoolId,
           personId: typeof session.personId === 'number' ? session.personId : undefined,
-          role: user?.role,
+          role: user?.activeRole || user?.role,
         });
       } catch (error) {
         console.error('Prefetch failed:', error);
@@ -102,7 +103,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     };
     
     prefetch();
-  }, [session?.schoolId, session?.personId, user?.role]);
+  }, [session?.schoolId, session?.personId, user?.activeRole, user?.role]);
 
   // Notification polling removed — useNotificationTracking hook in topbar/topbar-mobile handles it
 
@@ -375,7 +376,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     id: user?.id || '1',
     name: user?.name || 'User',
     nameAr: user?.nameAr || 'مستخدم',
-    role: user?.role || 'Teacher',
+    role: user?.activeRole || user?.role || 'Teacher',
     roleAr: user?.roleAr || 'معلم',
   };
 

@@ -41,12 +41,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Class ID and date required' }, { status: 400 });
     }
     
-    // Mark only students in the provided class.
+    // Get class details (grade/section)
+    const { data: classData, error: classError } = await supabase
+      .from('classes')
+      .select('grade, section')
+      .eq('id', classId)
+      .eq('school_id', schoolId)
+      .single();
+    
+    if (classError || !classData) {
+      return NextResponse.json({ error: 'Class not found' }, { status: 404 });
+    }
+    
+    // Mark only students in the provided class (by grade/section)
     const { data: students, error: studentsError } = await supabase
       .from('students')
       .select('id')
       .eq('school_id', schoolId)
-      .eq('class_id', classId)
+      .eq('grade', String(classData.grade))
+      .eq('section', classData.section)
       .eq('is_active', true);
     
     if (studentsError) {

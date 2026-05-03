@@ -133,5 +133,27 @@ export function useSupabaseAuth(): AuthHook {
     }
   };
 
-  return { user, session, loading, signOut, refreshSession };
+  const switchRole = async (newRole: string): Promise<boolean> => {
+    try {
+      const response = await fetch('/api/auth/switch-role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newRole })
+      });
+
+      if (!response.ok) {
+        console.error('Failed to switch role');
+        return false;
+      }
+
+      // Refresh session to get updated user data
+      await refreshSession();
+      return true;
+    } catch (error) {
+      console.error('Error switching role:', error);
+      return false;
+    }
+  };
+
+  return { user, session, loading, signOut, refreshSession, switchRole };
 }
