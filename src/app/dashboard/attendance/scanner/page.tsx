@@ -502,8 +502,8 @@ function AttendanceScannerContent() {
   // Handle scan result (from QR code)
   const handleScan = useCallback(async (qrValue: string, position?: { x: number; y: number }) => {
     setStudents(prev => {
-      // QR code contains student_id_number (e.g., "179"), not database id
-      const student = prev.find(s => s.studentId === qrValue);
+      // Match by student_id_number OR database id (card_token encodes database id)
+      const student = prev.find(s => s.studentId === qrValue || s.id === qrValue);
       if (!student || student.isPresent) return prev;
 
       // Show scanned name
@@ -562,7 +562,7 @@ function AttendanceScannerContent() {
       }
 
       return prev.map(s =>
-        s.studentId === qrValue
+        (s.studentId === qrValue || s.id === qrValue)
           ? { ...s, isPresent: true, scannedAt: new Date().toISOString() }
           : s
       );
