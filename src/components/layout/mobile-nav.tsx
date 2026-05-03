@@ -1,17 +1,19 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, memo } from 'react';
+import { useEffect, memo, useState, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { X, LogOut, HelpCircle, Settings } from 'lucide-react';
+import { X, LogOut, HelpCircle, Settings, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getNavigationByRole } from '@/lib/config/navigation-by-role';
-import { NavSection } from '@/components/navigation/nav-section';
+import { NavItem } from '@/components/navigation/nav-item';
 import { UserProfileCard } from './user-profile-card';
 import { RoleSwitcher } from './role-switcher';
 import { QuickActions } from './quick-actions';
 import {} from './dabt-logo-icon';
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth';
+import { useTranslation } from '@/lib/i18n';
+import type { NavigationItem } from '@/lib/config/navigation.config';
 
 interface MobileNavProps {
   /** Whether the mobile nav is open */
@@ -29,6 +31,7 @@ interface MobileNavProps {
  * - Backdrop with fade animation and blur
  * - Touch-friendly close gestures
  * - Role-based navigation items
+ * - Collapsible sections with state persistence
  * - Reusable components (Logo, Profile, QuickActions)
  * - Optimized for mobile devices
  * - Accessibility: Focus trap, Escape key, ARIA labels
@@ -37,10 +40,53 @@ interface MobileNavProps {
 export const MobileNav = memo(function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const pathname = usePathname() ?? '/';
   const { user, switchRole } = useSupabaseAuth();
+  const { language } = useTranslation();
 
   // Get role-based navigation
   const userRole = user?.activeRole || user?.role || 'teacher';
   const navigationConfig = getNavigationByRole(userRole);
+
+  // Collapsible section state - default all expanded, persist to localStorage
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') {
+      // Default: all sections expanded on server
+      const allSectionIds = navigationConfig.sections.map(s => s.id);
+      return new Set(allSectionIds);
+    }
+    const stored = localStorage.getItem('mobile-nav-expanded-sections');
+    if (stored) {
+      try {
+        return new Set(JSON.parse(stored));
+      } catch {
+        // Fallback: all sections expanded
+        const allSectionIds = navigationConfig.sections.map(s => s.id);
+        return new Set(allSectionIds);
+      }
+    }
+    // Default: all sections expanded
+    const allSectionIds = navigationConfig.sections.map(s => s.id);
+    return new Set(allSectionIds);
+  });
+
+  // Persist expanded sections to localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('mobile-nav-expanded-sections', JSON.stringify([...expandedSections]));
+    }
+  }, [expandedSections]);
+
+  // Toggle section expand/collapse
+  const toggleSection = useCallback((sectionId: string) => {
+    setExpandedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(sectionId)) {
+        next.delete(sectionId);
+      } else {
+        next.add(sectionId);
+      }
+      return next;
+    });
+  }, []);
 
   // Focus trap: Focus first interactive element when opened
   useEffect(() => {
@@ -128,19 +174,59 @@ export const MobileNav = memo(function MobileNav({ isOpen, onClose }: MobileNavP
           </div>
         </div>
 
-        {/* Navigation Sections with smooth scroll */}
+        {/* Navigation Sections with smooth scroll and collapsible sections */}
         <nav 
           className="flex-1 px-4 py-6 space-y-6 overflow-y-auto overscroll-contain scrollbar-hide"
           aria-label="Main navigation"
         >
-          {navigationConfig.sections.map((section) => (
-            <NavSection
-              key={section.id}
-              section={section}
-              currentPath={pathname}
-              onItemClick={onClose}
-            />
-          ))}
+          {navigationConfig.sections.map((section) => {
+            const isSectionExpanded = expandedSections.has(section.id);
+            
+            return (
+              <div key={section.id} className="space-y-2">
+                <button
+                  onClick={() => toggleSection(section.id)}
+                  className="w-full flex items-center justify-between px-3 text-xs font-semibold text-zinc-400 uppercase tracking-wider hover:text-zinc-600 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 rounded"
+                  aria-expanded={isSectionExpanded}
+                  aria-label={`${isSectionExpanded ? 'Collapse' : 'Expand'} ${language === 'ar' ? section.titleAr : section.title} section`}
+                >
+                  <span>{language === 'ar' ? section.titleAr : section.title}</span>
+                  <ChevronDown 
+                    className={cn(
+                      "w-4 h-4 transition-transform duration-200",
+                      isSectionExpanded ? "rotate-0" : "-rotate-90"
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+                
+                {/* Items - animate collapse/expand */}
+                <div 
+                  className={cn(
+                    "overflow-hidden transition-all duration-200",
+                    isSectionExpanded ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"
+                  )}
+                >
+                  <ul className="space-y-1">
+                    {section.items.map((navItem) => {
+                      const item = navItem as NavigationItem;
+                      const isActive = pathname === item.href;
+                      
+                      return (
+                        <li key={item.href}>
+                          <NavItem
+                            item={item}
+                            isActive={isActive}
+                            onClick={onClose}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </div>
+            );
+          })}
         </nav>
 
         {/* Quick Actions */}

@@ -26,9 +26,9 @@ import type { NavigationConfig } from './navigation.config';
 export const teacherNavigation: NavigationConfig = {
   sections: [
     {
-      id: 'main-menu',
-      title: 'Main Menu',
-      titleAr: 'القائمة الرئيسية',
+      id: 'main',
+      title: 'Main',
+      titleAr: 'الرئيسية',
       items: [
         {
           icon: LayoutDashboard,
@@ -38,12 +38,54 @@ export const teacherNavigation: NavigationConfig = {
           ariaLabel: 'Navigate to Dashboard'
         },
         {
+          icon: ScanLine,
+          label: 'Scanner',
+          labelAr: 'الماسح الضوئي',
+          href: '/dashboard/scanner',
+          ariaLabel: 'Navigate to Scanner'
+        },
+        {
+          icon: Users,
+          label: 'Students',
+          labelAr: 'الطلاب',
+          href: '/dashboard/students',
+          ariaLabel: 'View students'
+        },
+      ]
+    },
+    {
+      id: 'daily-tasks',
+      title: 'Daily Tasks',
+      titleAr: 'المهام اليومية',
+      items: [
+        {
+          icon: Calendar,
+          label: 'Attendance',
+          labelAr: 'الحضور',
+          href: '/dashboard/attendance',
+          ariaLabel: 'Manage attendance'
+        },
+        {
           icon: LogOut,
           label: 'Exit Management',
           labelAr: 'إدارة الخروج',
           href: '/dashboard/exits',
           ariaLabel: 'Navigate to Exit Management'
         },
+        {
+          icon: Flag,
+          label: 'Behavior',
+          labelAr: 'السلوك',
+          href: '/dashboard/behavior',
+          ariaLabel: 'Log behavior incidents'
+        },
+      ]
+    },
+    {
+      id: 'history',
+      title: 'History & Reports',
+      titleAr: 'السجل والتقارير',
+      items: [
         {
           icon: History,
           label: 'History',
@@ -52,11 +94,11 @@ export const teacherNavigation: NavigationConfig = {
           ariaLabel: 'Navigate to History'
         },
         {
-          icon: ScanLine,
-          label: 'Scanner',
-          labelAr: 'الماسح الضوئي',
-          href: '/dashboard/scanner',
-          ariaLabel: 'Navigate to Scanner'
+          icon: Search,
+          label: 'Find Student',
+          labelAr: 'البحث عن طالب',
+          href: '/dashboard/find-student',
+          ariaLabel: 'Search for students'
         },
       ]
     },
@@ -100,6 +142,13 @@ export const principalNavigation: NavigationConfig = {
           ariaLabel: 'Navigate to Dashboard'
         },
         {
+          icon: BarChart3,
+          label: 'Analytics',
+          labelAr: 'التحليلات',
+          href: '/dashboard/analytics',
+          ariaLabel: 'View analytics and insights'
+        },
+        {
           icon: Search,
           label: 'Search Students',
           labelAr: 'البحث عن طالب',
@@ -110,8 +159,8 @@ export const principalNavigation: NavigationConfig = {
     },
     {
       id: 'monitoring',
-      title: 'Monitoring (View Only)',
-      titleAr: 'المراقبة (عرض فقط)',
+      title: 'Monitoring',
+      titleAr: 'المراقبة',
       items: [
         {
           icon: Calendar,
@@ -137,23 +186,23 @@ export const principalNavigation: NavigationConfig = {
       ]
     },
     {
-      id: 'intelligence',
-      title: 'Intelligence',
-      titleAr: 'التحليلات',
+      id: 'reports',
+      title: 'Reports & Data',
+      titleAr: 'التقارير والبيانات',
       items: [
-        {
-          icon: BarChart3,
-          label: 'Analytics',
-          labelAr: 'التحليلات',
-          href: '/dashboard/analytics',
-          ariaLabel: 'View analytics and insights'
-        },
         {
           icon: FileText,
           label: 'Reports',
           labelAr: 'التقارير',
           href: '/dashboard/reports',
           ariaLabel: 'Generate and export reports'
+        },
+        {
+          icon: Users,
+          label: 'Students',
+          labelAr: 'الطلاب',
+          href: '/dashboard/students',
+          ariaLabel: 'View all students'
         },
       ]
     },
@@ -213,16 +262,16 @@ export const studentAffairsNavigation: NavigationConfig = {
       ]
     },
     {
-      id: 'cards',
-      title: 'Student Cards',
-      titleAr: 'بطاقات الطلاب',
+      id: 'printing',
+      title: 'Printing & Cards',
+      titleAr: 'الطباعة والبطاقات',
       items: [
         {
           icon: ScanLine,
-          label: 'Manage Cards',
-          labelAr: 'إدارة البطاقات',
-          href: '/dashboard/cards',
-          ariaLabel: 'Manage student QR cards'
+          label: 'Print Student Card',
+          labelAr: 'طباعة بطاقة طالب',
+          href: '/dashboard/print-student',
+          ariaLabel: 'Print individual student card'
         },
         {
           icon: ScanLine,
@@ -233,10 +282,17 @@ export const studentAffairsNavigation: NavigationConfig = {
         },
         {
           icon: ScanLine,
-          label: 'Print Student Card',
-          labelAr: 'طباعة بطاقة طالب',
-          href: '/dashboard/print-student',
-          ariaLabel: 'Print individual student card'
+          label: 'Print Teachers',
+          labelAr: 'طباعة بطاقات المعلمين',
+          href: '/dashboard/print-teachers',
+          ariaLabel: 'Print teacher QR cards'
+        },
+        {
+          icon: ScanLine,
+          label: 'Manage Cards',
+          labelAr: 'إدارة البطاقات',
+          href: '/dashboard/cards',
+          ariaLabel: 'Manage student QR cards'
         },
       ]
     },
@@ -324,17 +380,31 @@ export const studentAffairsNavigation: NavigationConfig = {
 export const attendanceOfficerNavigation: NavigationConfig = {
   sections: [
     {
-      id: 'absences',
-      title: 'Absence Management',
-      titleAr: 'إدارة الغياب',
+      id: 'overview',
+      title: 'Overview',
+      titleAr: 'نظرة عامة',
       items: [
         {
           icon: LayoutDashboard,
-          label: 'Overview',
-          labelAr: 'نظرة عامة',
+          label: 'Dashboard',
+          labelAr: 'لوحة التحكم',
           href: '/dashboard/absences',
           ariaLabel: 'Navigate to Absences Overview'
         },
+        {
+          icon: Search,
+          label: 'Student Search',
+          labelAr: 'البحث عن طالب',
+          href: '/dashboard/absences/students',
+          ariaLabel: 'Search students'
+        },
+      ]
+    },
+    {
+      id: 'daily-management',
+      title: 'Daily Management',
+      titleAr: 'الإدارة اليومية',
+      items: [
         {
           icon: Calendar,
           label: 'Daily Absences',
@@ -350,19 +420,19 @@ export const attendanceOfficerNavigation: NavigationConfig = {
           ariaLabel: 'First period and late management'
         },
         {
-          icon: Search,
-          label: 'Student Search',
-          labelAr: 'البحث عن طالب',
-          href: '/dashboard/absences/students',
-          ariaLabel: 'Search students'
-        },
-        {
           icon: BookOpen,
           label: 'Classes',
           labelAr: 'الفصول',
           href: '/dashboard/absences/classes',
           ariaLabel: 'View by class'
         },
+      ]
+    },
+    {
+      id: 'reconciliation',
+      title: 'Reconciliation & Audit',
+      titleAr: 'المطابقة والتدقيق',
+      items: [
         {
           icon: GitMerge,
           label: 'Exit Reconciliation',

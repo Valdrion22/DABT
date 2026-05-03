@@ -1,36 +1,15 @@
 'use client';
 
-import { useState, useTransition, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Heart,
-  Clock,
-  Shield,
-  CalendarDays,
-  Infinity as InfinityIcon,
-  Check,
-  Sparkles,
-  Settings2,
-  AlertCircle,
-  Save,
-  X,
-} from 'lucide-react';
+import { useMemo, useState, useTransition } from 'react';
+import { AlertCircle, Check, Save, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
   createHealthCard,
   type HealthCardCreateInput,
 } from '@/lib/api/server/mutations/student-affairs';
+import { createClient } from '@/lib/supabase/client';
+import { useQuery } from '@tanstack/react-query';
 import type { HealthCardTemplateRow } from '@/lib/api/server/queries/student-affairs';
-
-interface Permissions {
-  allow_early_dismissal: boolean;
-  allow_assembly_entry: boolean;
-  allow_recess_entry: boolean;
-  extra_time_minutes: number;
-  min_exit_duration_minutes: number;
-  max_exits_per_day: number | null;
-  requires_scan_return: boolean;
-}
 
 interface HealthCardInlineFormProps {
   studentId: number;
@@ -40,864 +19,584 @@ interface HealthCardInlineFormProps {
   onCancel?: () => void;
 }
 
-type DurationType = 'temporary' | 'yearly' | 'permanent';
+type CardType = 'permanent' | 'temporary' | 'annual';
+type Step = 2 | 3 | 4 | 5 | 6;
 
-const DEFAULT_PERMISSIONS: Permissions = {
-  allow_early_dismissal: false,
-  allow_assembly_entry: false,
-  allow_recess_entry: false,
-  extra_time_minutes: 0,
-  min_exit_duration_minutes: 5,
-  max_exits_per_day: null,
-  requires_scan_return: true,
-};
-
-const DURATION_PRESET_DAYS: Record<DurationType, number | null> = {
-  temporary: 7,
-  yearly: null,
-  permanent: null,
-};
-
-function calculateExpiry(duration: DurationType, customDays?: number) {
-  const now = new Date();
-  if (duration === 'permanent') return null;
-  if (duration === 'yearly') {
-    const yr = now.getFullYear();
-    const end = new Date(yr, 5, 30);
-    if (now > end) end.setFullYear(yr + 1);
-    return end.toISOString();
-  }
-  const days = customDays ?? DURATION_PRESET_DAYS.temporary ?? 7;
-  const d = new Date(now);
-  d.setDate(d.getDate() + days);
-  return d.toISOString();
+interface PracticalPermissions {
+  allow_multiple_exits_without_misuse_flag: boolean;
+  allow_bathroom_any_time: boolean;
+  allow_two_extra_bathroom_exits: boolean;
+  allow_early_building_entry: boolean;
+  allow_leave_5_min_before_recess: boolean;
+  allow_leave_5_min_before_school_end: boolean;
 }
 
-const PRIVILEGE_KEYS = [
+const defaultPracticalPermissions: PracticalPermissions = {
+  allow_multiple_exits_without_misuse_flag: false,
+  allow_bathroom_any_time: false,
+  allow_two_extra_bathroom_exits: false,
+  allow_early_building_entry: false,
+  allow_leave_5_min_before_recess: false,
+  allow_leave_5_min_before_school_end: false,
+};
+
+const permissionDefs = [
   {
-    key: 'allow_early_dismissal' as const,
-    icon: '🚪',
-    titleAr: 'الانصراف المبكر',
-    titleEn: 'Early Dismissal',
-    descAr: 'يستطيع الانصراف قبل نهاية اليوم الدراسي',
-    descEn: 'Can leave before end of school day',
+    key: 'allow_multiple_exits_without_misuse_flag' as const,
+    ar: 'السماح بخروجات متعددة بدون اعتبارها إساءة استخدام',
+    en: 'Allow multiple exits without misuse flag',
   },
   {
-    key: 'allow_assembly_entry' as const,
-    icon: '🚶',
-    titleAr: 'الدخول أثناء الطابور',
-    titleEn: 'Skip Assembly',
-    descAr: 'يستطيع دخول المبنى أثناء الطابور الصباحي',
-    descEn: 'Can enter the building during morning assembly',
+    key: 'allow_bathroom_any_time' as const,
+    ar: 'السماح بدخول دورة المياه في أي وقت',
+    en: 'Allow bathroom access at any time',
   },
   {
-    key: 'allow_recess_entry' as const,
-    icon: '🏫',
-    titleAr: 'الدخول أثناء الفسحة',
-    titleEn: 'Skip Recess',
-    descAr: 'يستطيع البقاء داخل المبنى أثناء الفسحة',
-    descEn: 'Can stay inside during recess',
+    key: 'allow_two_extra_bathroom_exits' as const,
+    ar: 'السماح بخروجين إضافيين لدورة المياه',
+    en: 'Allow two extra bathroom exits',
   },
   {
-    key: 'requires_scan_return' as const,
-    icon: '📱',
-    titleAr: 'مسح QR عند العودة',
-    titleEn: 'QR Scan on Return',
-    descAr: 'يجب مسح بطاقة QR عند العودة من الخروج',
-    descEn: 'Must scan QR card when returning from an exit',
+    key: 'allow_early_building_entry' as const,
+    ar: 'السماح بالدخول المبكر للمبنى صباحاً',
+    en: 'Allow early building entry in the morning',
+  },
+  {
+    key: 'allow_leave_5_min_before_recess' as const,
+    ar: 'السماح بالخروج قبل الفسحة بخمس دقائق',
+    en: 'Allow leaving class 5 minutes before recess',
+  },
+  {
+    key: 'allow_leave_5_min_before_school_end' as const,
+    ar: 'السماح بالخروج قبل نهاية اليوم بخمس دقائق',
+    en: 'Allow leaving class 5 minutes before school end',
   },
 ];
 
 export function HealthCardInlineForm({
   studentId,
   studentName,
-  templates,
   onCreated,
   onCancel,
 }: HealthCardInlineFormProps) {
   const { language } = useTranslation();
   const isRTL = language === 'ar';
-
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [pending, startTransition] = useTransition();
+
+  const [step, setStep] = useState<Step>(2);
   const [error, setError] = useState<string | null>(null);
-
-  const [templateKey, setTemplateKey] = useState<string | null>(null);
-  const [durationType, setDurationType] = useState<DurationType>('temporary');
-  const [tempDays, setTempDays] = useState(7);
-  const [permissions, setPermissions] = useState<Permissions>(DEFAULT_PERMISSIONS);
-  const [conditionDetails, setConditionDetails] = useState('');
-  const [notes, setNotes] = useState('');
-
-  const selectedTemplate = useMemo(
-    () => templates.find((t) => t.template_key === templateKey) ?? null,
-    [templates, templateKey]
+  const [cardType, setCardType] = useState<CardType>('temporary');
+  const [permissions, setPermissions] = useState<PracticalPermissions>(
+    defaultPracticalPermissions
+  );
+  const [internalNote, setInternalNote] = useState('');
+  const [teacherVisibleNote, setTeacherVisibleNote] = useState('');
+  const [emergencyInstruction, setEmergencyInstruction] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [existingHandling, setExistingHandling] = useState<'block' | 'replace'>(
+    'block'
   );
 
-  const expiryISO = useMemo(
-    () => calculateExpiry(durationType, tempDays),
-    [durationType, tempDays]
-  );
+  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
-  const expiryLabel = useMemo(() => {
-    if (durationType === 'permanent')
-      return isRTL ? 'دائم — لا تنتهي' : 'Permanent — never expires';
-    if (durationType === 'yearly')
+  const { data: activeCards = [] } = useQuery({
+    queryKey: ['health-card-active-warning', studentId],
+    queryFn: async () => {
+      const supabase = createClient();
+      const { data } = await supabase
+        .from('health_cards')
+        .select('id, card_type, duration_type, expires_at, is_active')
+        .eq('student_id', studentId)
+        .eq('is_active', true)
+        .limit(5);
+      return data ?? [];
+    },
+    enabled: !!studentId,
+  });
+
+  const hasActiveCard = activeCards.length > 0;
+
+  const teacherViewSummary = useMemo(() => {
+    const enabled = permissionDefs.filter((p) => permissions[p.key]);
+    const labels = enabled.map((p) => (isRTL ? p.ar : p.en));
+    return labels;
+  }, [permissions, isRTL]);
+
+  const canContinueFromType =
+    cardType !== 'temporary' || (startDate.length > 0 && endDate.length > 0);
+  const tempDatesValid =
+    cardType !== 'temporary' ||
+    (startDate.length > 0 && endDate.length > 0 && endDate >= startDate);
+
+  function mapError(msg: string) {
+    if (msg === 'ACTIVE_CARD_EXISTS') {
       return isRTL
-        ? 'سنوي — تنتهي نهاية العام الدراسي'
-        : 'Yearly — expires end of school year';
-    return isRTL
-      ? `مؤقت — تنتهي بعد ${tempDays} يوم`
-      : `Temporary — expires in ${tempDays} day${tempDays === 1 ? '' : 's'}`;
-  }, [durationType, tempDays, isRTL]);
+        ? 'يوجد بطاقة صحية نشطة بالفعل. اختر "استبدال" أو قم بأرشفة البطاقة الحالية.'
+        : 'An active health card already exists. Choose "Replace" or archive the current card.';
+    }
+    if (msg === 'TEMPORARY_DATES_REQUIRED') {
+      return isRTL
+        ? 'البطاقة المؤقتة تحتاج تاريخ بداية ونهاية.'
+        : 'Temporary card requires start and end dates.';
+    }
+    if (msg === 'TEMPORARY_END_BEFORE_START') {
+      return isRTL
+        ? 'تاريخ النهاية يجب أن يكون بعد أو يساوي تاريخ البداية.'
+        : 'End date must be after or equal to start date.';
+    }
+    return msg;
+  }
 
-  const applyTemplate = (tpl: HealthCardTemplateRow) => {
-    setTemplateKey(tpl.template_key);
-    const next = (tpl.card_type as DurationType) ?? 'temporary';
-    setDurationType(next);
-    setPermissions({
-      allow_early_dismissal: !!tpl.allow_early_dismissal,
-      allow_assembly_entry: !!tpl.allow_assembly_entry,
-      allow_recess_entry: !!tpl.allow_recess_entry,
-      extra_time_minutes: tpl.extra_time_minutes ?? 0,
-      min_exit_duration_minutes: tpl.min_exit_duration_minutes ?? 5,
-      max_exits_per_day: null,
-      requires_scan_return: tpl.requires_scan_return ?? true,
-    });
-    setStep(2);
-  };
+  function buildPayload(): HealthCardCreateInput {
+    // Map practical permissions to legacy fields still used by exits/scanner
+    const allowEarlyDismissal = permissions.allow_leave_5_min_before_school_end;
+    const allowAssemblyEntry = permissions.allow_early_building_entry;
+    const allowRecessEntry = permissions.allow_leave_5_min_before_recess;
+    const extraTime = permissions.allow_two_extra_bathroom_exits ? 5 : 0;
+    const maxExits = permissions.allow_two_extra_bathroom_exits ? 2 : null;
 
-  const startBlank = () => {
-    setTemplateKey(null);
-    setDurationType('temporary');
-    setPermissions(DEFAULT_PERMISSIONS);
-    setStep(2);
-  };
-
-  const handleSubmit = () => {
-    setError(null);
-    const payload: HealthCardCreateInput = {
+    return {
       student_id: studentId,
-      template_key: templateKey,
-      condition_type: selectedTemplate?.template_key ?? 'other',
-      condition_details: conditionDetails.trim() || null,
-      duration_type: durationType,
-      expires_at: expiryISO,
-      allow_early_dismissal: permissions.allow_early_dismissal,
-      allow_assembly_entry: permissions.allow_assembly_entry,
-      allow_recess_entry: permissions.allow_recess_entry,
-      extra_time_minutes: permissions.extra_time_minutes,
-      min_exit_duration_minutes: permissions.min_exit_duration_minutes,
-      max_exits_per_day: permissions.max_exits_per_day,
-      requires_scan_return: permissions.requires_scan_return,
+      condition_type: 'other',
+      condition_details: null,
+      duration_type:
+        cardType === 'annual'
+          ? 'yearly'
+          : cardType === 'permanent'
+          ? 'permanent'
+          : 'temporary',
+      card_type: cardType,
+      start_date: cardType === 'temporary' ? startDate : cardType === 'permanent' ? today : null,
+      end_date: cardType === 'temporary' ? endDate : null,
+      allow_early_dismissal: allowEarlyDismissal,
+      allow_assembly_entry: allowAssemblyEntry,
+      allow_recess_entry: allowRecessEntry,
+      extra_time_minutes: extraTime,
+      min_exit_duration_minutes: permissions.allow_bathroom_any_time ? 1 : 5,
+      max_exits_per_day: maxExits,
+      requires_scan_return: true,
       visibility_level: 'permissions_only',
-      notes: notes.trim() || null,
+      internal_note: internalNote.trim() || null,
+      teacher_visible_note: teacherVisibleNote.trim() || null,
+      emergency_instruction: emergencyInstruction.trim() || null,
+      ...permissions,
+      existing_active_handling: existingHandling,
     };
+  }
+
+  function submit() {
+    setError(null);
+    if (!tempDatesValid) {
+      setError(
+        isRTL
+          ? 'تاريخ النهاية يجب أن يكون بعد أو يساوي تاريخ البداية.'
+          : 'End date must be after or equal to start date.'
+      );
+      return;
+    }
 
     startTransition(async () => {
-      const res = await createHealthCard(payload);
+      const res = await createHealthCard(buildPayload());
       if (!res.success) {
-        setError(res.error || 'Failed to create card');
+        setError(mapError(res.error || 'Failed to create card'));
         return;
       }
       onCreated?.();
     });
-  };
+  }
+
+  function stepTitle(s: Step) {
+    if (s === 2) return isRTL ? '2) نوع البطاقة' : '2) Card type';
+    if (s === 3) return isRTL ? '3) الصلاحيات' : '3) Permissions';
+    if (s === 4) return isRTL ? '4) الملاحظات والتفاصيل' : '4) Notes / details';
+    if (s === 5) return isRTL ? '5) المدة (للمؤقت فقط)' : '5) Rules, limits & duration';
+    return isRTL ? '6) مراجعة وتأكيد' : '6) Preview & confirm';
+  }
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-      {/* Header */}
-      <div className="relative px-6 py-5 bg-gradient-to-br from-rose-500 via-pink-500 to-purple-600 text-white">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/20">
-              <Heart className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold">
-                {isRTL ? 'إنشاء بطاقة صحية' : 'Create Health Card'}
-              </h2>
-              <p className="text-sm text-white/85">{studentName}</p>
-            </div>
+      <div className="px-6 py-5 bg-gradient-to-br from-purple-600 to-indigo-700 text-white">
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 className="text-xl font-bold">
+              {isRTL ? 'إنشاء بطاقة صحية جديدة' : 'Create New Health Card'}
+            </h2>
+            <p className="text-sm text-white/90">{studentName}</p>
           </div>
           {onCancel && (
             <button
+              type="button"
               onClick={onCancel}
-              className="rounded-full w-9 h-9 flex items-center justify-center bg-white/15 hover:bg-white/25 transition-colors"
+              className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center"
               aria-label="cancel"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
-
-        {/* Stepper */}
-        <ol className="mt-5 grid grid-cols-4 gap-2">
-          {[
-            { n: 1, ar: 'النوع', en: 'Type' },
-            { n: 2, ar: 'المدة', en: 'Duration' },
-            { n: 3, ar: 'الصلاحيات', en: 'Privileges' },
-            { n: 4, ar: 'مراجعة', en: 'Review' },
-          ].map((s) => {
-            const active = step === s.n;
-            const done = step > s.n;
-            return (
-              <li
-                key={s.n}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  active
-                    ? 'bg-white text-purple-700 shadow'
-                    : done
-                    ? 'bg-white/25 text-white'
-                    : 'bg-white/10 text-white/70'
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${
-                    active
-                      ? 'bg-purple-700 text-white'
-                      : done
-                      ? 'bg-white/40 text-white'
-                      : 'bg-white/20 text-white/80'
-                  }`}
-                >
-                  {done ? <Check className="w-3 h-3" /> : s.n}
-                </span>
-                {isRTL ? s.ar : s.en}
-              </li>
-            );
-          })}
-        </ol>
+        <div className="mt-4 text-xs font-semibold text-white/90">
+          {stepTitle(step)}
+        </div>
       </div>
 
-      {/* Body */}
-      <div className="p-6 sm:p-8">
-        <AnimatePresence mode="wait">
-          {step === 1 && (
-            <motion.section
-              key="step1"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-              <header>
-                <h3 className="text-lg font-bold text-slate-900">
-                  {isRTL ? 'اختر حالة جاهزة' : 'Pick a preset condition'}
-                </h3>
-                <p className="text-sm text-slate-600 mt-1">
+      <div className="p-6 space-y-5">
+        {hasActiveCard && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            {isRTL
+              ? 'تنبيه: يوجد بطاقة صحية نشطة لهذا الطالب. يمكنك الاستبدال أو المنع.'
+              : 'Warning: this student already has an active health card. You can replace or block creation.'}
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <TypeCard
+                active={cardType === 'permanent'}
+                title={isRTL ? 'دائم' : 'Permanent'}
+                desc={isRTL ? 'بدون تاريخ نهاية' : 'No end date'}
+                onClick={() => setCardType('permanent')}
+              />
+              <TypeCard
+                active={cardType === 'temporary'}
+                title={isRTL ? 'مؤقت' : 'Temporary'}
+                desc={isRTL ? 'بتاريخ بداية ونهاية' : 'With start/end date'}
+                onClick={() => setCardType('temporary')}
+              />
+              <TypeCard
+                active={cardType === 'annual'}
+                title={isRTL ? 'سنوي' : 'Annual'}
+                desc={isRTL ? 'مرتبط بالعام الدراسي الحالي' : 'Linked to current academic year'}
+                onClick={() => setCardType('annual')}
+              />
+            </div>
+
+            {cardType === 'temporary' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-sm font-semibold text-slate-700">
+                    {isRTL ? 'تاريخ البداية *' : 'Start date *'}
+                  </span>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="mt-1 w-full p-2.5 rounded-xl border border-slate-200"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-semibold text-slate-700">
+                    {isRTL ? 'تاريخ النهاية *' : 'End date *'}
+                  </span>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="mt-1 w-full p-2.5 rounded-xl border border-slate-200"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-3">
+            {permissionDefs.map((p) => (
+              <label
+                key={p.key}
+                className="flex items-start gap-3 p-3 rounded-xl border border-slate-200"
+              >
+                <input
+                  type="checkbox"
+                  checked={permissions[p.key]}
+                  onChange={(e) =>
+                    setPermissions((prev) => ({ ...prev, [p.key]: e.target.checked }))
+                  }
+                  className="mt-1"
+                />
+                <span className="text-sm text-slate-800">{isRTL ? p.ar : p.en}</span>
+              </label>
+            ))}
+          </div>
+        )}
+
+        {step === 4 && (
+          <div className="space-y-3">
+            <label className="block">
+              <span className="text-sm font-semibold text-slate-700">
+                {isRTL ? 'ملاحظة للمعلم (مرئية للمعلمين)' : 'Teacher-visible note'}
+              </span>
+              <textarea
+                rows={3}
+                value={teacherVisibleNote}
+                onChange={(e) => setTeacherVisibleNote(e.target.value)}
+                className="mt-1 w-full p-3 rounded-xl border border-slate-200"
+                placeholder={
+                  isRTL
+                    ? 'مثال: اسمح للطالب بدخول دورة المياه عند الحاجة.'
+                    : 'Example: Allow student to use bathroom when needed.'
+                }
+              />
+            </label>
+            <p className="text-xs text-slate-500">
+              {isRTL
+                ? 'تحذير خصوصية: لا تضع معلومات طبية حساسة في ملاحظة المعلم.'
+                : 'Privacy warning: do not include sensitive medical details in teacher note.'}
+            </p>
+            <label className="block">
+              <span className="text-sm font-semibold text-slate-700">
+                {isRTL ? 'ملاحظة داخلية (شؤون الطلاب/الإدارة)' : 'Internal note (Student Affairs/Admin)'}
+              </span>
+              <textarea
+                rows={3}
+                value={internalNote}
+                onChange={(e) => setInternalNote(e.target.value)}
+                className="mt-1 w-full p-3 rounded-xl border border-slate-200"
+              />
+            </label>
+            <label className="block">
+              <span className="text-sm font-semibold text-slate-700">
+                {isRTL ? 'تعليمات طوارئ (اختياري)' : 'Emergency instruction (optional)'}
+              </span>
+              <textarea
+                rows={2}
+                value={emergencyInstruction}
+                onChange={(e) => setEmergencyInstruction(e.target.value)}
+                className="mt-1 w-full p-3 rounded-xl border border-slate-200"
+              />
+            </label>
+          </div>
+        )}
+
+        {step === 5 && (
+          <div className="space-y-3">
+            {cardType === 'temporary' ? (
+              <div className="rounded-xl border border-slate-200 p-4 space-y-3">
+                <p className="text-sm text-slate-700">
                   {isRTL
-                    ? 'كل حالة لها مدة وصلاحيات افتراضية تستطيع تعديلها لاحقاً.'
-                    : 'Each preset auto-fills duration and privileges. You can tweak them in the next steps.'}
+                    ? 'البطاقة المؤقتة تكون صالحة فقط بين التاريخين التاليين.'
+                    : 'Temporary card is active only within this date range.'}
                 </p>
-              </header>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <label>
+                    <span className="text-sm font-semibold text-slate-700">
+                      {isRTL ? 'تاريخ البداية *' : 'Start date *'}
+                    </span>
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="mt-1 w-full p-2.5 rounded-xl border border-slate-200"
+                    />
+                  </label>
+                  <label>
+                    <span className="text-sm font-semibold text-slate-700">
+                      {isRTL ? 'تاريخ النهاية *' : 'End date *'}
+                    </span>
+                    <input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="mt-1 w-full p-2.5 rounded-xl border border-slate-200"
+                    />
+                  </label>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 p-4 text-sm text-slate-700">
+                {cardType === 'annual'
+                  ? isRTL
+                    ? 'البطاقة السنوية ستُربط بالعام الدراسي الحالي (2025/2026 حالياً).'
+                    : 'Annual card will be linked to the current academic year (currently 2025/2026).'
+                  : isRTL
+                  ? 'البطاقة الدائمة لا تحتاج تاريخ نهاية.'
+                  : 'Permanent card does not require an end date.'}
+              </div>
+            )}
+          </div>
+        )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {templates.map((tpl) => {
-                  const dur = (tpl.card_type as DurationType) ?? 'temporary';
-                  const badge = durationBadge(dur, isRTL);
-                  return (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => applyTemplate(tpl)}
-                      className="group text-left rounded-2xl border-2 border-slate-200 bg-white p-4 hover:border-purple-400 hover:shadow-lg transition-all"
-                    >
-                      <div className="flex items-start justify-between gap-2 mb-3">
-                        <div className="text-3xl leading-none">{tpl.icon || '💊'}</div>
-                        <span
-                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full ${badge.classes}`}
-                        >
-                          {badge.label}
-                        </span>
-                      </div>
-                      <div className="font-bold text-slate-900">
-                        {isRTL ? tpl.name_ar : tpl.name_en}
-                      </div>
-                      <p className="text-xs text-slate-600 mt-1 line-clamp-2">
-                        {isRTL ? tpl.description_ar : tpl.description_en}
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                        {tpl.allow_early_dismissal && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-                            {isRTL ? '✓ انصراف' : '✓ Dismissal'}
-                          </span>
-                        )}
-                        {tpl.requires_scan_return && (
-                          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
-                            {isRTL ? '📱 مسح' : '📱 Scan'}
-                          </span>
-                        )}
-                        {(tpl.extra_time_minutes ?? 0) > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">
-                            +{tpl.extra_time_minutes}m
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
+        {step === 6 && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-slate-200 p-4">
+              <h4 className="font-bold text-slate-900 mb-2">
+                {isRTL ? 'ملخص البطاقة' : 'Card summary'}
+              </h4>
+              <ul className="text-sm text-slate-700 space-y-1">
+                <li>
+                  <b>{isRTL ? 'الطالب:' : 'Student:'}</b> {studentName}
+                </li>
+                <li>
+                  <b>{isRTL ? 'نوع البطاقة:' : 'Card type:'}</b>{' '}
+                  {cardType === 'permanent'
+                    ? isRTL
+                      ? 'دائم'
+                      : 'Permanent'
+                    : cardType === 'annual'
+                    ? isRTL
+                      ? 'سنوي'
+                      : 'Annual'
+                    : isRTL
+                    ? 'مؤقت'
+                    : 'Temporary'}
+                </li>
+                {cardType === 'temporary' && (
+                  <li>
+                    <b>{isRTL ? 'المدة:' : 'Duration:'}</b> {startDate} → {endDate}
+                  </li>
+                )}
+              </ul>
+            </div>
 
+            <div className="rounded-xl border border-slate-200 p-4">
+              <h4 className="font-bold text-slate-900 mb-2">
+                {isRTL ? 'ما يراه المعلم' : 'What teachers will see'}
+              </h4>
+              <p className="text-sm text-slate-700">
+                {teacherVisibleNote || (isRTL ? 'لا يوجد' : 'None')}
+              </p>
+              {teacherViewSummary.length > 0 && (
+                <div className="mt-2 text-xs text-slate-600">
+                  {teacherViewSummary.map((x) => (
+                    <span key={x} className="inline-flex mr-2 mb-1 px-2 py-1 rounded bg-slate-100">
+                      {x}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-slate-200 p-4">
+              <h4 className="font-bold text-slate-900 mb-2">
+                {isRTL ? 'ما تراه شؤون الطلاب/الإدارة' : 'What Student Affairs/Admin will see'}
+              </h4>
+              <p className="text-sm text-slate-700">
+                {internalNote || (isRTL ? 'لا يوجد' : 'None')}
+              </p>
+              {emergencyInstruction && (
+                <p className="text-xs text-slate-600 mt-2">
+                  <b>{isRTL ? 'تعليمات طوارئ:' : 'Emergency:'}</b> {emergencyInstruction}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+              <p className="text-sm text-amber-900 font-semibold">
+                {isRTL ? 'عند وجود بطاقة نشطة حالية' : 'If an active card already exists'}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={startBlank}
-                  className="group rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-left hover:border-purple-400 hover:bg-white transition-all"
+                  onClick={() => setExistingHandling('block')}
+                  className={`px-3 py-2 rounded-lg text-xs font-bold border ${
+                    existingHandling === 'block'
+                      ? 'bg-white border-amber-400 text-amber-900'
+                      : 'bg-white border-amber-200 text-amber-700'
+                  }`}
                 >
-                  <div className="flex items-center gap-2 mb-3">
-                    <Sparkles className="w-5 h-5 text-purple-600" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">
-                      {isRTL ? 'مخصص' : 'Custom'}
-                    </span>
-                  </div>
-                  <div className="font-bold text-slate-900">
-                    {isRTL ? 'بدون قالب' : 'Start from blank'}
-                  </div>
-                  <p className="text-xs text-slate-600 mt-1">
-                    {isRTL
-                      ? 'اضبط المدة والصلاحيات يدوياً'
-                      : 'Set duration and privileges manually'}
-                  </p>
+                  {isRTL ? 'إيقاف الإنشاء' : 'Block creation'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExistingHandling('replace')}
+                  className={`px-3 py-2 rounded-lg text-xs font-bold border ${
+                    existingHandling === 'replace'
+                      ? 'bg-amber-600 border-amber-600 text-white'
+                      : 'bg-white border-amber-200 text-amber-700'
+                  }`}
+                >
+                  {isRTL ? 'استبدال وأرشفة القديمة' : 'Replace and archive old'}
                 </button>
               </div>
-            </motion.section>
-          )}
+            </div>
+          </div>
+        )}
 
-          {step === 2 && (
-            <motion.section
-              key="step2"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-              <header>
-                <h3 className="text-lg font-bold text-slate-900">
-                  {isRTL ? 'مدة البطاقة' : 'Card duration'}
-                </h3>
-                <p className="text-sm text-slate-600 mt-1">
-                  {isRTL
-                    ? 'حدّد ما إذا كانت البطاقة مؤقتة أو دائمة. هذا يظهر بوضوح على البطاقة نفسها.'
-                    : 'Pick temporary or permanent. This shows clearly on the card itself.'}
-                </p>
-              </header>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <DurationCard
-                  active={durationType === 'temporary'}
-                  onClick={() => setDurationType('temporary')}
-                  icon={<Clock className="w-5 h-5" />}
-                  title={isRTL ? 'مؤقت' : 'Temporary'}
-                  badge={isRTL ? 'مؤقت' : 'TEMPORARY'}
-                  badgeClasses="bg-amber-100 text-amber-800"
-                  desc={isRTL ? 'تنتهي بعد فترة قصيرة' : 'Expires after a short period'}
-                />
-                <DurationCard
-                  active={durationType === 'yearly'}
-                  onClick={() => setDurationType('yearly')}
-                  icon={<CalendarDays className="w-5 h-5" />}
-                  title={isRTL ? 'سنوي' : 'Yearly'}
-                  badge={isRTL ? 'سنوي' : 'YEARLY'}
-                  badgeClasses="bg-blue-100 text-blue-800"
-                  desc={isRTL ? 'حتى نهاية العام الدراسي' : 'Until end of school year'}
-                />
-                <DurationCard
-                  active={durationType === 'permanent'}
-                  onClick={() => setDurationType('permanent')}
-                  icon={<InfinityIcon className="w-5 h-5" />}
-                  title={isRTL ? 'دائم' : 'Permanent'}
-                  badge={isRTL ? 'دائم' : 'PERMANENT'}
-                  badgeClasses="bg-emerald-100 text-emerald-800"
-                  desc={isRTL ? 'حالة طبية ثابتة' : 'Chronic medical condition'}
-                />
-              </div>
-
-              {durationType === 'temporary' && (
-                <div className="rounded-2xl bg-amber-50/60 border border-amber-200 p-4">
-                  <label className="text-sm font-semibold text-amber-900 flex items-center gap-2 mb-3">
-                    <Clock className="w-4 h-4" />
-                    {isRTL ? 'عدد أيام الصلاحية' : 'Validity in days'}
-                  </label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {[1, 3, 7, 14, 30].map((d) => (
-                      <button
-                        type="button"
-                        key={d}
-                        onClick={() => setTempDays(d)}
-                        className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-                          tempDays === d
-                            ? 'bg-amber-600 text-white shadow'
-                            : 'bg-white text-amber-800 border border-amber-200 hover:border-amber-400'
-                        }`}
-                      >
-                        {d} {isRTL ? 'يوم' : d === 1 ? 'day' : 'days'}
-                      </button>
-                    ))}
-                    <input
-                      type="number"
-                      min={1}
-                      max={365}
-                      value={tempDays}
-                      onChange={(e) =>
-                        setTempDays(Math.max(1, Math.min(365, Number(e.target.value) || 1)))
-                      }
-                      className="w-24 px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm font-bold text-amber-900"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-center gap-3">
-                <CalendarDays className="w-5 h-5 text-slate-500" />
-                <div>
-                  <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">
-                    {isRTL ? 'الصلاحية' : 'Validity'}
-                  </p>
-                  <p className="text-sm font-bold text-slate-900">{expiryLabel}</p>
-                </div>
-              </div>
-            </motion.section>
-          )}
-
-          {step === 3 && (
-            <motion.section
-              key="step3"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-              <header className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">
-                    {isRTL ? 'صلاحيات البطاقة' : 'Card privileges'}
-                  </h3>
-                  <p className="text-sm text-slate-600 mt-1">
-                    {isRTL
-                      ? 'كل صلاحية مشروحة بوضوح. التغييرات هنا تطبَّق على هذه البطاقة فقط.'
-                      : 'Every privilege is explained below. Changes apply only to this card.'}
-                  </p>
-                </div>
-                {selectedTemplate && (
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-purple-100 text-purple-800 inline-flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" />
-                    {isRTL ? 'من القالب' : 'From preset'}
-                  </span>
-                )}
-              </header>
-
-              <div className="space-y-2">
-                {PRIVILEGE_KEYS.map((p) => {
-                  const value = permissions[p.key];
-                  return (
-                    <button
-                      type="button"
-                      key={p.key}
-                      onClick={() =>
-                        setPermissions({ ...permissions, [p.key]: !value })
-                      }
-                      className={`w-full text-left p-4 rounded-2xl border-2 flex items-center gap-4 transition-all ${
-                        value
-                          ? 'border-emerald-400 bg-emerald-50/70'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="text-2xl">{p.icon}</div>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-bold text-slate-900">
-                          {isRTL ? p.titleAr : p.titleEn}
-                        </div>
-                        <div className="text-xs text-slate-600 mt-0.5">
-                          {isRTL ? p.descAr : p.descEn}
-                        </div>
-                      </div>
-                      <div
-                        className={`shrink-0 w-12 h-7 rounded-full p-0.5 transition-all ${
-                          value ? 'bg-emerald-500' : 'bg-slate-300'
-                        }`}
-                      >
-                        <div
-                          className={`w-6 h-6 rounded-full bg-white shadow transform transition-transform ${
-                            value
-                              ? isRTL
-                                ? '-translate-x-5'
-                                : 'translate-x-5'
-                              : ''
-                          }`}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <NumField
-                  label={isRTL ? 'وقت إضافي (دقائق)' : 'Extra time (minutes)'}
-                  value={permissions.extra_time_minutes}
-                  onChange={(v) =>
-                    setPermissions({ ...permissions, extra_time_minutes: v ?? 0 })
-                  }
-                  min={0}
-                  max={30}
-                />
-                <NumField
-                  label={isRTL ? 'الحد الأدنى للمدة (د)' : 'Min duration (min)'}
-                  value={permissions.min_exit_duration_minutes}
-                  onChange={(v) =>
-                    setPermissions({
-                      ...permissions,
-                      min_exit_duration_minutes: v ?? 5,
-                    })
-                  }
-                  min={1}
-                  max={60}
-                />
-                <NumField
-                  label={isRTL ? 'حد أقصى يومياً' : 'Max per day'}
-                  value={permissions.max_exits_per_day ?? null}
-                  onChange={(v) =>
-                    setPermissions({
-                      ...permissions,
-                      max_exits_per_day: v,
-                    })
-                  }
-                  min={1}
-                  max={20}
-                  nullable
-                  placeholder={isRTL ? 'غير محدود' : 'Unlimited'}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-2">
-                  {isRTL ? 'تفاصيل الحالة (اختياري)' : 'Condition details (optional)'}
-                </label>
-                <textarea
-                  rows={2}
-                  value={conditionDetails}
-                  onChange={(e) => setConditionDetails(e.target.value)}
-                  placeholder={
-                    isRTL
-                      ? 'مثلاً: نوع 1، يحتاج إلى متابعة كل ساعتين'
-                      : 'e.g. Type 1, needs check-in every 2 hours'
-                  }
-                  className="w-full p-3 rounded-xl border border-slate-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 outline-none resize-none text-sm"
-                />
-              </div>
-            </motion.section>
-          )}
-
-          {step === 4 && (
-            <motion.section
-              key="step4"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-              <header>
-                <h3 className="text-lg font-bold text-slate-900">
-                  {isRTL ? 'مراجعة وإنشاء' : 'Review & create'}
-                </h3>
-                <p className="text-sm text-slate-600 mt-1">
-                  {isRTL
-                    ? 'تأكد أن الصلاحيات صحيحة قبل الحفظ.'
-                    : 'Double-check the privileges before saving.'}
-                </p>
-              </header>
-
-              <div className="rounded-3xl border-2 border-slate-200 overflow-hidden">
-                <div
-                  className={`p-5 ${
-                    durationType === 'permanent'
-                      ? 'bg-gradient-to-br from-emerald-500 to-teal-600'
-                      : durationType === 'yearly'
-                      ? 'bg-gradient-to-br from-blue-500 to-indigo-600'
-                      : 'bg-gradient-to-br from-amber-500 to-orange-600'
-                  } text-white`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-[0.2em] font-bold opacity-80">
-                        {isRTL ? 'بطاقة صحية' : 'Health Card'}
-                      </p>
-                      <h4 className="text-xl font-bold mt-1">{studentName}</h4>
-                      <p className="text-sm opacity-90 mt-0.5">
-                        {selectedTemplate
-                          ? isRTL
-                            ? selectedTemplate.name_ar
-                            : selectedTemplate.name_en
-                          : isRTL
-                          ? 'حالة مخصصة'
-                          : 'Custom condition'}
-                      </p>
-                    </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-white/20 backdrop-blur-sm">
-                      {durationType === 'permanent'
-                        ? isRTL
-                          ? 'دائم'
-                          : 'PERMANENT'
-                        : durationType === 'yearly'
-                        ? isRTL
-                          ? 'سنوي'
-                          : 'YEARLY'
-                        : isRTL
-                        ? 'مؤقت'
-                        : 'TEMPORARY'}
-                    </span>
-                  </div>
-                  <p className="text-xs mt-3 opacity-90">{expiryLabel}</p>
-                </div>
-
-                <div className="p-5 space-y-3 bg-white">
-                  {PRIVILEGE_KEYS.map((p) => (
-                    <div
-                      key={p.key}
-                      className="flex items-center justify-between gap-3 text-sm"
-                    >
-                      <span className="flex items-center gap-2 text-slate-700">
-                        <span>{p.icon}</span>
-                        <span className="font-semibold">
-                          {isRTL ? p.titleAr : p.titleEn}
-                        </span>
-                      </span>
-                      {permissions[p.key] ? (
-                        <span className="text-emerald-700 font-bold flex items-center gap-1">
-                          <Check className="w-4 h-4" />
-                          {isRTL ? 'مسموح' : 'Allowed'}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 font-medium">
-                          {isRTL ? 'غير مفعّل' : 'Off'}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                  <div className="border-t border-slate-100 pt-3 grid grid-cols-3 gap-2 text-center text-xs">
-                    <Stat
-                      label={isRTL ? 'وقت إضافي' : 'Extra time'}
-                      value={`+${permissions.extra_time_minutes}m`}
-                    />
-                    <Stat
-                      label={isRTL ? 'الحد الأدنى' : 'Min duration'}
-                      value={`${permissions.min_exit_duration_minutes}m`}
-                    />
-                    <Stat
-                      label={isRTL ? 'حد يومي' : 'Daily cap'}
-                      value={
-                        permissions.max_exits_per_day
-                          ? String(permissions.max_exits_per_day)
-                          : isRTL
-                          ? 'غير محدود'
-                          : '∞'
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-2">
-                  {isRTL ? 'ملاحظات للمعلمين (اختياري)' : 'Teacher notes (optional)'}
-                </label>
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-slate-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 outline-none resize-none text-sm"
-                  placeholder={
-                    isRTL
-                      ? 'تنبيه/تعليمات إضافية للمعلمين أو الإدارة'
-                      : 'Notes or instructions for teachers / admin'
-                  }
-                />
-              </div>
-
-              {error && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 flex items-center gap-2 text-sm text-rose-700">
-                  <AlertCircle className="w-4 h-4" />
-                  {error}
-                </div>
-              )}
-            </motion.section>
-          )}
-        </AnimatePresence>
+        {error && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 flex items-center gap-2 text-sm text-rose-700">
+            <AlertCircle className="w-4 h-4" />
+            {error}
+          </div>
+        )}
       </div>
 
-      {/* Footer */}
-      <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+      <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
         <button
           type="button"
+          className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-200"
           onClick={() => {
-            if (step === 1 && onCancel) onCancel();
-            else setStep(((step - 1) || 1) as 1 | 2 | 3 | 4);
+            if (step === 2) onCancel?.();
+            else setStep((step - 1) as Step);
           }}
-          className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-200 transition-colors"
         >
-          {step === 1
-            ? isRTL
-              ? 'إلغاء'
-              : 'Cancel'
-            : isRTL
-            ? 'السابق'
-            : 'Back'}
+          {step === 2 ? (isRTL ? 'إلغاء' : 'Cancel') : isRTL ? 'السابق' : 'Back'}
         </button>
 
-        <div className="flex items-center gap-2">
-          {step < 4 ? (
-            <button
-              type="button"
-              onClick={() => setStep((step + 1) as 1 | 2 | 3 | 4)}
-              disabled={step === 1 && !templateKey && !pending}
-              className="px-5 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-bold hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
-            >
-              <Settings2 className="w-4 h-4" />
-              {isRTL ? 'التالي' : 'Continue'}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={pending}
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2 shadow"
-            >
-              <Save className="w-4 h-4" />
-              {pending
-                ? isRTL
-                  ? 'جاري الحفظ...'
-                  : 'Saving...'
-                : isRTL
-                ? 'إنشاء البطاقة'
-                : 'Create card'}
-            </button>
-          )}
-        </div>
+        {step < 6 ? (
+          <button
+            type="button"
+            onClick={() => setStep((step + 1) as Step)}
+            disabled={step === 2 && !canContinueFromType}
+            className="px-5 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-bold hover:bg-purple-700 disabled:opacity-50"
+          >
+            {isRTL ? 'التالي' : 'Continue'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={pending}
+            className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center gap-2"
+          >
+            {pending ? (
+              isRTL ? (
+                'جاري الحفظ...'
+              ) : (
+                'Saving...'
+              )
+            ) : (
+              <>
+                <Save className="w-4 h-4" />
+                {isRTL ? 'تأكيد وإنشاء' : 'Confirm & create'}
+              </>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
-function durationBadge(d: DurationType, isRTL: boolean) {
-  if (d === 'permanent')
-    return {
-      label: isRTL ? 'دائم' : 'PERMANENT',
-      classes: 'bg-emerald-100 text-emerald-800',
-    };
-  if (d === 'yearly')
-    return {
-      label: isRTL ? 'سنوي' : 'YEARLY',
-      classes: 'bg-blue-100 text-blue-800',
-    };
-  return {
-    label: isRTL ? 'مؤقت' : 'TEMPORARY',
-    classes: 'bg-amber-100 text-amber-800',
-  };
-}
-
-function DurationCard({
+function TypeCard({
   active,
-  onClick,
-  icon,
   title,
   desc,
-  badge,
-  badgeClasses,
+  onClick,
 }: {
   active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
   title: string;
   desc: string;
-  badge: string;
-  badgeClasses: string;
+  onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       className={`text-left p-4 rounded-2xl border-2 transition-all ${
-        active
-          ? 'border-purple-500 bg-purple-50 shadow-md'
-          : 'border-slate-200 bg-white hover:border-slate-300'
+        active ? 'border-purple-500 bg-purple-50' : 'border-slate-200 hover:border-slate-300'
       }`}
     >
-      <div className="flex items-start justify-between mb-3">
-        <div
-          className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-            active ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600'
-          }`}
-        >
-          {icon}
-        </div>
-        <span
-          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full ${badgeClasses}`}
-        >
-          {badge}
-        </span>
-      </div>
       <div className="font-bold text-slate-900">{title}</div>
       <p className="text-xs text-slate-600 mt-1">{desc}</p>
+      {active && (
+        <div className="mt-2 text-emerald-700 text-xs font-bold inline-flex items-center gap-1">
+          <Check className="w-3 h-3" />
+          Selected
+        </div>
+      )}
     </button>
   );
 }
 
-function NumField({
-  label,
-  value,
-  onChange,
-  min,
-  max,
-  nullable = false,
-  placeholder,
-}: {
-  label: string;
-  value: number | null;
-  onChange: (v: number | null) => void;
-  min?: number;
-  max?: number;
-  nullable?: boolean;
-  placeholder?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wider">
-        {label}
-      </span>
-      <input
-        type="number"
-        min={min}
-        max={max}
-        value={value ?? ''}
-        placeholder={placeholder}
-        onChange={(e) => {
-          const raw = e.target.value;
-          if (raw === '' && nullable) {
-            onChange(null);
-            return;
-          }
-          const n = Number(raw);
-          if (Number.isNaN(n)) return;
-          if (min !== undefined && n < min) return onChange(min);
-          if (max !== undefined && n > max) return onChange(max);
-          onChange(n);
-        }}
-        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-center font-bold text-slate-900 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 outline-none"
-      />
-    </label>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-slate-50 border border-slate-200 py-2 px-2">
-      <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-        {label}
-      </p>
-      <p className="text-sm font-bold text-slate-900">{value}</p>
-    </div>
-  );
-}

@@ -35,12 +35,20 @@ export interface DurationCalculationResult {
 interface HealthCard {
   id: string;
   condition_type: string;
+  card_type?: 'permanent' | 'temporary' | 'annual' | null;
+  duration_type?: 'temporary' | 'permanent' | 'yearly' | null;
   min_exit_duration_minutes: number | null;
   max_exits_per_day: number | null;
   requires_scan_return: boolean;
   allow_assembly_entry: boolean;
   allow_recess_entry: boolean;
   extra_time_minutes: number;
+  allow_multiple_exits_without_misuse_flag?: boolean | null;
+  allow_bathroom_any_time?: boolean | null;
+  allow_two_extra_bathroom_exits?: boolean | null;
+  allow_early_building_entry?: boolean | null;
+  allow_leave_5_min_before_recess?: boolean | null;
+  allow_leave_5_min_before_school_end?: boolean | null;
   // New privilege fields
   early_dismissal_enabled: boolean | null;
   early_dismissal_minutes_before: number | null;
@@ -73,12 +81,20 @@ async function getActiveHealthCard(supabase: any, studentId: number): Promise<He
     .select(`
       id,
       condition_type,
+      card_type,
+      duration_type,
       min_exit_duration_minutes,
       max_exits_per_day,
       requires_scan_return,
       allow_assembly_entry,
       allow_recess_entry,
       extra_time_minutes,
+      allow_multiple_exits_without_misuse_flag,
+      allow_bathroom_any_time,
+      allow_two_extra_bathroom_exits,
+      allow_early_building_entry,
+      allow_leave_5_min_before_recess,
+      allow_leave_5_min_before_school_end,
       early_dismissal_enabled,
       early_dismissal_minutes_before,
       assembly_queue_priority,
@@ -191,6 +207,16 @@ export async function calculateExitAllowedDuration(
 
     if (healthCard) {
       healthCardApplied = true;
+      const isTemporary =
+        healthCard.card_type === 'temporary' ||
+        healthCard.duration_type === 'temporary';
+      const allowsBathroomAnyTime = !!healthCard.allow_bathroom_any_time;
+      const allowsTwoExtraBathroomExits = !!healthCard.allow_two_extra_bathroom_exits;
+      const ignoreMisuseLimit = !!healthCard.allow_multiple_exits_without_misuse_flag;
+      const allowAssembly =
+        !!healthCard.allow_early_building_entry || !!healthCard.allow_assembly_entry;
+      const allowRecessLeave =
+        !!healthCard.allow_leave_5_min_before_recess || !!healthCard.allow_recess_entry;
 
       // NEW: Apply default_exit_duration_override (raises minimum, cannot be reduced)
       if (healthCard.default_exit_duration_override && healthCard.default_exit_duration_override > allowedMinutes) {
@@ -198,7 +224,7 @@ export async function calculateExitAllowedDuration(
         minimumMinutes = healthCard.default_exit_duration_override;
         canTeacherReduce = false;
         
-        source = healthCard.condition_type === 'temporary' 
+        source = isTemporary
           ? 'health_card_temporary' 
           : 'health_card_permanent';
 
@@ -224,7 +250,7 @@ export async function calculateExitAllowedDuration(
         minimumMinutes = healthCard.min_exit_duration_minutes;
         canTeacherReduce = false;
         
-        source = healthCard.condition_type === 'temporary' 
+        source = isTemporary
           ? 'health_card_temporary' 
           : 'health_card_permanent';
 
@@ -236,19 +262,24 @@ export async function calculateExitAllowedDuration(
       // Override scan requirement if health card specifies
       requiresScanReturn = healthCard.requires_scan_return;
 
-      // Check max exits per day
-      if (healthCard.max_exits_per_day && healthCard.max_exits_per_day > 0) {
+      // Practical key: two extra bathroom exits
+      const effectiveMaxExits = healthCard.max_exits_per_day
+        ? healthCard.max_exits_per_day + (allowsTwoExtraBathroomExits ? 2 : 0)
+        : healthCard.max_exits_per_day;
+
+      // Check max exits per day (unless misuse limit is intentionally bypassed)
+      if (!ignoreMisuseLimit && effectiveMaxExits && effectiveMaxExits > 0) {
         const todayCount = await getStudentExitCountForToday(supabase, schoolId, studentId);
         
-        if (todayCount >= healthCard.max_exits_per_day) {
+        if (todayCount >= effectiveMaxExits) {
           throw new Error(
-            `Student has reached daily exit limit (${healthCard.max_exits_per_day})`
+            `Student has reached daily exit limit (${effectiveMaxExits})`
           );
         }
 
-        if (todayCount >= healthCard.max_exits_per_day - 1) {
+        if (todayCount >= effectiveMaxExits - 1) {
           warnings.push(
-            `This is the student's last allowed exit today (${todayCount + 1}/${healthCard.max_exits_per_day})`
+            `This is the student's last allowed exit today (${todayCount + 1}/${effectiveMaxExits})`
           );
         }
       }
@@ -260,20 +291,26 @@ export async function calculateExitAllowedDuration(
         const periodType = currentPeriod.period_type;
         const periodNumber = currentPeriod.period_number;
 
-        if (periodType === 'assembly' && !healthCard.allow_assembly_entry) {
+        if (periodType === 'assembly' && !allowAssembly) {
           throw new Error(
             'Student cannot exit during assembly per health card policy'
           );
         }
 
-        if ((periodType === 'break' || periodType === 'recess') && !healthCard.allow_recess_entry) {
+        if ((periodType === 'break' || periodType === 'recess') && !allowRecessLeave) {
           throw new Error(
             'Student cannot exit during recess per health card policy'
           );
         }
 
+        // Practical key: allow bathroom any time
+        const isBathroomDestination = destinationId.toLowerCase().includes('bathroom') || destinationId.toLowerCase().includes('restroom');
+        if (isBathroomDestination && allowsBathroomAnyTime) {
+          warnings.push('Bathroom access at any time granted via health card');
+        }
+
         // NEW: Check last period bathroom access
-        if (periodNumber && destinationId.toLowerCase().includes('bathroom')) {
+        if (periodNumber && destinationId.toLowerCase().includes('bathroom') && !allowsBathroomAnyTime) {
           const hasLastPeriodAccess = await checkLastPeriodBathroomAccess(
             studentId,
             periodNumber,

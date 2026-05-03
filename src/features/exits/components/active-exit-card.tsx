@@ -29,10 +29,11 @@ interface ActiveExitCardProps {
     section: string;
   };
   onReturn?: (exitId: string) => void;
+  onScanClick?: () => void;
   isRTL?: boolean;
 }
 
-export function ActiveExitCard({ exit, student, onReturn, isRTL = true }: ActiveExitCardProps) {
+export function ActiveExitCard({ exit, student, onReturn, onScanClick, isRTL = true }: ActiveExitCardProps) {
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [overdueMinutes, setOverdueMinutes] = useState(0);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -217,6 +218,7 @@ export function ActiveExitCard({ exit, student, onReturn, isRTL = true }: Active
           studentName={student.full_name_ar}
           requiresScan={exit.requires_scan_return ?? true}
           overdueLevel={overdueLevel}
+          onScanClick={onScanClick}
         />
       </div>
     </motion.div>

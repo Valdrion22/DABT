@@ -53,17 +53,24 @@ export const Sidebar = memo(function Sidebar() {
 
   // Collapsible section state - default all expanded, persist to localStorage
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') return new Set();
+    if (typeof window === 'undefined') {
+      // Default: all sections expanded on server
+      const allSectionIds = getNavigationByRole('teacher').sections.map(s => s.id);
+      return new Set(allSectionIds);
+    }
     const stored = localStorage.getItem('sidebar-expanded-sections');
     if (stored) {
       try {
         return new Set(JSON.parse(stored));
       } catch {
-        return new Set();
+        // Fallback: all sections expanded
+        const allSectionIds = navigationConfig.sections.map(s => s.id);
+        return new Set(allSectionIds);
       }
     }
     // Default: all sections expanded
-    return new Set();
+    const allSectionIds = navigationConfig.sections.map(s => s.id);
+    return new Set(allSectionIds);
   });
 
   // Persist expanded sections to localStorage
@@ -226,26 +233,40 @@ export const Sidebar = memo(function Sidebar() {
           aria-label={t.sidebar.primaryNavigation}
         >
           {navigationConfig.sections.map((section) => {
-            const isSectionExpanded = expandedSections.has(section.id) || expandedSections.size === 0;
+            const isSectionExpanded = expandedSections.has(section.id);
             
             return (
               <div key={section.id} className="mb-6">
                 {isExpanded && (
                   <button
                     onClick={() => toggleSection(section.id)}
-                    className="w-full flex items-center justify-between px-3 mb-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider hover:text-zinc-600 transition-colors"
+                    className="w-full flex items-center justify-between px-3 mb-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider hover:text-zinc-600 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 rounded"
+                    aria-expanded={isSectionExpanded}
+                    aria-label={`${isSectionExpanded ? 'Collapse' : 'Expand'} ${language === 'ar' ? section.titleAr : section.title} section`}
                   >
                     <span>{language === 'ar' ? section.titleAr : section.title}</span>
                     <ChevronDown 
                       className={cn(
-                        "w-4 h-4 transition-transform",
+                        "w-4 h-4 transition-transform duration-200",
                         isSectionExpanded ? "rotate-0" : "-rotate-90"
                       )}
+                      aria-hidden="true"
                     />
                   </button>
                 )}
                 
-                {isSectionExpanded && (
+                {/* Collapsed state: show icon-only divider */}
+                {!isExpanded && (
+                  <div className="mx-auto w-6 h-px bg-zinc-200 mb-2" aria-hidden="true" />
+                )}
+                
+                {/* Items - animate collapse/expand */}
+                <div 
+                  className={cn(
+                    "overflow-hidden transition-all duration-200",
+                    isSectionExpanded ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"
+                  )}
+                >
                   <ul className="space-y-1">
                     {section.items.map((navItem) => {
                       const item = navItem as NavigationItem;
@@ -262,7 +283,7 @@ export const Sidebar = memo(function Sidebar() {
                       );
                     })}
                   </ul>
-                )}
+                </div>
               </div>
             );
           })}

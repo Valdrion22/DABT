@@ -700,25 +700,13 @@ export function DashboardClient({
         {mainContent}
       </UnifiedDashboardShell>
       
-      {/* Floating Hallway QR Scanner Button - Teachers only */}
+      {/* Hallway QR Scanner Modal - Teachers only */}
       {role === 'teacher' && (
-        <>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setShowHallwayScanner(true)}
-            className="fixed bottom-24 right-6 z-40 w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 shadow-2xl flex items-center justify-center hover:shadow-purple-500/50 transition-shadow"
-            title="Scan Student QR"
-          >
-            <QrCode className="w-8 h-8 text-white" />
-          </motion.button>
-          
-          <HallwayScannerModal
-            isOpen={showHallwayScanner}
-            onClose={() => setShowHallwayScanner(false)}
-            schoolId={schoolId}
-          />
-        </>
+        <HallwayScannerModal
+          isOpen={showHallwayScanner}
+          onClose={() => setShowHallwayScanner(false)}
+          schoolId={schoolId}
+        />
       )}
     </ErrorBoundary>
   );

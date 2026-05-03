@@ -20,6 +20,7 @@ interface OverdueExit {
 
 interface HealthCard {
   extra_time_minutes: number;
+  allow_two_extra_bathroom_exits?: boolean | null;
 }
 
 export async function checkOverdueExitsClient() {
@@ -60,13 +61,17 @@ export async function checkOverdueExitsClient() {
       if (exit.students.has_special_permissions) {
         const { data: healthCard } = await supabase
           .from('health_cards')
-          .select('extra_time_minutes')
+          .select('extra_time_minutes, allow_two_extra_bathroom_exits')
           .eq('student_id', exit.student_id)
           .eq('is_active', true)
           .single();
         
-        if (healthCard && (healthCard as HealthCard).extra_time_minutes > 0) {
-          minutesOverdue -= (healthCard as HealthCard).extra_time_minutes;
+        if (healthCard) {
+          const card = healthCard as HealthCard;
+          const extraBuffer =
+            (card.extra_time_minutes || 0) +
+            (card.allow_two_extra_bathroom_exits ? 5 : 0);
+          if (extraBuffer > 0) minutesOverdue -= extraBuffer;
           if (minutesOverdue < 0) continue;
         }
       }

@@ -7,6 +7,7 @@ import { ErrorBoundary } from '@/lib/error-handling/error-boundary';
 import { useTranslation } from '@/lib/i18n';
 import { ReturnButton } from '@/features/exits/components/return-button';
 import { ActiveExitCard } from '@/features/exits/components/active-exit-card';
+import { HallwayScannerModal } from '@/features/scanner/components/hallway-scanner-modal';
 import { checkOverdueExitsClient } from '@/lib/exits/check-overdue';
 import { escalateLateReturns } from '@/lib/exits/warning-escalation';
 import { 
@@ -75,6 +76,8 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isLive, setIsLive] = useState(true);
+  const [showScanner, setShowScanner] = useState(false);
+  const [schoolId, setSchoolId] = useState<string>('');
 
   // Check overdue exits on mount + poll every 30 seconds (replaces Vercel cron)
   useEffect(() => {
@@ -89,6 +92,27 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
     }, 30000); // 30 seconds
     
     return () => clearInterval(interval);
+  }, []);
+
+  // Get school ID for scanner modal
+  useEffect(() => {
+    const getSchoolId = async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      
+      const { data: userData } = await supabase
+        .from('users')
+        .select('school_id')
+        .eq('id', user.id)
+        .single();
+      
+      if (userData) {
+        setSchoolId((userData as any).school_id);
+      }
+    };
+    
+    getSchoolId();
   }, []);
 
   // Real-time Supabase subscription for exit requests
@@ -411,6 +435,7 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
                         grade: Number(student.grade),
                         section: student.section || ''
                       }}
+                      onScanClick={() => setShowScanner(true)}
                       isRTL={isRTL}
                     />
                   );
@@ -684,6 +709,7 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
                                   studentName={record.studentName}
                                   requiresScan={record.requiresScanReturn}
                                   overdueLevel="none"
+                                  onScanClick={() => setShowScanner(true)}
                                 />
                               </>
                             )}
@@ -698,6 +724,7 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
                                   studentName={record.studentName}
                                   requiresScan={record.requiresScanReturn}
                                   overdueLevel={record.overdueLevel}
+                                  onScanClick={() => setShowScanner(true)}
                                 />
                               </>
                             )}
@@ -789,6 +816,13 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
         </motion.div>
       </div>
     </div>
+
+    {/* Scanner Modal */}
+    <HallwayScannerModal
+      isOpen={showScanner}
+      onClose={() => setShowScanner(false)}
+      schoolId={schoolId}
+    />
     </ErrorBoundary>
   );
 }

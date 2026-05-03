@@ -44,6 +44,13 @@ export interface StudentLiveStatus {
     allowAssemblyEntry: boolean;
     allowRecessEntry: boolean;
     extraTimeMinutes: number;
+    allowBathroomAnyTime?: boolean;
+    allowMultipleExitsWithoutMisuseFlag?: boolean;
+    allowTwoExtraBathroomExits?: boolean;
+    allowEarlyBuildingEntry?: boolean;
+    allowLeave5MinBeforeRecess?: boolean;
+    allowLeave5MinBeforeSchoolEnd?: boolean;
+    teacherVisibleNote?: string | null;
     isActive: boolean;
   };
   allowedActions: Array<'return_to_class' | 'send_to_student_affairs' | 'create_alert' | 'view_details'>;
@@ -232,10 +239,22 @@ export async function GET(request: NextRequest) {
       healthCard: healthCard ? {
         id: healthCard.id,
         conditionType: healthCard.condition_type,
-        allowEarlyDismissal: healthCard.allow_early_dismissal,
-        allowAssemblyEntry: healthCard.allow_assembly_entry,
-        allowRecessEntry: healthCard.allow_recess_entry,
+        allowEarlyDismissal:
+          !!healthCard.allow_leave_5_min_before_school_end || !!healthCard.allow_early_dismissal,
+        allowAssemblyEntry:
+          !!healthCard.allow_early_building_entry || !!healthCard.allow_assembly_entry,
+        allowRecessEntry:
+          !!healthCard.allow_leave_5_min_before_recess || !!healthCard.allow_recess_entry,
         extraTimeMinutes: healthCard.extra_time_minutes,
+        allowBathroomAnyTime: !!healthCard.allow_bathroom_any_time,
+        allowMultipleExitsWithoutMisuseFlag:
+          !!healthCard.allow_multiple_exits_without_misuse_flag,
+        allowTwoExtraBathroomExits: !!healthCard.allow_two_extra_bathroom_exits,
+        allowEarlyBuildingEntry: !!healthCard.allow_early_building_entry,
+        allowLeave5MinBeforeRecess: !!healthCard.allow_leave_5_min_before_recess,
+        allowLeave5MinBeforeSchoolEnd:
+          !!healthCard.allow_leave_5_min_before_school_end,
+        teacherVisibleNote: healthCard.teacher_visible_note ?? null,
         isActive: healthCard.is_active,
       } : undefined,
       allowedActions,

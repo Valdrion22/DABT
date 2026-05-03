@@ -11,9 +11,10 @@ interface ReturnButtonProps {
   studentName: string;
   requiresScan?: boolean;
   overdueLevel?: 'yellow' | 'orange' | 'red' | 'none';
+  onScanClick?: () => void;
 }
 
-export function ReturnButton({ exitId, studentName, requiresScan = true, overdueLevel = 'none' }: ReturnButtonProps) {
+export function ReturnButton({ exitId, studentName, requiresScan = true, overdueLevel = 'none', onScanClick }: ReturnButtonProps) {
   const { t, isRTL } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [showScanPrompt, setShowScanPrompt] = useState(false);
@@ -49,8 +50,13 @@ export function ReturnButton({ exitId, studentName, requiresScan = true, overdue
   };
 
   const handleScanReturn = () => {
-    // Redirect to scanner with return mode
-    window.location.href = `/dashboard/scanner?mode=exit_return&exitId=${exitId}`;
+    if (onScanClick) {
+      // Use provided callback (opens scanner modal)
+      onScanClick();
+    } else {
+      // Fallback: redirect to dashboard (scanner deprecated)
+      window.location.href = '/dashboard';
+    }
   };
 
   // Success state

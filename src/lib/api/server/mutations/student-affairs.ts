@@ -160,6 +160,18 @@ export interface HealthCardCreateInput {
   condition_type?: string | null;
   condition_details?: string | null;
   duration_type: 'temporary' | 'permanent' | 'yearly';
+  /**
+   * Practical wizard type (Permanent / Temporary / Annual).
+   * Stored in `health_cards.card_type` (additive field).
+   */
+  card_type?: 'permanent' | 'temporary' | 'annual' | null;
+  /**
+   * Practical validity dates (used for temporary cards; stored as DATE + mapped to ISO timestamps).
+   */
+  start_date?: string | null; // YYYY-MM-DD
+  end_date?: string | null; // YYYY-MM-DD
+  academic_year_id?: string | null;
+
   expires_at?: string | null;
   allow_early_dismissal: boolean;
   allow_assembly_entry: boolean;
@@ -170,6 +182,22 @@ export interface HealthCardCreateInput {
   requires_scan_return: boolean;
   visibility_level?: string;
   notes?: string | null;
+
+  // Privacy split (additive fields)
+  internal_note?: string | null;
+  teacher_visible_note?: string | null;
+  emergency_instruction?: string | null;
+
+  // Practical permission toggles (additive fields)
+  allow_multiple_exits_without_misuse_flag?: boolean;
+  allow_bathroom_any_time?: boolean;
+  allow_two_extra_bathroom_exits?: boolean;
+  allow_early_building_entry?: boolean;
+  allow_leave_5_min_before_recess?: boolean;
+  allow_leave_5_min_before_school_end?: boolean;
+
+  // Duplicate-active behavior
+  existing_active_handling?: 'block' | 'replace';
 }
 
 export async function createHealthCard(input: HealthCardCreateInput) {
@@ -177,6 +205,94 @@ export async function createHealthCard(input: HealthCardCreateInput) {
   if (!access.ok) return { success: false, error: access.error };
 
   const supabase = await createClient();
+
+  const normalizedCardType =
+    input.card_type ??
+    (input.duration_type === 'yearly'
+      ? 'annual'
+      : input.duration_type === 'temporary'
+      ? 'temporary'
+      : 'permanent');
+
+  // Safety: temporary cards must have an explicit date range
+  if (normalizedCardType === 'temporary' || input.duration_type === 'temporary') {
+    if (!input.start_date || !input.end_date) {
+      return { success: false, error: 'TEMPORARY_DATES_REQUIRED' };
+    }
+    if (input.end_date < input.start_date) {
+      return { success: false, error: 'TEMPORARY_END_BEFORE_START' };
+    }
+  }
+
+  // Prevent duplicate active cards unless user explicitly replaces
+  const { data: activeCards, error: activeErr } = await supabase
+    .from('health_cards')
+    .select('id')
+    .eq('school_id', access.ctx.schoolId)
+    .eq('student_id', input.student_id)
+    .eq('is_active', true)
+    .limit(1);
+
+  if (activeErr) return { success: false, error: activeErr.message };
+
+  const hasActive = (activeCards ?? []).length > 0;
+  const handling = input.existing_active_handling ?? (hasActive ? 'block' : 'replace');
+
+  if (hasActive && handling === 'block') {
+    return { success: false, error: 'ACTIVE_CARD_EXISTS' };
+  }
+
+  if (hasActive && handling === 'replace') {
+    const { error: archiveErr } = await supabase
+      .from('health_cards')
+      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .eq('school_id', access.ctx.schoolId)
+      .eq('student_id', input.student_id)
+      .eq('is_active', true);
+    if (archiveErr) return { success: false, error: archiveErr.message };
+  }
+
+  const validFromISO = input.start_date
+    ? new Date(`${input.start_date}T00:00:00.000Z`).toISOString()
+    : new Date().toISOString();
+  const expiresISO = input.end_date
+    ? new Date(`${input.end_date}T23:59:59.999Z`).toISOString()
+    : input.expires_at ?? null;
+
+  // Annual cards: bind to current academic year if not provided
+  let academicYearId = input.academic_year_id ?? null;
+  let annualStartDate = input.start_date ?? null;
+  let annualEndDate = input.end_date ?? null;
+  if (normalizedCardType === 'annual') {
+    if (!academicYearId) {
+      const { data: currentYear } = await supabase
+        .from('academic_years')
+        .select('id, start_date, end_date')
+        .eq('school_id', access.ctx.schoolId)
+        .eq('is_current', true)
+        .eq('is_active', true)
+        .order('start_date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (currentYear) {
+        academicYearId = currentYear.id as string;
+        annualStartDate = String(currentYear.start_date);
+        annualEndDate = String(currentYear.end_date);
+      }
+    }
+  }
+
+  const finalStartDate =
+    normalizedCardType === 'annual' ? annualStartDate : input.start_date ?? null;
+  const finalEndDate =
+    normalizedCardType === 'annual' ? annualEndDate : input.end_date ?? null;
+  const finalValidFromISO = finalStartDate
+    ? new Date(`${finalStartDate}T00:00:00.000Z`).toISOString()
+    : validFromISO;
+  const finalExpiresISO = finalEndDate
+    ? new Date(`${finalEndDate}T23:59:59.999Z`).toISOString()
+    : expiresISO;
+
   const { data, error } = await supabase
     .from('health_cards')
     .insert({
@@ -185,9 +301,18 @@ export async function createHealthCard(input: HealthCardCreateInput) {
       template_key: input.template_key ?? null,
       condition_type: input.condition_type ?? input.template_key ?? 'other',
       condition_details: input.condition_details ?? null,
-      duration_type: input.duration_type,
-      valid_from: new Date().toISOString(),
-      expires_at: input.expires_at ?? null,
+      duration_type:
+        normalizedCardType === 'annual'
+          ? 'yearly'
+          : normalizedCardType === 'temporary'
+          ? 'temporary'
+          : 'permanent',
+      card_type: normalizedCardType,
+      start_date: finalStartDate,
+      end_date: finalEndDate,
+      academic_year_id: academicYearId,
+      valid_from: finalValidFromISO,
+      expires_at: finalExpiresISO,
       allow_early_dismissal: input.allow_early_dismissal,
       allow_assembly_entry: input.allow_assembly_entry,
       allow_recess_entry: input.allow_recess_entry,
@@ -197,6 +322,19 @@ export async function createHealthCard(input: HealthCardCreateInput) {
       requires_scan_return: input.requires_scan_return,
       visibility_level: input.visibility_level ?? 'permissions_only',
       notes: input.notes ?? null,
+      internal_note: input.internal_note ?? null,
+      teacher_visible_note: input.teacher_visible_note ?? null,
+      emergency_instruction: input.emergency_instruction ?? null,
+      allow_multiple_exits_without_misuse_flag:
+        input.allow_multiple_exits_without_misuse_flag ?? false,
+      allow_bathroom_any_time: input.allow_bathroom_any_time ?? false,
+      allow_two_extra_bathroom_exits:
+        input.allow_two_extra_bathroom_exits ?? false,
+      allow_early_building_entry: input.allow_early_building_entry ?? false,
+      allow_leave_5_min_before_recess:
+        input.allow_leave_5_min_before_recess ?? false,
+      allow_leave_5_min_before_school_end:
+        input.allow_leave_5_min_before_school_end ?? false,
       issued_by: access.ctx.userId,
       issued_at: new Date().toISOString(),
       is_active: true,

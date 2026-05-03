@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
@@ -45,13 +45,22 @@ export function HealthCardsClient({ schoolId, userId, role, templates }: HealthC
   useUnifiedRealtime({ schoolId, userId, role });
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [showForm, setShowForm] = useState(false);
 
+  // Debounce search to avoid Supabase calls on every keystroke
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 350);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
   const { data: students = [], isLoading: searching } = useQuery({
-    queryKey: ['health-cards-search', schoolId, searchQuery],
+    queryKey: ['health-cards-search', schoolId, debouncedSearch],
     queryFn: async (): Promise<Student[]> => {
-      if (searchQuery.trim().length < 2) return [];
+      if (debouncedSearch.length < 2) return [];
       const supabase = createClient();
       const { data } = await supabase
         .from('students')
@@ -59,12 +68,12 @@ export function HealthCardsClient({ schoolId, userId, role, templates }: HealthC
         .eq('school_id', schoolId)
         .eq('is_active', true)
         .or(
-          `full_name_ar.ilike.%${searchQuery}%,full_name_en.ilike.%${searchQuery}%,student_id_number.ilike.%${searchQuery}%`
+          `full_name_ar.ilike.%${debouncedSearch}%,full_name_en.ilike.%${debouncedSearch}%,student_id_number.ilike.%${debouncedSearch}%`
         )
         .limit(15);
       return (data ?? []) as Student[];
     },
-    enabled: searchQuery.trim().length >= 2,
+    enabled: debouncedSearch.length >= 2,
   });
 
   const { data: cards = [], refetch: refetchCards } = useQuery({

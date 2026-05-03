@@ -40,6 +40,14 @@ interface StudentAffairsDashboardProps {
   role?: string;
 }
 
+interface ActivityItem {
+  type: 'print' | 'request';
+  student: string;
+  timestamp: string;
+  action: string;
+  actionAr?: string;
+}
+
 export function StudentAffairsDashboard({
   userName = 'User',
   userNameAr = 'المستخدم',
@@ -76,6 +84,7 @@ export function StudentAffairsDashboard({
       if (!schoolId) return null;
       
       const supabase = createClient();
+      const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
       
       // Parallel queries for efficiency
       const [studentsResult, printedTodayResult, activeCardsResult] = await Promise.all([
@@ -86,16 +95,21 @@ export function StudentAffairsDashboard({
           .eq('school_id', schoolId)
           .eq('is_active', true),
         
-        // QR printed today (mock - replace with actual print tracking table)
-        Promise.resolve({ count: 23 }),
+        // QR printed today from card_print_log
+        supabase
+          .from('card_print_log')
+          .select('id', { count: 'exact', head: true })
+          .eq('school_id', schoolId)
+          .gte('printed_at', `${today}T00:00:00`)
+          .lt('printed_at', `${today}T23:59:59`),
         
-        // Active cards (students with card_type set)
+        // Active cards (students with card_token set)
         supabase
           .from('students')
           .select('id', { count: 'exact', head: true })
           .eq('school_id', schoolId)
           .eq('is_active', true)
-          .not('card_type', 'is', null),
+          .not('card_token', 'is', null),
       ]);
       
       const totalStudents = studentsResult.count || 0;
@@ -106,7 +120,7 @@ export function StudentAffairsDashboard({
       return {
         totalStudents,
         qrPrintedToday,
-        pendingRequests: 5, // Mock - replace with actual requests table
+        pendingRequests: Math.max(0, totalStudents - activeCards), // Students without cards = pending
         activeCards,
         printRate,
       };
@@ -117,17 +131,35 @@ export function StudentAffairsDashboard({
   });
 
   // Fetch recent activity
-  const { data: recentActivity = [] } = useQuery({
+  const { data: recentActivity = [] } = useQuery<ActivityItem[]>({
     queryKey: ['student-affairs-activity', schoolId],
     queryFn: async () => {
       if (!schoolId) return [];
       
-      // Mock data - replace with actual print log table
-      return [
-        { type: 'print', student: 'أحمد محمد', timestamp: new Date().toISOString(), action: 'QR Code Printed' },
-        { type: 'request', student: 'فاطمة علي', timestamp: new Date(Date.now() - 300000).toISOString(), action: 'Card Request' },
-        { type: 'print', student: 'خالد سعيد', timestamp: new Date(Date.now() - 600000).toISOString(), action: 'QR Code Printed' },
-      ];
+      const supabase = createClient();
+      
+      // Get recent print logs with student names
+      const { data: printLogs } = await supabase
+        .from('card_print_log')
+        .select(`
+          id,
+          printed_at,
+          students!inner(full_name_ar, full_name_en),
+          users!inner(full_name_ar, full_name_en)
+        `)
+        .eq('school_id', schoolId)
+        .order('printed_at', { ascending: false })
+        .limit(10);
+      
+      if (!printLogs) return [];
+      
+      return printLogs.map(log => ({
+        type: 'print' as const,
+        student: log.students.full_name_ar,
+        timestamp: log.printed_at,
+        action: 'QR Code Printed',
+        actionAr: 'طُبع رمز QR'
+      }));
     },
     staleTime: 5 * 60 * 1000,
     enabled: !!schoolId,
@@ -388,7 +420,7 @@ export function StudentAffairsDashboard({
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-slate-700">
-                    {language === 'ar' ? activity.action : activity.action}
+                    {language === 'ar' ? activity.actionAr || activity.action : activity.action}
                   </p>
                   <p className="text-xs text-gray-500">
                     {activity.student} - {new Date(activity.timestamp).toLocaleTimeString()}

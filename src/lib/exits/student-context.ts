@@ -168,6 +168,14 @@ function generateWarnings(
   // INFO: Health card active
   if (healthCards.length > 0) {
     const card = healthCards[0];
+    const teacherPracticalFlags = [
+      card.allow_multiple_exits_without_misuse_flag && 'multiple exits allowed',
+      card.allow_bathroom_any_time && 'bathroom any time',
+      card.allow_two_extra_bathroom_exits && 'two extra bathroom exits',
+      card.allow_early_building_entry && 'early building entry',
+      card.allow_leave_5_min_before_recess && 'leave 5 min before recess',
+      card.allow_leave_5_min_before_school_end && 'leave 5 min before school end',
+    ].filter(Boolean);
     warnings.push({
       level: 'info',
       message: `Health card active: ${card.condition_type}`,
@@ -176,16 +184,25 @@ function generateWarnings(
         conditionType: card.condition_type,
         minDuration: card.min_exit_duration_minutes,
         maxExitsPerDay: card.max_exits_per_day,
-        requiresScan: card.requires_scan_return
+        requiresScan: card.requires_scan_return,
+        practicalPermissions: teacherPracticalFlags,
+        teacherVisibleNote: card.teacher_visible_note || null,
       }
     });
 
     // Check if approaching max exits
-    if (card.max_exits_per_day && todayExits.length >= card.max_exits_per_day - 1) {
+    const effectiveMax = card.max_exits_per_day
+      ? card.max_exits_per_day + (card.allow_two_extra_bathroom_exits ? 2 : 0)
+      : card.max_exits_per_day;
+    if (
+      effectiveMax &&
+      !card.allow_multiple_exits_without_misuse_flag &&
+      todayExits.length >= effectiveMax - 1
+    ) {
       warnings.push({
         level: 'warning',
-        message: `Approaching daily exit limit (${todayExits.length}/${card.max_exits_per_day})`,
-        messageAr: `اقتراب من الحد اليومي للخروج (${todayExits.length}/${card.max_exits_per_day})`
+        message: `Approaching daily exit limit (${todayExits.length}/${effectiveMax})`,
+        messageAr: `اقتراب من الحد اليومي للخروج (${todayExits.length}/${effectiveMax})`
       });
     }
   }

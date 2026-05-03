@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, UserCheck, UserX, Search, QrCode, Clock, TrendingUp, Award, AlertCircle, ArrowLeft } from 'lucide-react';
+import { X, Check, UserCheck, UserX, Search, QrCode, Clock, TrendingUp, Award, AlertCircle, ArrowLeft, Camera } from 'lucide-react';
+import { useLanguage } from '@/contexts/language-context';
 
 // Define AttendanceStudent type locally since it's not exported from scanner-client
 interface AttendanceStudent {
@@ -24,7 +25,6 @@ interface AttendanceStudentListProps {
   isOpen: boolean;
   onClose: () => void;
   onMarkPresent: (studentId: string) => void;
-  locale: 'en' | 'ar';
 }
 
 type FilterMode = 'all' | 'present' | 'absent';
@@ -190,16 +190,17 @@ export function AttendanceStudentList({
   isOpen,
   onClose,
   onMarkPresent,
-  locale,
 }: AttendanceStudentListProps) {
+  const { language } = useLanguage();
+  const locale = language as 'en' | 'ar';
+  const isRTL = locale === 'ar';
+  
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
   const [scanningStudent, setScanningStudent] = useState<AttendanceStudent | null>(null);
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-
-  const isRTL = locale === 'ar';
 
   // Handle QR scan
   const handleQRData = (data: string) => {
@@ -239,6 +240,7 @@ export function AttendanceStudentList({
     return () => {
       setCameraEnabled(false);
       setScanningStudent(null);
+      setHealthCardStatus(null);
     };
   }, []);
 
@@ -248,20 +250,79 @@ export function AttendanceStudentList({
       setCameraEnabled(false);
       setScanningStudent(null);
       setExpandedStudentId(null);
+      setHealthCardStatus(null);
     }
   }, [isOpen]);
 
-  // Start scanning for a student
-  const handleStartScan = (student: AttendanceStudent) => {
-    setScanningStudent(student);
-    setCameraEnabled(true);
-    setExpandedStudentId(null);
+  // Health card validation state
+  const [healthCardStatus, setHealthCardStatus] = useState<{
+    valid: boolean;
+    message?: string;
+    card?: any;
+  } | null>(null);
+  const [isCheckingHealthCard, setIsCheckingHealthCard] = useState(false);
+
+  // Start scanning for a student - check health card first
+  const handleStartScan = async (student: AttendanceStudent) => {
+    setIsCheckingHealthCard(true);
+    setHealthCardStatus(null);
+    
+    try {
+      // Check if student has health card
+      const supabase = await import('@/lib/supabase/client').then(m => m.createClient());
+      const { data: healthCard, error } = await supabase
+        .from('health_cards')
+        .select('*')
+        .eq('student_id', student.personId)
+        .eq('is_active', true)
+        .maybeSingle();
+      
+      if (error) throw error;
+      
+      if (healthCard) {
+        // Check if expired
+        const now = new Date();
+        const expiresAt = healthCard.expires_at ? new Date(healthCard.expires_at) : null;
+        
+        if (expiresAt && expiresAt < now) {
+          setHealthCardStatus({
+            valid: false,
+            message: isRTL 
+              ? `البطاقة الصحية منتهية الصلاحية (انتهت في ${expiresAt.toLocaleDateString('ar')})` 
+              : `Health card expired (expired on ${expiresAt.toLocaleDateString('en')})`,
+            card: healthCard,
+          });
+        } else {
+          setHealthCardStatus({
+            valid: true,
+            message: isRTL 
+              ? `بطاقة صحية نشطة: ${healthCard.condition_type}` 
+              : `Active health card: ${healthCard.condition_type}`,
+            card: healthCard,
+          });
+        }
+      }
+      
+      // Open scanner regardless (just show warning if invalid)
+      setScanningStudent(student);
+      setCameraEnabled(true);
+      setExpandedStudentId(null);
+    } catch (err) {
+      console.error('Health card check failed:', err);
+      // Continue to scanner even if check fails
+      setScanningStudent(student);
+      setCameraEnabled(true);
+      setExpandedStudentId(null);
+    } finally {
+      setIsCheckingHealthCard(false);
+    }
   };
 
   // Cancel scanning
   const handleCancelScan = () => {
     setScanningStudent(null);
     setCameraEnabled(false);
+    setHealthCardStatus(null); // Clear health card status
   };
 
   // Handle successful scan
@@ -269,6 +330,7 @@ export function AttendanceStudentList({
     onMarkPresent(studentId);
     setScanningStudent(null);
     setCameraEnabled(false);
+    setHealthCardStatus(null); // Clear health card status
   };
 
   // Filter students based on mode and search - memoized with proper deps
@@ -322,6 +384,7 @@ export function AttendanceStudentList({
               // Clean up scanner state when closing
               setScanningStudent(null);
               setCameraEnabled(false);
+              setHealthCardStatus(null);
               onClose();
             }}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
@@ -339,21 +402,71 @@ export function AttendanceStudentList({
             {scanningStudent ? (
               <>
                 {/* Scanner Header */}
-                <div className="px-6 py-4 border-b border-gray-200">
+                <div className="px-6 py-4 bg-zinc-900/90 backdrop-blur-2xl border-b border-white/10">
+                  {/* Health card status banner */}
+                  {healthCardStatus && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className={`mb-3 px-4 py-3 rounded-xl border ${
+                        healthCardStatus.valid
+                          ? 'bg-emerald-500/10 border-emerald-500/30'
+                          : 'bg-amber-500/10 border-amber-500/30'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                          healthCardStatus.valid ? 'bg-emerald-500' : 'bg-amber-500'
+                        }`}>
+                          {healthCardStatus.valid ? (
+                            <Check className="w-3 h-3 text-white" />
+                          ) : (
+                            <AlertCircle className="w-3 h-3 text-white" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm font-semibold ${
+                            healthCardStatus.valid ? 'text-emerald-300' : 'text-amber-300'
+                          }`}>
+                            {healthCardStatus.valid 
+                              ? (isRTL ? 'بطاقة صحية صالحة' : 'Valid Health Card')
+                              : (isRTL ? 'تحذير: بطاقة منتهية' : 'Warning: Expired Card')
+                            }
+                          </p>
+                          <p className="text-xs text-white/60 mt-0.5">
+                            {healthCardStatus.message}
+                          </p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                  
+                  {/* Loading health card check */}
+                  {isCheckingHealthCard && (
+                    <div className="mb-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10">
+                      <div className="flex items-center gap-3">
+                        <div className="w-4 h-4 border-2 border-white/20 border-t-white/80 rounded-full animate-spin" />
+                        <p className="text-xs text-white/50">
+                          {isRTL ? 'جاري التحقق من البطاقة الصحية...' : 'Checking health card...'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
                       <motion.button
                         whileTap={{ scale: 0.9 }}
                         onClick={handleCancelScan}
-                        className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
+                        className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
                       >
-                        <ArrowLeft className="w-5 h-5 text-gray-700" />
+                        <ArrowLeft className="w-5 h-5 text-white/80" />
                       </motion.button>
                       <div>
-                        <h2 className="text-lg font-bold text-gray-900">
+                        <h2 className="text-lg font-bold text-white">
                           {isRTL ? `مسح بطاقة ${scanningStudent.nameAr}` : `Scan ${scanningStudent.nameEn}'s Card`}
                         </h2>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-white/50">
                           {isRTL ? 'ضع البطاقة أمام الكاميرا' : 'Place card in front of camera'}
                         </p>
                       </div>
@@ -363,9 +476,10 @@ export function AttendanceStudentList({
                       onClick={() => {
                         setScanningStudent(null);
                         setCameraEnabled(false);
+                        setHealthCardStatus(null);
                         onClose();
                       }}
-                      className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm font-semibold text-gray-700 transition-colors"
+                      className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold text-white/80 transition-colors"
                     >
                       {isRTL ? 'إلغاء' : 'Cancel'}
                     </motion.button>
@@ -373,7 +487,7 @@ export function AttendanceStudentList({
                 </div>
 
                 {/* Camera Viewport */}
-                <div className="flex-1 relative bg-gray-100 min-h-[400px]">
+                <div className="flex-1 relative bg-zinc-950 min-h-[400px]">
                   <video
                     ref={videoRef}
                     className="absolute inset-0 w-full h-full object-cover rounded-b-3xl"
@@ -384,10 +498,10 @@ export function AttendanceStudentList({
 
                   {/* Camera not ready */}
                   {!cameraReady && !cameraError && (
-                    <div className="absolute inset-0 bg-white flex items-center justify-center rounded-b-3xl">
+                    <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center rounded-b-3xl">
                       <div className="text-center">
-                        <div className="w-12 h-12 border-3 border-purple-200 border-t-purple-600 rounded-full animate-spin mx-auto mb-4" />
-                        <p className="text-sm text-gray-600 font-medium">
+                        <div className="w-10 h-10 border-2 border-white/20 border-t-white/80 rounded-full animate-spin mx-auto mb-3" />
+                        <p className="text-sm text-white/40 font-medium">
                           {isRTL ? 'جاري تشغيل الكاميرا...' : 'Starting camera...'}
                         </p>
                       </div>
@@ -396,18 +510,16 @@ export function AttendanceStudentList({
 
                   {/* Camera error */}
                   {cameraError && (
-                    <div className="absolute inset-0 bg-white flex items-center justify-center rounded-b-3xl">
+                    <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center rounded-b-3xl">
                       <div className="text-center px-8">
-                        <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
-                          <AlertCircle className="w-8 h-8 text-red-600" />
-                        </div>
-                        <p className="text-sm text-gray-700 font-medium mb-2">{cameraError}</p>
+                        <Camera className="w-10 h-10 text-white/20 mx-auto mb-3" />
+                        <p className="text-sm text-white/50 font-medium mb-3">{cameraError}</p>
                         <button
                           onClick={() => {
                             setCameraEnabled(false);
                             setTimeout(() => setCameraEnabled(true), 100);
                           }}
-                          className="text-sm text-purple-600 font-semibold hover:text-purple-700 transition-colors"
+                          className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors"
                         >
                           {isRTL ? 'إعادة المحاولة' : 'Retry'}
                         </button>
@@ -420,15 +532,15 @@ export function AttendanceStudentList({
                     <div className="absolute inset-0 pointer-events-none">
                       <div className="absolute inset-0 flex items-center justify-center">
                         <div className="w-56 h-56 relative">
-                          {/* Corner brackets - Purple brand color */}
-                          <div className="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-purple-600 rounded-tl-2xl" />
-                          <div className="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-purple-600 rounded-tr-2xl" />
-                          <div className="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-purple-600 rounded-bl-2xl" />
-                          <div className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-purple-600 rounded-br-2xl" />
+                          {/* Corner brackets - White for dark theme */}
+                          <div className="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-white/60 rounded-tl-2xl" />
+                          <div className="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-white/60 rounded-tr-2xl" />
+                          <div className="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-white/60 rounded-bl-2xl" />
+                          <div className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-white/60 rounded-br-2xl" />
 
                           {/* Scan line */}
                           <motion.div
-                            className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-purple-600 to-transparent"
+                            className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-white/60 to-transparent"
                             animate={{ top: ['15%', '85%', '15%'] }}
                             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
                           />
@@ -437,8 +549,8 @@ export function AttendanceStudentList({
 
                       {/* Instruction text */}
                       <div className="absolute bottom-8 left-0 right-0 flex justify-center px-4">
-                        <div className="px-6 py-3 rounded-2xl bg-white/95 backdrop-blur-xl shadow-lg border border-gray-200">
-                          <p className="text-sm font-semibold text-gray-900 text-center">
+                        <div className="px-6 py-3 rounded-2xl bg-black/60 backdrop-blur-xl shadow-lg border border-white/10">
+                          <p className="text-sm font-semibold text-white text-center">
                             {isRTL ? 'ضع رمز QR في المربع' : 'Place QR code in the frame'}
                           </p>
                         </div>
@@ -448,16 +560,16 @@ export function AttendanceStudentList({
                 </div>
 
                 {/* Student Info Footer */}
-                <div className="px-6 py-4 bg-white border-t border-gray-200">
+                <div className="px-6 py-4 bg-zinc-900 border-t border-white/10">
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-purple-100 flex items-center justify-center flex-shrink-0">
-                      <UserCheck className="w-7 h-7 text-purple-600" />
+                    <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center flex-shrink-0">
+                      <UserCheck className="w-7 h-7 text-white/80" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-gray-900 text-lg truncate">
+                      <p className="font-bold text-white text-lg truncate">
                         {scanningStudent[isRTL ? 'nameAr' : 'nameEn']}
                       </p>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-white/50">
                         {scanningStudent.studentId} • {scanningStudent.grade} - {scanningStudent.section}
                       </p>
                     </div>
@@ -488,6 +600,7 @@ export function AttendanceStudentList({
                     // Clean up scanner state when closing
                     setScanningStudent(null);
                     setCameraEnabled(false);
+                    setHealthCardStatus(null);
                     onClose();
                   }}
                   className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
@@ -496,38 +609,62 @@ export function AttendanceStudentList({
                 </motion.button>
               </div>
               
-              {/* Quick stats cards */}
-              <div className="grid grid-cols-3 gap-2">
-                <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
-                  <div className="flex items-center gap-2 mb-1">
-                    <UserCheck className="w-4 h-4 text-emerald-600" />
-                    <span className="text-xs text-emerald-600 font-medium">
-                      {isRTL ? 'حاضر' : 'Present'}
-                    </span>
+              {/* Quick stats cards - Horizontal slider */}
+              <div className="overflow-x-auto scrollbar-hide">
+                <div className="flex gap-3 pb-2 px-1" style={{ width: 'max-content' }}>
+                  <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200 min-w-[130px] flex-shrink-0 shadow-sm">
+                    <div className="flex items-center gap-2 mb-2">
+                      <UserCheck className="w-5 h-5 text-emerald-600" />
+                      <span className="text-sm text-emerald-600 font-medium">
+                        {isRTL ? 'حاضر' : 'Present'}
+                      </span>
+                    </div>
+                    <p className="text-2xl font-bold text-emerald-700">{presentCount}</p>
                   </div>
-                  <p className="text-2xl font-bold text-emerald-700">{presentCount}</p>
-                </div>
-                
-                <div className="bg-red-50 rounded-xl p-3 border border-red-200">
-                  <div className="flex items-center gap-2 mb-1">
-                    <UserX className="w-4 h-4 text-red-600" />
-                    <span className="text-xs text-red-600 font-medium">
-                      {isRTL ? 'غائب' : 'Absent'}
-                    </span>
+                  
+                  <div className="bg-red-50 rounded-xl p-4 border border-red-200 min-w-[130px] flex-shrink-0 shadow-sm">
+                    <div className="flex items-center gap-2 mb-2">
+                      <UserX className="w-5 h-5 text-red-600" />
+                      <span className="text-sm text-red-600 font-medium">
+                        {isRTL ? 'غائب' : 'Absent'}
+                      </span>
+                    </div>
+                    <p className="text-2xl font-bold text-red-700">{absentCount}</p>
                   </div>
-                  <p className="text-2xl font-bold text-red-700">{absentCount}</p>
-                </div>
-                
-                <div className="bg-purple-50 rounded-xl p-3 border border-purple-200">
-                  <div className="flex items-center gap-2 mb-1">
-                    <TrendingUp className="w-4 h-4 text-purple-600" />
-                    <span className="text-xs text-purple-600 font-medium">
-                      {isRTL ? 'النسبة' : 'Rate'}
-                    </span>
+                  
+                  <div className="bg-purple-50 rounded-xl p-4 border border-purple-200 min-w-[130px] flex-shrink-0 shadow-sm">
+                    <div className="flex items-center gap-2 mb-2">
+                      <TrendingUp className="w-5 h-5 text-purple-600" />
+                      <span className="text-sm text-purple-600 font-medium">
+                        {isRTL ? 'النسبة' : 'Rate'}
+                      </span>
+                    </div>
+                    <p className="text-2xl font-bold text-purple-700">
+                      {Math.round((presentCount / students.length) * 100)}%
+                    </p>
                   </div>
-                  <p className="text-2xl font-bold text-purple-700">
-                    {Math.round((presentCount / students.length) * 100)}%
-                  </p>
+
+                  <div className="bg-blue-50 rounded-xl p-4 border border-blue-200 min-w-[130px] flex-shrink-0 shadow-sm">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Award className="w-5 h-5 text-blue-600" />
+                      <span className="text-sm text-blue-600 font-medium">
+                        {isRTL ? 'المجموع' : 'Total'}
+                      </span>
+                    </div>
+                    <p className="text-2xl font-bold text-blue-700">{students.length}</p>
+                  </div>
+
+                  <div className="bg-amber-50 rounded-xl p-4 border border-amber-200 min-w-[130px] flex-shrink-0 shadow-sm">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Clock className="w-5 h-5 text-amber-600" />
+                      <span className="text-sm text-amber-600 font-medium">
+                        {isRTL ? 'متأخر' : 'Late'}
+                      </span>
+                    </div>
+                    <p className="text-2xl font-bold text-amber-700">
+                      {students.filter(s => s.scannedAt && new Date(s.scannedAt).getHours() > 7).length}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>

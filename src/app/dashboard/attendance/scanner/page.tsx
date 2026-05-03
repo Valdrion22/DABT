@@ -1046,7 +1046,6 @@ function AttendanceScannerContent() {
           setMainScannerDisabled(false); // Re-enable main scanner
         }}
         onMarkPresent={handleMarkPresent}
-        locale={locale}
       />
 
       {/* ── Success overlay ────────────────────────────────────── */}
