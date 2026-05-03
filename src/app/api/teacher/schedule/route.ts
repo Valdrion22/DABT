@@ -174,11 +174,20 @@ export async function GET(request: NextRequest) {
     });
 
     // Calculate stats (in-memory)
+    // Track unique grade-sections to avoid counting same students multiple times
+    const uniqueGradeSections = new Set<string>();
     let totalStudents = 0;
     let studentsMarked = 0;
 
     schedule.forEach((cls: any) => {
-      totalStudents += cls.total_students;
+      const classKey = `${cls.grade}-${cls.section}`;
+      
+      // Only count students once per grade-section
+      if (!uniqueGradeSections.has(classKey)) {
+        uniqueGradeSections.add(classKey);
+        totalStudents += cls.total_students;
+      }
+      
       if (cls.attendance_taken) {
         studentsMarked += cls.present_count + cls.absent_count + cls.late_count;
       }
