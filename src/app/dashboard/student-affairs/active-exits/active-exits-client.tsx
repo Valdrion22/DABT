@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { useRouter } from 'next/navigation';
 import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
+import { useCSRFToken, withCSRFHeaders } from '@/lib/hooks/use-csrf-token';
 import { Button } from '@/components/ui/button';
 import { 
   LogOut, Clock, AlertTriangle, CheckCircle2, 
@@ -21,6 +22,7 @@ export function ActiveExitsClient({ schoolId, userId }: ActiveExitsClientProps) 
   const { language } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { data: csrfToken } = useCSRFToken();
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   useUnifiedRealtime({ schoolId, userId, role: 'student_affairs' });
@@ -40,14 +42,17 @@ export function ActiveExitsClient({ schoolId, userId }: ActiveExitsClientProps) 
     mutationFn: async (exitId: string) => {
       const response = await fetch(`/api/exits/${exitId}/return`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: withCSRFHeaders(csrfToken, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           method: 'manual_button',
           verification_method: 'manual_button',
           verified_by: userId,
         }),
       });
-      if (!response.ok) throw new Error('Failed to mark returned');
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ error: 'Failed to mark returned' }));
+        throw new Error(error.error || 'Failed to mark returned');
+      }
       return response.json();
     },
     onSuccess: () => {

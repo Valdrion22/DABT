@@ -423,16 +423,21 @@ export async function markExitReturned(
       return { success: false, error: 'Unauthorized' };
     }
 
-    // Get teacher info
-    const { data: teacher, error: teacherError } = await supabase
+    // Get user info
+    const { data: user, error: userError } = await supabase
       .from('users')
-      .select('school_id')
+      .select('school_id, role')
       .eq('id', session.user.id)
-      .eq('role', 'teacher')
       .single();
 
-    if (teacherError || !teacher) {
-      return { success: false, error: 'Teacher not found' };
+    if (userError || !user) {
+      return { success: false, error: 'User not found' };
+    }
+
+    // Check role permissions
+    const allowedRoles = ['teacher', 'student_affairs', 'principal', 'vice_principal', 'admin'];
+    if (!allowedRoles.includes(user.role)) {
+      return { success: false, error: 'Insufficient permissions' };
     }
 
     // Get exit request
@@ -440,7 +445,7 @@ export async function markExitReturned(
       .from('exit_requests')
       .select('*, students!inner(has_special_permissions)')
       .eq('id', exitId)
-      .eq('school_id', teacher.school_id)
+      .eq('school_id', user.school_id)
       .single();
 
     if (exitError || !exitRequest) {
@@ -464,7 +469,7 @@ export async function markExitReturned(
         exitId,
         exitRequest.student_id,
         session.user.id,
-        teacher.school_id,
+        user.school_id,
         randomCheck
       );
       
@@ -493,7 +498,7 @@ export async function markExitReturned(
         return_verification_method: verificationMethod,
       })
       .eq('id', exitId)
-      .eq('school_id', teacher.school_id);
+      .eq('school_id', user.school_id);
 
     if (updateError) {
       console.error('Failed to mark exit returned:', updateError);

@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
+import { useCSRFToken, withCSRFHeaders } from '@/lib/hooks/use-csrf-token';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
@@ -38,6 +39,7 @@ export function ActiveExitsClient({
   const isRTL = language === 'ar';
   const Back = isRTL ? ArrowRight : ArrowLeft;
   const queryClient = useQueryClient();
+  const { data: csrfToken } = useCSRFToken();
 
   const [filter, setFilter] = useState<StatusFilter>('all');
 
@@ -78,13 +80,16 @@ export function ActiveExitsClient({
     mutationFn: async (exitId: string) => {
       const res = await fetch(`/api/exits/${exitId}/return`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: withCSRFHeaders(csrfToken, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           verification_method: 'manual_button',
           verified_by: userId,
         }),
       });
-      if (!res.ok) throw new Error('Failed to mark returned');
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({ error: 'Failed to mark returned' }));
+        throw new Error(error.error || 'Failed to mark returned');
+      }
       return res.json();
     },
     onSuccess: () =>
