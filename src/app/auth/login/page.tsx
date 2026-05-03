@@ -396,6 +396,15 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [checkingAuth, setCheckingAuth] = useState(true);
+  
+  // Check if running on local/network (not production)
+  const isLocalDev = typeof window !== 'undefined' && (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname.startsWith('192.168.') ||
+    window.location.hostname.startsWith('10.') ||
+    window.location.hostname.startsWith('172.')
+  );
 
   // Load rememberMe preference on mount
   useEffect(() => {
@@ -1898,8 +1907,8 @@ export default function LoginPage() {
 
         {/* ── BOTTOM BAR: dev accounts (tiny) + footer links ── */}
         <div style={{ position: "relative", zIndex: 3, marginTop: "auto" }}>
-          {/* Dev accounts disclosure — tiny, no more amber panel */}
-          {mode === "login" && (
+          {/* Dev accounts disclosure — only show on local/network */}
+          {mode === "login" && isLocalDev && (
             <div style={{ marginBottom: "20px", padding: "0 20px" }}>
               <button
                 onClick={() => setShowTestAccounts(!showTestAccounts)}

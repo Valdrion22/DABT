@@ -57,7 +57,6 @@ export function Viewport({
         className="h-full w-full object-cover"
         style={{
           display: cameraState === 'ready' ? 'block' : 'none',
-          transform: 'scaleX(-1)', // Mirror camera for natural view
         }}
         playsInline
         muted

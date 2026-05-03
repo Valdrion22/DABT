@@ -708,7 +708,6 @@ function AttendanceScannerContent() {
           muted
           autoPlay
           webkit-playsinline="true"
-          style={{ transform: 'scaleX(-1)' }}
         />
 
         {/* Camera not ready overlay */}

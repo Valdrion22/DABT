@@ -59,11 +59,11 @@ BEGIN
   FOR staff_rec IN
     SELECT *
     FROM (VALUES
-      ('سليمان الجابري', 'Suleiman Al Jabri', 'suleiman.aljabri@dabt.local', 'suleiman.aljabri', 'principal'::user_role, ARRAY['principal'::user_role]),
-      ('وليد الغافري', 'Waleed Al Ghafri', 'waleed.alghafri@dabt.local', 'waleed.alghafri', v_vice_role, ARRAY[v_vice_role]),
-      ('عبدالله', 'Abdullah Student Affairs', 'abdullah.studentaffairs@dabt.local', 'abdullah.studentaffairs', 'student_affairs'::user_role, ARRAY['student_affairs'::user_role]),
-      ('سالم الشامسي', 'Salem Al Shamsi', 'salem.alshamsi@dabt.local', 'salem.alshamsi', 'student_affairs'::user_role, ARRAY['student_affairs'::user_role]),
-      ('علي', 'Ali Absence Officer', 'ali.absence@dabt.local', 'ali.absence', v_attendance_role, ARRAY[v_attendance_role])
+      ('سليمان الجابري', 'Suleiman Al Jabri', 'suleiman.aljabri@school.om', 'suleiman.aljabri', 'principal'::user_role, ARRAY['principal'::user_role]),
+      ('وليد الغافري', 'Waleed Al Ghafri', 'waleed.alghafri@school.om', 'waleed.alghafri', v_vice_role, ARRAY[v_vice_role]),
+      ('عبدالله', 'Abdullah Student Affairs', 'abdullah.studentaffairs@school.om', 'abdullah.studentaffairs', 'student_affairs'::user_role, ARRAY['student_affairs'::user_role]),
+      ('سالم الشامسي', 'Salem Al Shamsi', 'salem.alshamsi@school.om', 'salem.alshamsi', 'student_affairs'::user_role, ARRAY['student_affairs'::user_role]),
+      ('علي', 'Ali Absence Officer', 'ali.absence@school.om', 'ali.absence', v_attendance_role, ARRAY[v_attendance_role])
     ) AS t(full_name_ar, full_name_en, email, username, primary_role, roles)
   LOOP
     PERFORM public.seed_imam_muhanna_upsert_user(

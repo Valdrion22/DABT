@@ -442,7 +442,6 @@ export default function CameraViewport({
       <video
         ref={videoRef}
         className="absolute inset-0 w-full h-full object-cover"
-        style={{ transform: 'scaleX(-1)' }} // Mirror camera for natural view
         playsInline
         muted
         webkit-playsinline="true"

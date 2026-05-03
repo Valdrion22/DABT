@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useLanguage } from '@/hooks/use-language';
 import { createClient } from '@/lib/supabase/client';
-import { Calendar, Users, AlertCircle, Clock, BookOpen, TrendingUp } from 'lucide-react';
+import { Calendar, Users, AlertCircle, Clock, BookOpen } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 
@@ -305,113 +305,118 @@ export function ClassesViewClient({ schoolId }: ClassesViewClientProps) {
                       `/dashboard/absences/classes/${cls.grade}/${cls.section}?date=${selectedDate}`
                     )
                   }
-                  className="group relative overflow-hidden p-6 bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-500 text-left"
+                  className="group relative overflow-hidden bg-white/95 backdrop-blur-xl rounded-[22px] border border-white/60 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-500 text-left"
                 >
                   {/* Top gradient accent */}
                   <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-purple-500 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
-                  {/* Class Header */}
-                  <div className="flex items-start justify-between mb-5">
-                    <div className="flex-1">
-                      <h3 className="font-bold text-xl text-slate-900 mb-1 group-hover:text-purple-600 transition-colors duration-300 tracking-tight">
-                        {language === 'ar' ? cls.name_ar : cls.name_en}
-                      </h3>
-                      <p className="text-sm font-semibold text-slate-500">
-                        {language === 'ar'
-                          ? `الصف ${cls.grade} - ${cls.section}`
-                          : `Grade ${cls.grade} - ${cls.section}`}
-                      </p>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div
-                        className={`text-3xl font-bold tabular-nums ${
-                          attendanceRate >= 90
-                            ? 'text-green-600'
-                            : attendanceRate >= 75
-                            ? 'text-amber-600'
-                            : 'text-red-600'
-                        }`}
-                      >
-                        {attendanceRate}%
+                  {/* Card Content */}
+                  <div className="p-6">
+                    {/* Class Header with Attendance Rate */}
+                    <div className="flex items-start justify-between mb-5">
+                      <div className="flex-1">
+                        <h3 className="font-bold text-xl text-slate-900 mb-1 group-hover:text-purple-600 transition-colors duration-300 tracking-tight">
+                          {language === 'ar' ? cls.name_ar : cls.name_en}
+                        </h3>
+                        <p className="text-sm font-semibold text-slate-500">
+                          {language === 'ar'
+                            ? `الصف ${cls.grade} - ${cls.section}`
+                            : `Grade ${cls.grade} - ${cls.section}`}
+                        </p>
                       </div>
-                      <div className="flex items-center gap-1 mt-1">
-                        <TrendingUp className="w-3 h-3 text-slate-400" strokeWidth={2.5} />
-                        <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">
+                      <div className="flex flex-col items-center">
+                        <div
+                          className={`text-3xl font-bold tabular-nums ${
+                            attendanceRate >= 90
+                              ? 'text-green-600'
+                              : attendanceRate >= 75
+                              ? 'text-amber-600'
+                              : 'text-red-600'
+                          }`}
+                        >
+                          {attendanceRate}%
+                        </div>
+                        <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400 mt-1">
                           {language === 'ar' ? 'الحضور' : 'Rate'}
                         </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Teacher */}
-                  {cls.teachers && (
-                    <div className="flex items-center gap-2 mb-5 px-3 py-2.5 bg-slate-50 rounded-[12px] border border-slate-100">
-                      <Users className="w-4 h-4 text-slate-500 flex-shrink-0" strokeWidth={2.5} />
-                      <span className="text-sm font-semibold text-slate-700 truncate">
-                        {language === 'ar'
-                          ? cls.teachers.full_name_ar
-                          : cls.teachers.full_name_en}
+                    {/* Teacher */}
+                    {cls.teachers && (
+                      <div className="flex items-center gap-2 mb-5 px-3 py-2.5 bg-slate-50 rounded-[12px] border border-slate-100">
+                        <Users className="w-4 h-4 text-slate-500 flex-shrink-0" strokeWidth={2.5} />
+                        <span className="text-sm font-semibold text-slate-700 truncate">
+                          {language === 'ar'
+                            ? cls.teachers.full_name_ar
+                            : cls.teachers.full_name_en}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Stats Grid - Enhanced */}
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                      <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-[12px] p-3 border border-slate-200/60">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Users className="w-4 h-4 text-slate-600" strokeWidth={2.5} />
+                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
+                            {language === 'ar' ? 'الإجمالي' : 'Total'}
+                          </span>
+                        </div>
+                        <div className="text-2xl font-bold text-slate-900 tabular-nums">
+                          {stats.total}
+                        </div>
+                      </div>
+
+                      <div className="bg-gradient-to-br from-green-50 to-green-100/50 rounded-[12px] p-3 border border-green-200/60">
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="w-2 h-2 rounded-full bg-green-500" />
+                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-green-700">
+                            {language === 'ar' ? 'حاضر' : 'Present'}
+                          </span>
+                        </div>
+                        <div className="text-2xl font-bold text-green-700 tabular-nums">
+                          {stats.present}
+                        </div>
+                      </div>
+
+                      <div className="bg-gradient-to-br from-red-50 to-red-100/50 rounded-[12px] p-3 border border-red-200/60">
+                        <div className="flex items-center gap-2 mb-2">
+                          <AlertCircle className="w-4 h-4 text-red-600" strokeWidth={2.5} />
+                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-red-700">
+                            {language === 'ar' ? 'غائب' : 'Absent'}
+                          </span>
+                        </div>
+                        <div className="text-2xl font-bold text-red-700 tabular-nums">
+                          {stats.absent}
+                        </div>
+                      </div>
+
+                      <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-[12px] p-3 border border-amber-200/60">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Clock className="w-4 h-4 text-amber-600" strokeWidth={2.5} />
+                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-amber-700">
+                            {language === 'ar' ? 'متأخر' : 'Late'}
+                          </span>
+                        </div>
+                        <div className="text-2xl font-bold text-amber-700 tabular-nums">
+                          {stats.late}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quick Action Hint */}
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                      <span className="text-xs font-medium text-slate-500">
+                        {language === 'ar' ? 'اضغط لعرض التفاصيل' : 'Click for details'}
                       </span>
-                    </div>
-                  )}
-
-                  {/* Stats Grid */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-slate-50 rounded-[12px] p-3 border border-slate-100">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Users className="w-4 h-4 text-slate-600" strokeWidth={2.5} />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                          {language === 'ar' ? 'الإجمالي' : 'Total'}
-                        </span>
+                      <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:translate-x-1">
+                        <div className="w-7 h-7 bg-gradient-to-br from-purple-500 to-purple-600 rounded-[10px] flex items-center justify-center shadow-lg shadow-purple-500/30">
+                          <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                          </svg>
+                        </div>
                       </div>
-                      <div className="text-2xl font-bold text-slate-900 tabular-nums">
-                        {stats.total}
-                      </div>
-                    </div>
-
-                    <div className="bg-green-50 rounded-[12px] p-3 border border-green-100">
-                      <div className="flex items-center gap-2 mb-2">
-                        <div className="w-2 h-2 rounded-full bg-green-500" />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-green-700">
-                          {language === 'ar' ? 'حاضر' : 'Present'}
-                        </span>
-                      </div>
-                      <div className="text-2xl font-bold text-green-700 tabular-nums">
-                        {stats.present}
-                      </div>
-                    </div>
-
-                    <div className="bg-red-50 rounded-[12px] p-3 border border-red-100">
-                      <div className="flex items-center gap-2 mb-2">
-                        <AlertCircle className="w-4 h-4 text-red-600" strokeWidth={2.5} />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-red-700">
-                          {language === 'ar' ? 'غائب' : 'Absent'}
-                        </span>
-                      </div>
-                      <div className="text-2xl font-bold text-red-700 tabular-nums">
-                        {stats.absent}
-                      </div>
-                    </div>
-
-                    <div className="bg-amber-50 rounded-[12px] p-3 border border-amber-100">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Clock className="w-4 h-4 text-amber-600" strokeWidth={2.5} />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-amber-700">
-                          {language === 'ar' ? 'متأخر' : 'Late'}
-                        </span>
-                      </div>
-                      <div className="text-2xl font-bold text-amber-700 tabular-nums">
-                        {stats.late}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Hover indicator */}
-                  <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:translate-x-1">
-                    <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-600 rounded-[10px] flex items-center justify-center shadow-lg shadow-purple-500/30">
-                      <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                      </svg>
                     </div>
                   </div>
                 </motion.button>

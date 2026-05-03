@@ -148,7 +148,15 @@ export async function POST(request: NextRequest) {
         late_minutes: isLate ? lateMinutes : null,
         scan_method: 'qr_scan',
         original_status: status,
-        current_status: status
+        current_status: status,
+        // New schema fields
+        attendance_status: 'present',
+        review_status: 'normal',
+        context_type: 'normal_attendance',
+        date: scanTime.toISOString().split('T')[0],
+        period_id: currentPeriod?.[0]?.id || null,
+        period_number: currentPeriod?.[0]?.period_number || null,
+        marked_by_user_id: user.id
       })
       .select()
       .single();

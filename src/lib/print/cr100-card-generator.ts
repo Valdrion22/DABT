@@ -686,7 +686,7 @@ export async function generateCR100PrintHTML(
 <body>
   <!-- Print Controls (hidden in print) -->
   <div class="print-controls">
-    <h1>${isRTL ? 'بطاقات الطلاب - معيار CR100' : 'Student ID Cards - CR100 Premium'}</h1>
+    <h1>${isRTL ? 'بطاقات الطلاب' : 'Student ID Cards'}</h1>
     <p>
       ${isRTL ? `إجمالي ${students.length} بطاقة` : `Total ${students.length} cards`} | 
       ${cardsPerPage} ${isRTL ? 'بطاقات لكل صفحة' : 'cards per page'} | 

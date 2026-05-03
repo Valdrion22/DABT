@@ -23,20 +23,20 @@ BEGIN
   FOR teacher_rec IN
     SELECT *
     FROM (VALUES
-      ('أحمد أبو الجود', 'Ahmed Abu Aljoud', 'ahmed.abualjoud@dabt.local', 'ahmed.abualjoud', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('عبدالله الصلتي', 'Abdullah Al Salti', 'abdullah.alsalti@dabt.local', 'abdullah.alsalti', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('ماجد الحسني', 'Majed Al Hasni', 'majed.alhasni@dabt.local', 'majed.alhasni', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('معز علاق', 'Moez Allaq', 'moez.allaq@dabt.local', 'moez.allaq', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('عمر الظاهري', 'Omar Al Dhaheri', 'omar.aldhaheri@dabt.local', 'omar.aldhaheri', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('مختار العربي', 'Mukhtar Al Arabi', 'mukhtar.alarabi@dabt.local', 'mukhtar.alarabi', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('فارس', 'Faris', 'faris@dabt.local', 'faris', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('تيمور حسن', 'Taimour Hasan', 'taimour.hasan@dabt.local', 'taimour.hasan', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('فتحي جابر', 'Fathi Jaber', 'fathi.jaber@dabt.local', 'fathi.jaber', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('خالد الحجري', 'Khalid Al Hajri', 'khalid.alhajri@dabt.local', 'khalid.alhajri', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('محمد السيد', 'Mohammed Al Sayed', 'mohammed.alsayed@dabt.local', 'mohammed.alsayed', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('سعيد الريامي', 'Saeed Al Riyami', 'saeed.alriyami@dabt.local', 'saeed.alriyami', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('سيد طه', 'Sayed Taha', 'sayed.taha@dabt.local', 'sayed.taha', 'teacher'::user_role, ARRAY['teacher'::user_role]),
-      ('محمد السالمي', 'Mohammed Al Salmi', 'mohammed.alsalmi@dabt.local', 'mohammed.alsalmi', 'teacher'::user_role, ARRAY['teacher'::user_role, 'student_affairs'::user_role])
+      ('أحمد أبو الجود', 'Ahmed Abu Aljoud', 'ahmed.abualjoud@school.om', 'ahmed.abualjoud', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('عبدالله الصلتي', 'Abdullah Al Salti', 'abdullah.alsalti@school.om', 'abdullah.alsalti', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('ماجد الحسيني', 'Majed Al Husseini', 'majed.alhasni@school.om', 'majed.alhasni', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('عبدالعزيز علاق', 'Abdulaziz Allaq', 'abdulaziz.allaq@school.om', 'abdulaziz.allaq', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('عمر الظاهري', 'Omar Al Dhaheri', 'omar.aldhaheri@school.om', 'omar.aldhaheri', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('مختار العربي', 'Mukhtar Al Arabi', 'mukhtar.alarabi@school.om', 'mukhtar.alarabi', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('فارس', 'Faris', 'faris@school.om', 'faris', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('تيمور حسن', 'Taimour Hasan', 'taimour.hasan@school.om', 'taimour.hasan', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('فتحي جابر', 'Fathi Jaber', 'fathi.jaber@school.om', 'fathi.jaber', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('خالد الحجري', 'Khalid Al Hajri', 'khalid.alhajri@school.om', 'khalid.alhajri', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('محمد السيد', 'Mohammed Al Sayed', 'mohammed.alsayed@school.om', 'mohammed.alsayed', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('سعيد الريامي', 'Saeed Al Riyami', 'saeed.alriyami@school.om', 'saeed.alriyami', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('سيد طه', 'Sayed Taha', 'sayed.taha@school.om', 'sayed.taha', 'teacher'::user_role, ARRAY['teacher'::user_role]),
+      ('محمد السالمي', 'Mohammed Al Salmi', 'mohammed.alsalmi@school.om', 'mohammed.alsalmi', 'teacher'::user_role, ARRAY['teacher'::user_role, 'student_affairs'::user_role])
     ) AS t(full_name_ar, full_name_en, email, username, primary_role, roles)
   LOOP
     PERFORM public.seed_imam_muhanna_upsert_user(
