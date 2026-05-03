@@ -569,6 +569,24 @@ function AttendanceScannerContent() {
 
   // Process QR data - extract person_id
   const handleQRData = useCallback((data: string, position?: { x: number; y: number }) => {
+    // STUDENT: format (legacy)
+    if (data.startsWith('STUDENT:')) {
+      const id = data.replace('STUDENT:', '');
+      const num = parseInt(id, 10);
+      if (!isNaN(num)) {
+        handleScan(num, position);
+        return;
+      }
+    }
+
+    // CARD- format (new) - extract from database by card_token
+    if (data.startsWith('CARD-')) {
+      // For now, we need to look up the student by card_token
+      // This requires an API call, so we'll handle it differently
+      console.log('CARD format not yet supported in scanner:', data);
+      return;
+    }
+
     // Try to parse as JSON { person_id: ... }
     try {
       const parsed = JSON.parse(data);
@@ -577,12 +595,14 @@ function AttendanceScannerContent() {
         return;
       }
     } catch {}
+    
     // Try as plain number (person_id directly)
     const num = parseInt(data, 10);
     if (!isNaN(num)) {
       handleScan(num, position);
       return;
     }
+    
     // Try URL with person_id param
     try {
       const url = new URL(data);
