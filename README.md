@@ -257,6 +257,148 @@ npm run clean            # Clean build artifacts
 
 ---
 
+## 🔐 Credential Rotation & Test Suite
+
+### Running the Test Suite
+
+The connection test suite validates all infrastructure components:
+
+```bash
+# Run all tests
+npm test
+
+# Run connection tests specifically
+npm test -- --testPathPattern="connection-tests"
+
+# Run with coverage
+npm test -- --coverage
+```
+
+### Test Suite Components
+
+The test suite (`src/lib/__tests__/connection-tests.test.ts`) validates:
+
+1. **Supabase Connection Tests**
+   - Service role key authentication
+   - RLS policy enforcement
+   - Schema table accessibility
+   - RLS policy existence on all tables
+
+2. **Turso Connection Tests**
+   - libsql client initialization with URL and auth token
+   - WAL mode enabled
+   - Supabase table replication
+
+3. **Cache Performance Tests**
+   - Cache hit ratio > 90% for hot queries
+   - TTL configuration validation
+   - Cache-aside pattern implementation
+
+4. **Latency Performance Tests**
+   - p95 ≤ 200ms for cached reads
+   - p95 ≤ 800ms for direct Supabase reads
+   - p95 ≤ 400ms for Turso reads under 1k rps
+
+5. **Schema Validation Tests**
+   - All 48 tables from `current.sql` accessible
+
+### Credential Rotation
+
+#### Supabase Credentials
+
+1. **Rotate Anon/Service Keys**
+   ```bash
+   # 1. Generate new keys in Supabase Dashboard
+   #    Settings > API > New API keys
+
+   # 2. Update environment variables
+   #    .env.local (development)
+   #    .env.production (production secrets manager)
+
+   # 3. Restart the application
+   npm run dev
+
+   # 4. Re-run the test suite
+   npm test -- --testPathPattern="connection-tests"
+   ```
+
+2. **Rotate Database Password**
+   ```bash
+   # 1. Update in Supabase Dashboard
+   #    Settings > Database > Connection string
+
+   # 2. Update DATABASE_URL in environment
+
+   # 3. Verify connection
+   npm test -- --testPathPattern="connection-tests"
+   ```
+
+#### Turso Credentials
+
+1. **Rotate Turso Auth Token**
+   ```bash
+   # 1. Generate new token in Turso Dashboard
+   #    Database > Settings > Security > New Token
+
+   # 2. Update TURSO_TOKEN in environment
+
+   # 3. Verify edge cache replication
+   npm test -- --testPathPattern="connection-tests"
+   ```
+
+#### Redis Credentials
+
+1. **Rotate Redis Password**
+   ```bash
+   # 1. Update REDIS_PASSWORD in environment
+
+   # 2. Verify cache operations
+   npm test -- --testPathPattern="connection-tests"
+   ```
+
+### Docker Local Development
+
+Start the full local stack with Docker Compose:
+
+```bash
+# Start all services (Supabase, Turso, Redis)
+docker-compose -f docker-compose.yml up -d
+
+# Start with Next.js app
+docker-compose -f docker-compose.yml -f docker-compose.override.yml up -d
+
+# Stop all services
+docker-compose -f docker-compose.yml down
+
+# View logs
+docker-compose -f docker-compose.yml logs -f
+```
+
+Services available:
+- Supabase DB: `localhost:5432`
+- Supabase Studio: `localhost:3001`
+- Supabase API: `localhost:54321`
+- Turso Proxy: `localhost:8080`
+- Turso SQLite: `localhost:8081`
+- Redis: `localhost:6379`
+- Redis Commander: `localhost:8082`
+
+### Environment Variables Reference
+
+| Variable | Service | Description | Rotation Impact |
+|----------|---------|-------------|-----------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase | Project URL | Requires full re-test |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase | Public anon key | Client-side needs restart |
+| `SUPABASE_SERVICE_KEY` | Supabase | Service role key | Server-side needs restart |
+| `TURSO_URL` | Turso | Database URL | Cache replication re-test |
+| `TURSO_TOKEN` | Turso | Auth token | Edge cache re-test |
+| `UPSTASH_REDIS_REST_URL` | Redis | Redis REST URL | Cache operations re-test |
+| `UPSTASH_REDIS_REST_TOKEN` | Redis | Redis auth token | Cache operations re-test |
+| `REDIS_PASSWORD` | Redis | Redis password | Local Redis re-test |
+| `CRON_SECRET` | App | Cron job secret | Cron endpoints re-test |
+
+---
+
 ## 🌍 Internationalization
 
 DABT v2 supports multiple languages:

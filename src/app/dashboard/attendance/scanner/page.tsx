@@ -500,9 +500,10 @@ function AttendanceScannerContent() {
   const rate = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
 
   // Handle scan result (from QR code)
-  const handleScan = useCallback(async (personId: number, position?: { x: number; y: number }) => {
+  const handleScan = useCallback(async (qrValue: string, position?: { x: number; y: number }) => {
     setStudents(prev => {
-      const student = prev.find(s => s.personId === personId);
+      // QR code contains student_id_number (e.g., "179"), not database id
+      const student = prev.find(s => s.studentId === qrValue);
       if (!student || student.isPresent) return prev;
 
       // Show scanned name
@@ -526,7 +527,7 @@ function AttendanceScannerContent() {
 
       // In multi mode, add scan position indicator
       if (scanMode === 'multi' && position) {
-        const scanId = `${personId}-${Date.now()}`;
+        const scanId = `${qrValue}-${Date.now()}`;
         setScanPositions(prev => [...prev, { id: scanId, x: position.x, y: position.y, name: studentName }]);
         // Remove after animation
         setTimeout(() => {
@@ -561,22 +562,22 @@ function AttendanceScannerContent() {
       }
 
       return prev.map(s =>
-        s.personId === personId
+        s.studentId === qrValue
           ? { ...s, isPresent: true, scannedAt: new Date().toISOString() }
           : s
       );
     });
   }, [locale, scanMode, session, addSessionScan]);
 
-  // Process QR data - extract person_id
+  // Process QR data - extract student_id_number
   const handleQRData = useCallback((data: string, position?: { x: number; y: number }) => {
     // STUDENT: format — handles both STUDENT:{id} and STUDENT:{id}:{token}
+    // QR codes contain student_id_number (e.g., "179"), not database id
     if (data.startsWith('STUDENT:')) {
       const rest = data.replace('STUDENT:', '');
       const idStr = rest.split(':')[0];
-      const num = parseInt(idStr, 10);
-      if (!isNaN(num)) {
-        handleScan(num, position);
+      if (idStr && /^\d+$/.test(idStr)) {
+        handleScan(idStr, position);
         return;
       }
     }
@@ -585,23 +586,23 @@ function AttendanceScannerContent() {
     try {
       const parsed = JSON.parse(data);
       if (parsed.person_id) {
-        handleScan(Number(parsed.person_id), position);
+        handleScan(String(parsed.person_id), position);
         return;
       }
     } catch {}
-    
+
     // Try as plain number (person_id directly)
     const num = parseInt(data, 10);
     if (!isNaN(num)) {
-      handleScan(num, position);
+      handleScan(data, position);
       return;
     }
-    
+
     // Try URL with person_id param
     try {
       const url = new URL(data);
       const pid = url.searchParams.get('person_id') || url.searchParams.get('id');
-      if (pid) { handleScan(Number(pid), position); return; }
+      if (pid) { handleScan(pid, position); return; }
     } catch {}
   }, [handleScan]);
 
@@ -619,7 +620,7 @@ function AttendanceScannerContent() {
   // Handle marking student present from list
   const handleMarkPresent = useCallback((studentId: string) => {
     const student = students.find(s => s.id === studentId);
-    if (student) handleScan(student.personId);
+    if (student) handleScan(student.studentId);
   }, [students, handleScan]);
 
   // Handle done - save attendance

@@ -205,28 +205,38 @@ export function AttendanceStudentList({
   // Handle QR scan
   const handleQRData = (data: string) => {
     if (!scanningStudent) return;
-    
+
+    // QR codes contain student_id_number (e.g., "179"), not database id
     // Try to parse as JSON { person_id: ... }
     try {
       const parsed = JSON.parse(data);
-      if (parsed.person_id && Number(parsed.person_id) === scanningStudent.personId) {
+      if (parsed.person_id && String(parsed.person_id) === scanningStudent.studentId) {
         handleSuccessfulScan(scanningStudent.id);
         return;
       }
     } catch {}
-    
-    // Try as plain number
-    const num = parseInt(data, 10);
-    if (!isNaN(num) && num === scanningStudent.personId) {
+
+    // Try STUDENT: format
+    if (data.startsWith('STUDENT:')) {
+      const rest = data.replace('STUDENT:', '');
+      const idStr = rest.split(':')[0];
+      if (idStr === scanningStudent.studentId) {
+        handleSuccessfulScan(scanningStudent.id);
+        return;
+      }
+    }
+
+    // Try as plain number or string
+    if (data === scanningStudent.studentId) {
       handleSuccessfulScan(scanningStudent.id);
       return;
     }
-    
+
     // Try URL with person_id param
     try {
       const url = new URL(data);
       const pid = url.searchParams.get('person_id') || url.searchParams.get('id');
-      if (pid && Number(pid) === scanningStudent.personId) {
+      if (pid && pid === scanningStudent.studentId) {
         handleSuccessfulScan(scanningStudent.id);
         return;
       }
