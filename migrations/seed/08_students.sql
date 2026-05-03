@@ -67,7 +67,7 @@ BEGIN
           current_status = COALESCE(current_status, 'in-class'),
           is_active = true,
           is_deleted = false,
-          card_token = COALESCE(card_token, 'CARD-' || encode(gen_random_bytes(16), 'hex') || '-IMS-10-7-' || lpad(student_rec.n::text, 2, '0')),
+          card_token = COALESCE(card_token, 'STUDENT:' || id),
           card_issued_at = COALESCE(card_issued_at, NOW()),
           updated_by = v_principal_id,
           updated_at = NOW()

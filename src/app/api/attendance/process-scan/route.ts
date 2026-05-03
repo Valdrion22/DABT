@@ -76,10 +76,44 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Handle different QR formats
+    let actualStudentId: number;
+    
+    if (studentId.startsWith('STUDENT:')) {
+      // Legacy format: STUDENT:{id}
+      actualStudentId = parseInt(studentId.replace('STUDENT:', ''));
+    } else if (studentId.startsWith('CARD-')) {
+      // New format: CARD-{hash}-{school}-{grade}-{section}-{number}
+      // Look up student by card_token
+      const { data: studentRecord, error: lookupError } = await supabase
+        .from('students')
+        .select('id')
+        .eq('card_token', studentId)
+        .eq('school_id', schoolId)
+        .maybeSingle();
+      
+      if (lookupError || !studentRecord) {
+        return NextResponse.json(
+          { success: false, error: 'Student not found by card token' },
+          { status: 404 }
+        );
+      }
+      
+      actualStudentId = studentRecord.id;
+    } else if (/^\d+$/.test(studentId)) {
+      // Direct numeric ID
+      actualStudentId = parseInt(studentId);
+    } else {
+      return NextResponse.json(
+        { success: false, error: 'Invalid QR format' },
+        { status: 400 }
+      );
+    }
+
     const { data: studentRecord } = await supabase
       .from('students')
       .select('id')
-      .eq('id', studentId)
+      .eq('id', actualStudentId)
       .eq('school_id', schoolId)
       .maybeSingle();
 
@@ -137,7 +171,7 @@ export async function POST(request: NextRequest) {
     const { data: attendanceLog, error: logError } = await supabase
       .from('attendance_logs')
       .insert({
-        student_id: studentId,
+        student_id: actualStudentId,
         session_id: sessionId,
         school_id: schoolId,
         scanned_by: user.id,
@@ -175,7 +209,7 @@ export async function POST(request: NextRequest) {
 
     if (isLate) {
       const cancelResult = await autoCancelLateIfEarlyDismissal(
-        studentId,
+        actualStudentId,
         scanTime,
         schoolId
       );
@@ -196,7 +230,7 @@ export async function POST(request: NextRequest) {
         last_scan_at: scanTime.toISOString(),
         current_status: status
       })
-      .eq('id', studentId)
+      .eq('id', actualStudentId)
       .eq('school_id', schoolId);
 
     return NextResponse.json({

@@ -64,19 +64,9 @@ SECURITY DEFINER
 AS $$
 DECLARE
   token TEXT;
-  exists_check INTEGER;
 BEGIN
-  -- Generate unique token with format: CARD-{random}-{student_id}
-  LOOP
-    token := 'CARD-' || encode(gen_random_bytes(8), 'hex') || '-' || student_id_param::TEXT;
-    
-    -- Check if token already exists
-    SELECT COUNT(*) INTO exists_check
-    FROM students
-    WHERE card_token = token;
-    
-    EXIT WHEN exists_check = 0;
-  END LOOP;
+  -- Simple format: STUDENT:{id}
+  token := 'STUDENT:' || student_id_param::TEXT;
   
   RETURN token;
 END;

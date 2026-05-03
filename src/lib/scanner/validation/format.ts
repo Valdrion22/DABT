@@ -62,6 +62,19 @@ function validateFormat(data: string): ValidationResult {
     // Not JSON
   }
 
+  // STUDENT: format (legacy)
+  if (data.startsWith('STUDENT:')) {
+    const id = data.replace('STUDENT:', '');
+    if (/^\d+$/.test(id)) {
+      return { isValid: true, confidence: 0.95 };
+    }
+  }
+
+  // CARD- format (new)
+  if (data.startsWith('CARD-')) {
+    return { isValid: true, confidence: 0.9 };
+  }
+
   // RASID format
   if (data.startsWith('RASID-')) {
     const parts = String(data).split('-');
@@ -100,6 +113,19 @@ function calculateConfidence(data: string): number {
 
 export function extractStudentId(data: string): string | null {
   if (!data) return null;
+
+  // STUDENT: format (legacy)
+  if (data.startsWith('STUDENT:')) {
+    return data.replace('STUDENT:', '');
+  }
+
+  // CARD- format (new)
+  if (data.startsWith('CARD-')) {
+    // Parse CARD-{hash}-{school}-{grade}-{section}-{number}
+    // For now, extract from database by card_token
+    // Return the full token for DB lookup
+    return data;
+  }
 
   // JSON format
   try {
