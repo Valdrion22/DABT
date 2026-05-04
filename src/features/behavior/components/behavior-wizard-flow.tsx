@@ -8,7 +8,6 @@ import { CheckCircle2, Zap } from 'lucide-react';
 import { BehaviorSharedLayout } from './wizard/shared-layout';
 import { Step0BehaviorType } from './wizard/step-0-behavior-type';
 import { Step1Student } from './wizard/step-1-student';
-import { Step1Scanner } from './wizard/step-1-scanner';
 import { Step2BehaviorCategory } from './wizard/step-2-behavior-category';
 import { Step3Severity } from './wizard/step-3-severity';
 import { Step4Details } from './wizard/step-4-details';
@@ -34,7 +33,6 @@ export function BehaviorWizardFlow({
 
   // Form state
   const [behaviorType, setBehaviorType] = useState<'positive' | 'negative' | null>(null);
-  const [useScanner, setUseScanner] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [selectedBehavior, setSelectedBehavior] = useState<string | null>(null);
   const [severityLevel, setSeverityLevel] = useState<number>(1);
@@ -58,8 +56,6 @@ export function BehaviorWizardFlow({
   const handleBack = () => {
     if (currentStep === 0) {
       onCancel();
-    } else if (currentStep === 1 && useScanner) {
-      setUseScanner(false);
     } else {
       setCurrentStep(currentStep - 1);
     }
@@ -108,21 +104,11 @@ export function BehaviorWizardFlow({
           <Step0BehaviorType onSelect={(type) => { setBehaviorType(type); setCurrentStep(1); }} />
         )}
 
-        {currentStep === 1 && behaviorType && !useScanner && (
+        {currentStep === 1 && behaviorType && (
           <Step1Student
             selectedStudentId={selectedStudentId}
             onSelectStudent={setSelectedStudentId}
             onContinue={() => setCurrentStep(2)}
-            onSwitchToScanner={() => setUseScanner(true)}
-          />
-        )}
-
-        {currentStep === 1 && behaviorType && useScanner && (
-          <Step1Scanner
-            selectedStudentId={selectedStudentId}
-            onSelectStudent={setSelectedStudentId}
-            onContinue={() => setCurrentStep(2)}
-            onSwitchToList={() => setUseScanner(false)}
           />
         )}
 

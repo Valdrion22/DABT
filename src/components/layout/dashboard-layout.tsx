@@ -74,10 +74,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     }));
   }, [navigationConfig]);
 
-  // Check if current page is a wizard or scanner (full-screen, no shell) - BEFORE any conditional returns
+  // Check if current page is a wizard (full-screen, no shell) - BEFORE any conditional returns
   const isFullscreenPage = pathname?.includes('/new') || 
-                           pathname?.includes('/wizard') ||
-                           pathname?.includes('/scanner');
+                           pathname?.includes('/wizard');
 
   // CRITICAL: Redirect to login if not authenticated (but don't block rendering)
   useEffect(() => {
@@ -196,7 +195,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   // The useEffect above handles redirect to login if not authenticated
   const shouldRenderShell = isAuthenticated && !isLoading;
   
-  // If it's a fullscreen page (wizard/scanner), render without shell
+  // If it's a fullscreen page (wizard), render without shell
   if (isFullscreenPage) {
     return <>{children}</>;
   }
@@ -345,29 +344,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   // Role-specific elevated nav item (mobile FAB)
   const getElevatedNavItem = () => {
-    // Principal - no elevated action (view-only)
-    if (userRole === 'principal') {
-      return undefined;
-    }
-
-    // Student Affairs - no scanner needed
-    if (userRole === 'student_affairs') {
-      return undefined;
-    }
-
-    // Attendance Officer - no scanner needed
-    if (userRole === 'attendance_officer') {
-      return undefined;
-    }
-
-    // Teacher - scanner for attendance/exits
-    return {
-      id: 'scanner',
-      label: t.nav.scanner,
-      labelAr: t.nav.scanner,
-      icon: ScanLine,
-      href: '/dashboard/scanner',
-    };
+    // All roles - no elevated action needed anymore
+    return undefined;
   };
 
   const elevatedNavItem = getElevatedNavItem();
@@ -388,12 +366,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       elevatedNavItem={elevatedNavItem}
       user={userProfile}
       currentClass={currentClass}
-      onTakeAttendance={() => router.push('/dashboard/attendance/scanner')}
+      onTakeAttendance={() => router.push('/dashboard/attendance')}
       onSettingsOpen={() => router.push('/dashboard/settings')}
       onProfileOpen={() => console.log('Profile opened')}
       onLogout={logout}
       onHelpOpen={() => router.push('/dashboard/help')}
-      onElevatedClick={() => router.push('/dashboard/scanner')}
+      onElevatedClick={() => router.push('/dashboard')}
     >
       {children}
     </AppShell>

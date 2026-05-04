@@ -106,13 +106,6 @@ export const navigationConfig = {
           href: '/history',
           ariaLabel: 'Navigate to History',
         },
-        {
-          icon: ScanLine,
-          label: 'Scanner',
-          labelAr: 'الماسح الضوئي',
-          href: '/dashboard/scanner',
-          ariaLabel: 'Navigate to Scanner',
-        },
       ],
     },
     {

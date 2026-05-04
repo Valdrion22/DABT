@@ -68,7 +68,7 @@ export function TeacherDashboardClient({
       icon: QrCode,
       color: '#7C3AED',
       bgColor: '#F3E8FF',
-      onClick: () => router.push('/dashboard/scanner'),
+      onClick: () => router.push('/dashboard/attendance'),
     },
     {
       id: 'exits',

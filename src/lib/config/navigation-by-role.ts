@@ -38,13 +38,6 @@ export const teacherNavigation: NavigationConfig = {
           ariaLabel: 'Navigate to Dashboard'
         },
         {
-          icon: ScanLine,
-          label: 'Scanner',
-          labelAr: 'الماسح الضوئي',
-          href: '/dashboard/scanner',
-          ariaLabel: 'Navigate to Scanner'
-        },
-        {
           icon: Users,
           label: 'Students',
           labelAr: 'الطلاب',

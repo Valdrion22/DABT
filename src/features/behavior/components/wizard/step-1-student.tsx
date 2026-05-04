@@ -14,14 +14,12 @@ interface Step1StudentProps {
   selectedStudentId: number | null;
   onSelectStudent: (id: number) => void;
   onContinue: () => void;
-  onSwitchToScanner?: () => void;
 }
 
 export function Step1Student({
   selectedStudentId,
   onSelectStudent,
   onContinue,
-  onSwitchToScanner,
 }: Step1StudentProps) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');

@@ -15,15 +15,13 @@ interface Step1StudentProps {
   selectedIds: number[];
   onToggle: (id: number) => void;
   onContinue: () => void;
-  onSwitchToScanner?: () => void;
 }
 
 export function Step1Student({ 
   mode, 
   selectedIds, 
   onToggle, 
-  onContinue,
-  onSwitchToScanner
+  onContinue
 }: Step1StudentProps) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
@@ -171,14 +169,13 @@ export function Step1Student({
         </p>
       </motion.div>
 
-      {/* Search with QR Scanner Button */}
+      {/* Search */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="flex gap-3"
       >
-        <div className="relative flex-1">
+        <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none z-10" />
           <input
             type="text"
@@ -188,18 +185,6 @@ export function Step1Student({
             className="w-full pl-12 pr-5 py-4 bg-white border-0 rounded-2xl shadow-[0_4px_0_0_#E5E5E5] focus:shadow-[0_6px_0_0_#E5E5E5] focus:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all text-lg placeholder:text-gray-400"
           />
         </div>
-        <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={onSwitchToScanner || (() => {})}
-          disabled={!onSwitchToScanner}
-          className="flex-shrink-0 w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl shadow-[0_4px_0_0_#7E22CE] hover:shadow-[0_6px_0_0_#7E22CE] hover:-translate-y-0.5 active:shadow-[0_2px_0_0_#7E22CE] active:translate-y-0.5 transition-all flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-          title="Scan QR Code"
-        >
-          <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-          </svg>
-        </motion.button>
       </motion.div>
 
       {/* Filters */}

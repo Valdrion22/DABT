@@ -37,7 +37,6 @@ import {
   Bell,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { HallwayScannerModal } from '@/features/scanner/components/hallway-scanner-modal';
 
 // Dynamic imports for heavy components - reduces initial bundle size
 const ScheduleSection = dynamic(
@@ -78,7 +77,6 @@ export function DashboardClient({
   const queryClient = useQueryClient();
   const { t, language } = useTranslation();
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [showHallwayScanner, setShowHallwayScanner] = useState(false);
 
   useEffect(() => {
     // #region agent log
@@ -370,15 +368,6 @@ export function DashboardClient({
   // Role-specific quick actions
   const getQuickActions = () => {
     const commonActions = [
-      {
-        id: 'attendance',
-        label: t.attendance.markAttendance,
-        labelAr: t.attendance.markAttendance,
-        icon: QrCode,
-        color: '#7C3AED',
-        bgColor: '#F3E8FF',
-        onClick: () => router.push('/dashboard/attendance/scanner'),
-      },
       {
         id: 'exits',
         label: t.exits.title,
@@ -699,15 +688,6 @@ export function DashboardClient({
       >
         {mainContent}
       </UnifiedDashboardShell>
-      
-      {/* Hallway QR Scanner Modal - Teachers only */}
-      {role === 'teacher' && (
-        <HallwayScannerModal
-          isOpen={showHallwayScanner}
-          onClose={() => setShowHallwayScanner(false)}
-          schoolId={schoolId}
-        />
-      )}
     </ErrorBoundary>
   );
 }

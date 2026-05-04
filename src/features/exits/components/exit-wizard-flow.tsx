@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/client";
 import { SharedLayout } from "./wizard/shared-layout";
 import { Step0Mode } from "./wizard/step-0-mode";
 import { Step1Student } from "./wizard/step-1-student";
-import { Step1Scanner } from "./wizard/step-1-scanner";
 import { Step2Destination } from "./wizard/step-2-destination";
 import { Step3Assign } from "./wizard/step-3-assign-new";
 import { Step4Details } from "./wizard/step-4-details";
@@ -33,7 +32,6 @@ export function ExitWizardFlow({
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mode, setMode] = useState<"single" | "group" | null>(null);
-  const [useScanner, setUseScanner] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
   const [selectedDestinations, setSelectedDestinations] = useState<
     DestinationWithTime[]
@@ -194,22 +192,12 @@ export function ExitWizardFlow({
       accentColor="purple"
     >
       {currentStep === 0 && <Step0Mode onSelect={handleModeSelect} />}
-      {currentStep === 1 && mode && !useScanner && (
+      {currentStep === 1 && mode && (
         <Step1Student
           mode={mode}
           selectedIds={selectedStudentIds}
           onToggle={handleStudentToggle}
           onContinue={handleStudentContinue}
-          onSwitchToScanner={() => setUseScanner(true)}
-        />
-      )}
-      {currentStep === 1 && mode && useScanner && (
-        <Step1Scanner
-          mode={mode}
-          selectedIds={selectedStudentIds}
-          onToggle={handleStudentToggle}
-          onContinue={handleStudentContinue}
-          onSwitchToList={() => setUseScanner(false)}
         />
       )}
       {currentStep === 2 && mode && (

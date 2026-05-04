@@ -1,122 +1,142 @@
 /**
- * Scanner Type Definitions
- * All TypeScript types for the scanner system
+ * UNIVERSAL SCANNER TYPES
+ * Shared types for all scanner contexts
  */
 
-export type ScanMode =
+import type { ResolvedStudent } from './qr-resolution';
+
+export type ScanContext =
   | 'attendance'
-  | 'exit'
-  | 'return'
-  | 'trust_verify'
-  | 'transfer'
-  | 'bus_checkin'
-  | 'emergency_locate'
-  | 'card_issue';
+  | 'behavior'
+  | 'exit_request'
+  | 'hallway_check'
+  | 'health_check'
+  | 'student_affairs_check'
+  | 'admin_check';
 
-export interface ScannerParams {
-  mode: ScanMode;
+export type ScanResult =
+  // Attendance
+  | 'attendance_recorded'
+  | 'already_recorded'
+  | 'wrong_class'
+  | 'session_not_found'
+  
+  // Behavior
+  | 'behavior_recorded'
+  
+  // Exit
+  | 'exit_created'
+  | 'exit_updated'
+  
+  // Hallway check
+  | 'outside_with_permission'
+  | 'pending_with_teacher'
+  | 'overdue'
+  | 'outside_without_permission'
+  | 'in_class_expected'
+  | 'no_current_class'
+  
+  // Health
+  | 'health_card_active'
+  | 'health_card_expired'
+  | 'health_card_revoked'
+  | 'no_health_card'
+  
+  // Common
+  | 'student_resolved'
+  | 'invalid_qr'
+  | 'student_not_found'
+  | 'unauthorized'
+  | 'error';
+
+export interface ScanContextParams {
+  rawPayload: string;
+  scanContext: ScanContext;
+  actorUserId: string;
+  schoolId: string;
+  
+  // Attendance context
+  classId?: string;
+  sectionId?: string;
+  grade?: string;
+  section?: string;
+  scheduleId?: string;
+  periodId?: string;
+  subjectId?: string;
+  subject?: string;
   sessionId?: string;
-  scheduleId?: string;
-  classId?: string;
-  teacherId?: string;
-  exitId?: string;
-  routeId?: string;
-  targetStudentId?: string;
-  sweep?: boolean;
-  timeout?: number;
-  returnUrl?: string;
-  sound?: boolean;
-  lang?: 'ar' | 'en';
+  date?: string;
+  
+  // Exit context
+  destinationId?: string;
+  movementPassId?: string;
+  reason?: string;
+  
+  // Behavior context
+  behaviorType?: 'positive' | 'negative';
+  incidentType?: string;
+  description?: string;
+  
+  // Location
+  scanLocation?: string;
 }
 
-export interface Point {
-  x: number;
-  y: number;
+export interface ScanResponse {
+  ok: boolean;
+  result: ScanResult;
+  message: string;
+  messageAr?: string;
+  student?: ResolvedStudent;
+  data?: any;
+  actions?: ScanAction[];
 }
 
-export interface QRDecodeResult {
-  data: string;
-  corners: Point[];
-  timestamp: number;
-  isValid: boolean;
-  studentId?: string;
-  confidence?: number;
-  distance?: number;
-}
-
-export interface ScannedStudent {
-  studentId: string;
-  scanTime: Date;
-  status: 'present' | 'absent' | 'late' | 'no_card';
-  scanMethod: 'qr' | 'nfc' | 'manual' | 'trust_verified';
-  resultAction?: string;
-}
-
-export interface ScanSession {
-  sessionId: string;
-  scheduleId?: string;
-  classId?: string;
-  teacherId: string;
-  mode: ScanMode;
-  startedAt: Date;
-  scannedStudents: ScannedStudent[];
-  totalExpected: number;
-  sessionComplete: boolean;
-  endedAt?: Date;
-}
-
-export interface Student {
+export interface ScanAction {
   id: string;
-  personId: number;
-  schoolId: string; // UUID
-  fullNameAr: string;
-  fullNameEn?: string;
-  grade: number;
-  section: string;
-  attendanceRate?: number;
-  recentAbsences?: boolean;
-  status?: 'present' | 'absent' | 'late' | 'not_scanned' | 'no_card';
+  label: string;
+  labelAr: string;
+  variant: 'primary' | 'warning' | 'danger' | 'secondary';
+  icon?: string;
+  requiresConfirmation?: boolean;
 }
 
-export interface CameraViewportProps {
-  onQRDetected: (data: string, corners: Point[]) => void;
-  isScanning: boolean;
-  mode: 'single' | 'multi';
+export interface ExpectedLocation {
+  type: 'class' | 'destination' | 'break' | 'free' | 'unknown';
+  label: string;
+  labelAr: string;
+  className?: string;
+  sectionName?: string;
+  roomName?: string;
+  teacherName?: string;
+  subjectName?: string;
 }
 
-export interface ModeToggleProps {
-  mode: 'single' | 'multi';
-  onModeChange: (mode: 'single' | 'multi') => void;
-  disabled?: boolean;
-}
-
-export interface SheetContainerProps {
-  isOpen: boolean;
-  onClose: () => void;
-  initialHeight?: 'peek' | 'half' | 'full';
-  children: React.ReactNode;
-}
-
-export interface StudentCardProps {
-  student: Student;
-  onStatusChange?: (status: string) => void;
-  onSwipe?: (direction: 'left' | 'right') => void;
-}
-
-export interface OfflineQueueItem {
+export interface MovementStatus {
   id: string;
-  endpoint: string;
-  method: 'POST' | 'PUT' | 'PATCH';
-  body: unknown;
-  timestamp: number;
-  retries: number;
+  status: string;
+  destinationName?: string;
+  destinationNameAr?: string;
+  openedByName?: string;
+  openedAt?: string;
+  expectedReturnAt?: string;
+  remainingSeconds?: number;
+  overdueSeconds?: number;
+  source?: string;
 }
 
-export interface SessionRecord {
-  sessionId: string;
-  params: ScannerParams;
-  scans: ScannedStudent[];
-  startedAt: number;
-  lastUpdated: number;
-  completed: boolean;
+export interface HealthPrivileges {
+  hasActiveHealthCard: boolean;
+  bathroomAnytime?: boolean;
+  extraBathroomTimesPerDay?: number;
+  allowMultipleExitsWithoutMisuseReport?: boolean;
+  earlyBuildingEntry?: boolean;
+  operationalNote?: string;
+  cardType?: string;
+  expiresAt?: string;
+}
+
+export interface StudentStatusResponse extends ScanResponse {
+  expectedPlace?: ExpectedLocation;
+  movement?: MovementStatus;
+  healthPrivileges?: HealthPrivileges;
 }

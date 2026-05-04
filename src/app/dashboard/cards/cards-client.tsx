@@ -56,9 +56,9 @@ export function CardsClient({ stats }: CardsClientProps) {
       iconBg: 'bg-success-500/20',
     },
     {
-      href: '/dashboard/scanner',
-      titleAr: 'الماسح الضوئي',
-      titleEn: 'QR Scanner',
+      href: '/dashboard/attendance',
+      titleAr: 'الحضور',
+      titleEn: 'Attendance',
       descAr: 'مسح بطاقات الطلاب للتحقق والإجراءات الفورية',
       descEn: 'Scan student cards for verification and quick actions',
       icon: ScanLine,

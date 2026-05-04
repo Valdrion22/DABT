@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, UserCheck, UserX, Search, QrCode, Clock, TrendingUp, Award, AlertCircle, ArrowLeft, Camera } from 'lucide-react';
+import { X, UserCheck, UserX, Search, Clock, TrendingUp, Award, AlertCircle } from 'lucide-react';
 import { useLanguage } from '@/contexts/language-context';
 
-// Define AttendanceStudent type locally since it's not exported from scanner-client
+// Define AttendanceStudent type locally
 interface AttendanceStudent {
   id: string;
   nameEn: string;
@@ -29,160 +29,6 @@ interface AttendanceStudentListProps {
 
 type FilterMode = 'all' | 'present' | 'absent';
 
-// Lightweight QR Scanner Hook - uses production scanner from main page
-function useQRScanner(
-  videoRef: React.RefObject<HTMLVideoElement | null>,
-  enabled: boolean,
-  onScan: (data: string) => void,
-) {
-  const [cameraReady, setCameraReady] = useState(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const lastScanRef = useRef<string>('');
-  const lastScanTimeRef = useRef<number>(0);
-  const streamRef = useRef<MediaStream | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-
-    (async () => {
-      try {
-        setCameraReady(false);
-        setCameraError(null);
-
-        // Wait for video element
-        const waitForVideoElement = async (): Promise<HTMLVideoElement> => {
-          const startedAt = Date.now();
-          while (!videoRef.current) {
-            if (cancelled) throw new Error('Scanner cancelled');
-            if (Date.now() - startedAt > 5000) {
-              throw new Error('Video element not ready');
-            }
-            await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-          }
-          return videoRef.current;
-        };
-
-        const videoElement = await waitForVideoElement();
-
-        // Get camera stream
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280, max: 1280 },
-            height: { ideal: 720, max: 720 },
-            frameRate: { ideal: 15, max: 15 } // Lower FPS for performance
-          }
-        });
-
-        if (cancelled) {
-          stream.getTracks().forEach(track => track.stop());
-          return;
-        }
-
-        streamRef.current = stream;
-        videoElement.srcObject = stream;
-        videoElement.setAttribute('playsinline', '');
-        videoElement.muted = true;
-
-        await new Promise<void>((resolve, reject) => {
-          const timeout = setTimeout(() => reject(new Error('Video load timeout')), 10000);
-          videoElement.onloadedmetadata = () => {
-            clearTimeout(timeout);
-            videoElement.play().then(() => resolve()).catch(reject);
-          };
-        });
-
-        if (cancelled) return;
-
-        // Use production scanner if available, fallback to zxing
-        let scanFunction: any;
-        try {
-          const { decodeQR } = await import('@/lib/scanner');
-          scanFunction = decodeQR;
-        } catch {
-          // Fallback to zxing
-          const { BrowserQRCodeReader } = await import('@zxing/library');
-          const reader = new BrowserQRCodeReader();
-          scanFunction = async (video: HTMLVideoElement) => {
-            try {
-              const result = await reader.decodeFromVideoElement(video);
-              return result ? { studentId: result.getText() } : null;
-            } catch {
-              return null;
-            }
-          };
-        }
-
-        // Scanning loop
-        const scanFrame = async () => {
-          if (cancelled || !videoRef.current || videoRef.current.readyState !== videoRef.current.HAVE_ENOUGH_DATA) {
-            animationFrameRef.current = requestAnimationFrame(scanFrame);
-            return;
-          }
-
-          try {
-            const result = await scanFunction(videoRef.current, { mode: 'single', priority: 'balanced' });
-            if (result?.studentId) {
-              const now = Date.now();
-              if (result.studentId !== lastScanRef.current || now - lastScanTimeRef.current >= 1000) {
-                lastScanRef.current = result.studentId;
-                lastScanTimeRef.current = now;
-                onScan(result.studentId);
-              }
-            }
-          } catch {
-            // Ignore scan errors
-          }
-
-          if (!cancelled) {
-            // Scan every 200ms for better performance
-            setTimeout(() => {
-              animationFrameRef.current = requestAnimationFrame(scanFrame);
-            }, 200);
-          }
-        };
-
-        animationFrameRef.current = requestAnimationFrame(scanFrame);
-        setCameraReady(true);
-      } catch (err: any) {
-        if (!cancelled) {
-          setCameraError(
-            err?.name === 'NotAllowedError'
-              ? 'Camera permission denied'
-              : err?.name === 'NotFoundError'
-              ? 'No camera found'
-              : 'Camera error'
-          );
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-      
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop());
-        streamRef.current = null;
-      }
-      
-      if (videoRef.current) {
-        videoRef.current.srcObject = null;
-      }
-      
-      setCameraReady(false);
-    };
-  }, [enabled, videoRef, onScan]);
-
-  return { cameraReady, cameraError };
-}
-
 export function AttendanceStudentList({
   students,
   presentCount,
@@ -198,150 +44,6 @@ export function AttendanceStudentList({
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
-  const [scanningStudent, setScanningStudent] = useState<AttendanceStudent | null>(null);
-  const [cameraEnabled, setCameraEnabled] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  // Handle QR scan
-  const handleQRData = (data: string) => {
-    if (!scanningStudent) return;
-
-    // QR codes contain student_id_number (e.g., "179"), not database id
-    // Try to parse as JSON { person_id: ... }
-    try {
-      const parsed = JSON.parse(data);
-      if (parsed.person_id && String(parsed.person_id) === scanningStudent.studentId) {
-        handleSuccessfulScan(scanningStudent.id);
-        return;
-      }
-    } catch {}
-
-    // Try STUDENT: format
-    if (data.startsWith('STUDENT:')) {
-      const rest = data.replace('STUDENT:', '');
-      const idStr = rest.split(':')[0];
-      if (idStr === scanningStudent.studentId) {
-        handleSuccessfulScan(scanningStudent.id);
-        return;
-      }
-    }
-
-    // Try as plain number or string
-    if (data === scanningStudent.studentId) {
-      handleSuccessfulScan(scanningStudent.id);
-      return;
-    }
-
-    // Try URL with person_id param
-    try {
-      const url = new URL(data);
-      const pid = url.searchParams.get('person_id') || url.searchParams.get('id');
-      if (pid && pid === scanningStudent.studentId) {
-        handleSuccessfulScan(scanningStudent.id);
-        return;
-      }
-    } catch {}
-  };
-
-  const { cameraReady, cameraError } = useQRScanner(videoRef, cameraEnabled, handleQRData);
-
-  // Clean up scanner when component unmounts or sheet closes
-  useEffect(() => {
-    return () => {
-      setCameraEnabled(false);
-      setScanningStudent(null);
-      setHealthCardStatus(null);
-    };
-  }, []);
-
-  // Reset scanner state when sheet closes
-  useEffect(() => {
-    if (!isOpen) {
-      setCameraEnabled(false);
-      setScanningStudent(null);
-      setExpandedStudentId(null);
-      setHealthCardStatus(null);
-    }
-  }, [isOpen]);
-
-  // Health card validation state
-  const [healthCardStatus, setHealthCardStatus] = useState<{
-    valid: boolean;
-    message?: string;
-    card?: any;
-  } | null>(null);
-  const [isCheckingHealthCard, setIsCheckingHealthCard] = useState(false);
-
-  // Start scanning for a student - check health card first
-  const handleStartScan = async (student: AttendanceStudent) => {
-    setIsCheckingHealthCard(true);
-    setHealthCardStatus(null);
-    
-    try {
-      // Check if student has health card
-      const supabase = await import('@/lib/supabase/client').then(m => m.createClient());
-      const { data: healthCard, error } = await supabase
-        .from('health_cards')
-        .select('*')
-        .eq('student_id', student.personId)
-        .eq('is_active', true)
-        .maybeSingle();
-      
-      if (error) throw error;
-      
-      if (healthCard) {
-        // Check if expired
-        const now = new Date();
-        const expiresAt = healthCard.expires_at ? new Date(healthCard.expires_at) : null;
-        
-        if (expiresAt && expiresAt < now) {
-          setHealthCardStatus({
-            valid: false,
-            message: isRTL 
-              ? `البطاقة الصحية منتهية الصلاحية (انتهت في ${expiresAt.toLocaleDateString('ar')})` 
-              : `Health card expired (expired on ${expiresAt.toLocaleDateString('en')})`,
-            card: healthCard,
-          });
-        } else {
-          setHealthCardStatus({
-            valid: true,
-            message: isRTL 
-              ? `بطاقة صحية نشطة: ${healthCard.condition_type}` 
-              : `Active health card: ${healthCard.condition_type}`,
-            card: healthCard,
-          });
-        }
-      }
-      
-      // Open scanner regardless (just show warning if invalid)
-      setScanningStudent(student);
-      setCameraEnabled(true);
-      setExpandedStudentId(null);
-    } catch (err) {
-      console.error('Health card check failed:', err);
-      // Continue to scanner even if check fails
-      setScanningStudent(student);
-      setCameraEnabled(true);
-      setExpandedStudentId(null);
-    } finally {
-      setIsCheckingHealthCard(false);
-    }
-  };
-
-  // Cancel scanning
-  const handleCancelScan = () => {
-    setScanningStudent(null);
-    setCameraEnabled(false);
-    setHealthCardStatus(null); // Clear health card status
-  };
-
-  // Handle successful scan
-  const handleSuccessfulScan = (studentId: string) => {
-    onMarkPresent(studentId);
-    setScanningStudent(null);
-    setCameraEnabled(false);
-    setHealthCardStatus(null); // Clear health card status
-  };
 
   // Filter students based on mode and search - memoized with proper deps
   const filteredStudents = useMemo(() => {
@@ -377,9 +79,10 @@ export function AttendanceStudentList({
     }
   }, [expandedStudentId]);
 
-  const handleMarkPresentClick = useCallback((student: AttendanceStudent) => {
-    handleStartScan(student);
-  }, []);
+  const handleMarkPresentClick = useCallback((studentId: string) => {
+    onMarkPresent(studentId);
+    setExpandedStudentId(null);
+  }, [onMarkPresent]);
 
   return (
     <AnimatePresence>
@@ -390,13 +93,7 @@ export function AttendanceStudentList({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={scanningStudent ? undefined : () => {
-              // Clean up scanner state when closing
-              setScanningStudent(null);
-              setCameraEnabled(false);
-              setHealthCardStatus(null);
-              onClose();
-            }}
+            onClick={onClose}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
           />
 
@@ -408,186 +105,6 @@ export function AttendanceStudentList({
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
             className="fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col"
           >
-            {/* Scanner Mode - Inside Sheet */}
-            {scanningStudent ? (
-              <>
-                {/* Scanner Header */}
-                <div className="px-6 py-4 bg-zinc-900/90 backdrop-blur-2xl border-b border-white/10">
-                  {/* Health card status banner */}
-                  {healthCardStatus && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className={`mb-3 px-4 py-3 rounded-xl border ${
-                        healthCardStatus.valid
-                          ? 'bg-emerald-500/10 border-emerald-500/30'
-                          : 'bg-amber-500/10 border-amber-500/30'
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                          healthCardStatus.valid ? 'bg-emerald-500' : 'bg-amber-500'
-                        }`}>
-                          {healthCardStatus.valid ? (
-                            <Check className="w-3 h-3 text-white" />
-                          ) : (
-                            <AlertCircle className="w-3 h-3 text-white" />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-sm font-semibold ${
-                            healthCardStatus.valid ? 'text-emerald-300' : 'text-amber-300'
-                          }`}>
-                            {healthCardStatus.valid 
-                              ? (isRTL ? 'بطاقة صحية صالحة' : 'Valid Health Card')
-                              : (isRTL ? 'تحذير: بطاقة منتهية' : 'Warning: Expired Card')
-                            }
-                          </p>
-                          <p className="text-xs text-white/60 mt-0.5">
-                            {healthCardStatus.message}
-                          </p>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                  
-                  {/* Loading health card check */}
-                  {isCheckingHealthCard && (
-                    <div className="mb-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10">
-                      <div className="flex items-center gap-3">
-                        <div className="w-4 h-4 border-2 border-white/20 border-t-white/80 rounded-full animate-spin" />
-                        <p className="text-xs text-white/50">
-                          {isRTL ? 'جاري التحقق من البطاقة الصحية...' : 'Checking health card...'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                  
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <motion.button
-                        whileTap={{ scale: 0.9 }}
-                        onClick={handleCancelScan}
-                        className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-                      >
-                        <ArrowLeft className="w-5 h-5 text-white/80" />
-                      </motion.button>
-                      <div>
-                        <h2 className="text-lg font-bold text-white">
-                          {isRTL ? `مسح بطاقة ${scanningStudent.nameAr}` : `Scan ${scanningStudent.nameEn}'s Card`}
-                        </h2>
-                        <p className="text-xs text-white/50">
-                          {isRTL ? 'ضع البطاقة أمام الكاميرا' : 'Place card in front of camera'}
-                        </p>
-                      </div>
-                    </div>
-                    <motion.button
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => {
-                        setScanningStudent(null);
-                        setCameraEnabled(false);
-                        setHealthCardStatus(null);
-                        onClose();
-                      }}
-                      className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold text-white/80 transition-colors"
-                    >
-                      {isRTL ? 'إلغاء' : 'Cancel'}
-                    </motion.button>
-                  </div>
-                </div>
-
-                {/* Camera Viewport */}
-                <div className="flex-1 relative bg-zinc-950 min-h-[400px]">
-                  <video
-                    ref={videoRef}
-                    className="absolute inset-0 w-full h-full object-cover rounded-b-3xl"
-                    playsInline
-                    muted
-                    autoPlay
-                  />
-
-                  {/* Camera not ready */}
-                  {!cameraReady && !cameraError && (
-                    <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center rounded-b-3xl">
-                      <div className="text-center">
-                        <div className="w-10 h-10 border-2 border-white/20 border-t-white/80 rounded-full animate-spin mx-auto mb-3" />
-                        <p className="text-sm text-white/40 font-medium">
-                          {isRTL ? 'جاري تشغيل الكاميرا...' : 'Starting camera...'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Camera error */}
-                  {cameraError && (
-                    <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center rounded-b-3xl">
-                      <div className="text-center px-8">
-                        <Camera className="w-10 h-10 text-white/20 mx-auto mb-3" />
-                        <p className="text-sm text-white/50 font-medium mb-3">{cameraError}</p>
-                        <button
-                          onClick={() => {
-                            setCameraEnabled(false);
-                            setTimeout(() => setCameraEnabled(true), 100);
-                          }}
-                          className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors"
-                        >
-                          {isRTL ? 'إعادة المحاولة' : 'Retry'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Scan frame overlay */}
-                  {cameraReady && (
-                    <div className="absolute inset-0 pointer-events-none">
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="w-56 h-56 relative">
-                          {/* Corner brackets - White for dark theme */}
-                          <div className="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-white/60 rounded-tl-2xl" />
-                          <div className="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-white/60 rounded-tr-2xl" />
-                          <div className="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-white/60 rounded-bl-2xl" />
-                          <div className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-white/60 rounded-br-2xl" />
-
-                          {/* Scan line */}
-                          <motion.div
-                            className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-white/60 to-transparent"
-                            animate={{ top: ['15%', '85%', '15%'] }}
-                            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Instruction text */}
-                      <div className="absolute bottom-8 left-0 right-0 flex justify-center px-4">
-                        <div className="px-6 py-3 rounded-2xl bg-black/60 backdrop-blur-xl shadow-lg border border-white/10">
-                          <p className="text-sm font-semibold text-white text-center">
-                            {isRTL ? 'ضع رمز QR في المربع' : 'Place QR code in the frame'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Student Info Footer */}
-                <div className="px-6 py-4 bg-zinc-900 border-t border-white/10">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center flex-shrink-0">
-                      <UserCheck className="w-7 h-7 text-white/80" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-white text-lg truncate">
-                        {scanningStudent[isRTL ? 'nameAr' : 'nameEn']}
-                      </p>
-                      <p className="text-sm text-white/50">
-                        {scanningStudent.studentId} • {scanningStudent.grade} - {scanningStudent.section}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
             {/* Handle */}
             <div className="flex justify-center pt-3 pb-2">
               <div className="w-12 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
@@ -606,13 +123,7 @@ export function AttendanceStudentList({
                 </div>
                 <motion.button
                   whileTap={{ scale: 0.9 }}
-                  onClick={() => {
-                    // Clean up scanner state when closing
-                    setScanningStudent(null);
-                    setCameraEnabled(false);
-                    setHealthCardStatus(null);
-                    onClose();
-                  }}
+                  onClick={onClose}
                   className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
                 >
                   <X className="w-5 h-5 text-gray-600" />
@@ -862,25 +373,18 @@ export function AttendanceStudentList({
                         </div>
                       </button>
 
-                      {/* Expanded Actions - Simplified animation */}
+                      {/* Expanded Actions - Simple mark present button */}
                       {isExpanded && isAbsent && (
                         <div className="pt-3 space-y-2">
                           <button
-                            onClick={() => handleMarkPresentClick(student)}
+                            onClick={() => handleMarkPresentClick(student.id)}
                             className="w-full h-14 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold flex items-center justify-center gap-3 transition-colors"
                           >
-                            <QrCode className="w-6 h-6" />
+                            <UserCheck className="w-6 h-6" />
                             <span>
-                              {isRTL ? 'مسح QR لتعليم حاضر' : 'Scan QR to Mark Present'}
+                              {isRTL ? 'تعليم حاضر' : 'Mark Present'}
                             </span>
                           </button>
-                          
-                          {/* Info text */}
-                          <p className="text-xs text-center text-gray-500 px-4">
-                            {isRTL 
-                              ? 'سيتم فتح الماسح الضوئي لتأكيد حضور الطالب'
-                              : 'Scanner will open to confirm student presence'}
-                          </p>
                         </div>
                       )}
                     </div>
@@ -900,8 +404,6 @@ export function AttendanceStudentList({
                 )}
               </div>
             </div>
-            </>
-            )}
           </motion.div>
         </>
       )}

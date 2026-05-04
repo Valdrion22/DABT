@@ -1,0 +1,102 @@
+/**
+ * Base Supabase Types
+ * Core type definitions
+ */
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+// Enums
+export type AttendanceStatus = "present" | "absent" | "late" | "excused"
+export type SessionStatus = "active" | "completed" | "cancelled"
+export type ExitStatus = "pending" | "approved" | "rejected" | "returned" | "overdue" | "cancelled" | "outside"
+export type Gender = "male" | "female"
+export type BehaviorType = "positive" | "negative"
+export type SeverityLevel = "level_1" | "level_2" | "level_3"
+export type UserRole = "principal" | "vice_principal" | "teacher" | "attendance_officer" | "student_affairs" | "activities_specialist" | "parent" | "staff" | "admin" | "absence_officer"
+
+// Forward declarations for table types (will be properly defined in individual files)
+export interface StudentsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ScanSessionsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface AttendanceLogsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface AttendanceScanLogsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ExitRequestsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ExitDestinationsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface HealthCardsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface HealthCardTemplatesTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface BehaviorIncidentsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface StudentAffairsReferralsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface StudentAffairsNotificationsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface StudentEventsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface StudentProfileCacheTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface UsersTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface StudentRiskAssessmentView { Row: any; Insert: any; Update: any; Relationships: any[] }
+
+export type Database = {
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
+  public: {
+    Tables: {
+      students: StudentsTable
+      scan_sessions: ScanSessionsTable
+      attendance_logs: AttendanceLogsTable
+      attendance_scan_logs: AttendanceScanLogsTable
+      exit_requests: ExitRequestsTable
+      exit_destinations: ExitDestinationsTable
+      health_cards: HealthCardsTable
+      health_card_templates: HealthCardTemplatesTable
+      behavior_incidents: BehaviorIncidentsTable
+      student_affairs_referrals: StudentAffairsReferralsTable
+      student_affairs_notifications: StudentAffairsNotificationsTable
+      student_events: StudentEventsTable
+      student_profile_cache: StudentProfileCacheTable
+      users: UsersTable
+    }
+    Views: {
+      mv_student_risk_assessment: StudentRiskAssessmentView
+    }
+    Functions: {
+      update_session_statistics: {
+        Args: { p_session_id: string }
+        Returns: undefined
+      }
+      get_current_period: {
+        Args: {
+          p_school_id: string
+          p_current_time: string
+          p_day_of_week: number
+        }
+        Returns: {
+          period_id: number
+          period_number: number
+          period_name: string
+          period_type: string
+          start_time: string
+          end_time: string
+        }
+      }
+    }
+    Enums: {
+      attendance_status: AttendanceStatus
+      session_status: SessionStatus
+      exit_status: ExitStatus
+      gender: Gender
+      behavior_type: BehaviorType
+      severity_level: SeverityLevel
+      user_role: UserRole
+    }
+    CompositeTypes: {}
+  }
+}
+
+// Utility types for easier access
+export type Tables<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"]
+export type TablesInsert<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Insert"]
+export type TablesUpdate<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Update"]
+export type Enums<T extends keyof Database["public"]["Enums"]> = Database["public"]["Enums"][T]
