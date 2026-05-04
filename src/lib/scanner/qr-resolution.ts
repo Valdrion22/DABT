@@ -134,7 +134,47 @@ export async function resolveStudentFromCardQR(
       };
     }
 
-    // Format 2: Plain card_token (from print-all)
+    // Format 2: STUDENT:{id} format (direct student ID lookup)
+    if (normalized.startsWith('STUDENT:')) {
+      const idStr = normalized.replace('STUDENT:', '').split(':')[0];
+      const studentId = parseInt(idStr, 10);
+      
+      if (!isNaN(studentId) && studentId > 0) {
+        const { data: studentById, error: idError } = await (supabase as any)
+          .from('students')
+          .select('*')
+          .eq('id', studentId)
+          .eq('school_id', schoolId)
+          .eq('is_active', true)
+          .eq('is_deleted', false)
+          .single();
+
+        if (studentById && !idError) {
+          return {
+            ok: true,
+            result: 'student_resolved',
+            qrFormat: 'STUDENT:id',
+            student: {
+              id: studentById.id,
+              uuid: studentById.uuid,
+              name: studentById.full_name_ar,
+              nameAr: studentById.full_name_ar,
+              nameEn: studentById.full_name_en || studentById.full_name_ar,
+              grade: studentById.grade,
+              section: studentById.section,
+              className: `${studentById.section} - ${studentById.grade}`,
+              studentNumber: studentById.student_id_number || undefined,
+              photoUrl: studentById.photo_url || undefined,
+              schoolId: studentById.school_id,
+              cardToken: studentById.card_token || undefined,
+              isActive: studentById.is_active
+            }
+          };
+        }
+      }
+    }
+
+    // Format 3: Plain card_token (from print-all)
     // This is the most common format currently in use
     const { data: studentByToken, error: tokenError } = await (supabase as any)
         .from('students')
@@ -168,7 +208,7 @@ export async function resolveStudentFromCardQR(
       };
     }
 
-    // Format 3: JSON payload (legacy)
+    // Format 4: JSON payload (legacy)
     try {
       const parsed = JSON.parse(normalized);
       
@@ -211,7 +251,7 @@ export async function resolveStudentFromCardQR(
       // Not JSON, continue to other formats
     }
 
-    // Format 4: Try as student UUID
+    // Format 5: Try as student UUID
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (uuidRegex.test(normalized)) {
       const { data: studentByUuid, error: uuidError } = await (supabase as any)
@@ -247,7 +287,7 @@ export async function resolveStudentFromCardQR(
       }
     }
 
-    // Format 5: Try as student_id_number
+    // Format 6: Try as student_id_number
     const { data: studentByNumber, error: numberError } = await (supabase as any)
       .from('students')
       .select('*')
@@ -335,6 +375,15 @@ export function validateQRFormat(rawPayload: string): {
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (uuidRegex.test(normalized)) {
     return { valid: true, format: 'uuid' };
+  }
+
+  // STUDENT:{id} format
+  if (normalized.startsWith('STUDENT:')) {
+    const idStr = normalized.replace('STUDENT:', '').split(':')[0];
+    const studentId = parseInt(idStr, 10);
+    if (!isNaN(studentId) && studentId > 0) {
+      return { valid: true, format: 'STUDENT:id' };
+    }
   }
 
   // Assume it's a card_token or student_number (need DB lookup to confirm)
