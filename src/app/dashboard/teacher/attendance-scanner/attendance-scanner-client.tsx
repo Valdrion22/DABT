@@ -9,6 +9,7 @@ import { useState, useEffect } from 'react';
 import { UniversalScanner, ScanResult } from '@/components/scanner/universal-scanner';
 import { CheckCircle2, XCircle, AlertCircle, Users, Clock, Calendar } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface AttendanceRecord {
   studentId: number;
@@ -181,9 +182,14 @@ export function AttendanceScannerClient() {
               <p className="font-arabic">لا توجد عمليات مسح بعد</p>
             </div>
           ) : (
-            records.map((record, index) => (
-              <div
-                key={index}
+            <AnimatePresence>
+            {records.map((record, index) => (
+              <motion.div
+                key={record.scannedAt.getTime()}
+                initial={{ opacity: 0, y: -20, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, x: -100 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                 className={`bg-white rounded-xl shadow-sm border-2 p-4 transition-all ${
                   record.status === 'success'
                     ? 'border-green-200 bg-green-50/50'
@@ -194,7 +200,11 @@ export function AttendanceScannerClient() {
               >
                 <div className="flex items-start gap-4">
                   {/* Status Icon */}
-                  <div className="flex-shrink-0">
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                  >
                     {record.status === 'success' ? (
                       <CheckCircle2 className="w-8 h-8 text-green-600" />
                     ) : record.status === 'duplicate' ? (
@@ -202,7 +212,7 @@ export function AttendanceScannerClient() {
                     ) : (
                       <XCircle className="w-8 h-8 text-red-600" />
                     )}
-                  </div>
+                  </motion.div>
 
                   {/* Student Info */}
                   <div className="flex-1 min-w-0">
@@ -235,8 +245,9 @@ export function AttendanceScannerClient() {
                     </p>
                   </div>
                 </div>
-              </div>
-            ))
+              </motion.div>
+            ))}
+            </AnimatePresence>
           )}
         </div>
       </div>
