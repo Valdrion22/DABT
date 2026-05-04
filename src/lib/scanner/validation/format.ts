@@ -115,6 +115,12 @@ function calculateConfidence(data: string): number {
 export function extractStudentId(data: string): string | null {
   if (!data) return null;
 
+  // Canonical student card QR format: DABT:CARD:{card_id}
+  // Return the card UUID so callers can match it to an active student card.
+  if (data.startsWith('DABT:CARD:')) {
+    return data.replace('DABT:CARD:', '').trim();
+  }
+
   // STUDENT: format — handles both STUDENT:{id} and STUDENT:{id}:{token}
   if (data.startsWith('STUDENT:')) {
     const rest = data.replace('STUDENT:', '');

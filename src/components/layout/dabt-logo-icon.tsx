@@ -1,34 +1,27 @@
+import { cn } from '@/lib/utils';
+
 /**
- * Dabt Logo Icon Component
- * 
- * Reusable shield icon used in sidebar and mobile navigation.
- * Extracted to avoid duplication and ensure consistency.
- * 
- * @param className - Optional CSS classes for the SVG element
- * @param size - Icon size (default: 24px)
+ * Compact Dabt mark for nav chrome (same asset as `/logo.svg`).
  */
 interface DabtLogoIconProps {
   className?: string;
+  /** Logo width in px; height follows artwork aspect ratio. */
   size?: number;
 }
 
-export function DabtLogoIcon({ className = "w-6 h-6 text-white", size = 24 }: DabtLogoIconProps) {
+export function DabtLogoIcon({ className, size = 22 }: DabtLogoIconProps) {
+  const h = Math.round(size * (965 / 758));
   return (
-    <svg 
-      className={className}
+    <img
+      src="/logo.svg"
+      alt=""
       width={size}
-      height={size}
-      fill="none" 
-      viewBox="0 0 24 24" 
-      stroke="currentColor" 
-      strokeWidth={2.5}
-      aria-hidden="true"
-    >
-      <path 
-        strokeLinecap="round" 
-        strokeLinejoin="round" 
-        d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" 
-      />
-    </svg>
+      height={h}
+      decoding="async"
+      draggable={false}
+      className={cn('block max-h-full w-auto shrink-0 object-contain opacity-95', className)}
+      style={{ filter: 'drop-shadow(0 2px 6px rgba(109, 40, 217, 0.18))' }}
+      aria-hidden
+    />
   );
 }

@@ -164,11 +164,9 @@ export const Sidebar = memo(function Sidebar() {
         )}>
           {isExpanded ? (
             <>
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-purple-500 flex items-center justify-center">
-                  <DabtLogoIcon className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <span className="font-bold text-xl text-zinc-900">Dabt</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <DabtLogoIcon size={28} className="shrink-0" />
+                <span className="font-bold text-xl text-zinc-900 truncate">Dabt</span>
               </div>
               
               {/* Collapse Button */}
@@ -183,11 +181,8 @@ export const Sidebar = memo(function Sidebar() {
             </>
           ) : (
             <>
-              <div 
-                className="w-10 h-10 rounded-xl bg-zinc-100 flex items-center justify-center"
-                aria-hidden="true"
-              >
-                <DabtLogoIcon className="w-5 h-5 text-purple-600" />
+              <div className="flex h-11 items-center justify-center" aria-hidden="true">
+                <DabtLogoIcon size={28} />
               </div>
               
               {/* Expand Button */}

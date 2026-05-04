@@ -15,7 +15,7 @@ interface AppLogoProps {
  * Features:
  * - Three size variants (sm, md, lg)
  * - Optional online status indicator
- * - Consistent gradient and shadow styling
+ * - Brand SVG with soft drop shadow (no solid tile background)
  * - RTL-aware status positioning
  * 
  * @example
@@ -28,26 +28,31 @@ export function AppLogo({
   showStatus = true, 
   className 
 }: AppLogoProps) {
-  // Size mappings for responsive logo dimensions
+  /** Portrait SVG: constrain height; width grows with aspect (~0.79). */
   const sizeClasses = {
-    sm: 'w-8 h-8 text-base',
-    md: 'w-10 h-10 text-lg',
-    lg: 'w-12 h-12 text-xl'
+    sm: 'h-8 min-w-[2rem]',
+    md: 'h-10 min-w-[2.5rem]',
+    lg: 'h-12 min-w-[3rem]',
   };
 
   return (
     <div className={cn('relative', className)}>
-      {/* Logo container with gradient background */}
-      <div 
-        className={cn(
-          'rounded-xl bg-gradient-to-br from-purple-500 to-purple-600',
-          'flex items-center justify-center text-white font-bold',
-          'shadow-lg shadow-purple-500/30 ring-2 ring-purple-100',
-          sizeClasses[size]
-        )}
+      <div
+        className={cn('flex items-center justify-center rounded-xl bg-transparent', sizeClasses[size])}
         aria-label="Dabt logo"
       >
-        D
+        <img
+          src="/logo.svg"
+          alt=""
+          className={cn(size === 'sm' && 'h-full w-auto max-h-[2rem]',
+            size === 'md' && 'h-full w-auto max-h-[2.5rem]',
+            size === 'lg' && 'h-full w-auto max-h-[3rem]'
+          )}
+          draggable={false}
+          style={{
+            filter: 'drop-shadow(0 6px 16px rgba(109, 40, 217, 0.25))',
+          }}
+        />
       </div>
       
       {/* Online status indicator - RTL-aware positioning */}

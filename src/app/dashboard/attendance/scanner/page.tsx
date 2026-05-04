@@ -19,6 +19,7 @@ interface AttendanceStudent {
   nameAr: string;
   studentId: string;
   cardToken?: string;
+  cardId?: string; // UUID from student_cards.id (canonical DABT:CARD payload)
   grade: string;
   section: string;
   isPresent: boolean;
@@ -470,10 +471,10 @@ function AttendanceScannerContent() {
         
         if (!userData) throw new Error('User data not found');
         
-        // Fetch students
+        // Fetch students + any issued cards (we match DABT:CARD:{card_id} scans)
         const { data: studentsData, error } = await supabase
           .from('students')
-          .select('*')
+          .select(`*, student_cards ( id, status )`)
           .eq('school_id', (userData as any).school_id)
           .eq('grade', grade)
           .eq('section', section)
@@ -490,6 +491,9 @@ function AttendanceScannerContent() {
             nameAr: s?.full_name_ar || 'غير معروف',
             studentId: s.student_id_number || s.id?.toString(),
             cardToken: s.card_token || undefined,
+            cardId: Array.isArray(s.student_cards)
+              ? (s.student_cards.find((c: any) => c?.status === 'active')?.id ?? undefined)
+              : undefined,
             grade: s.grade || grade,
             section: s.section || section,
             isPresent: false,
@@ -529,12 +533,17 @@ function AttendanceScannerContent() {
         const rest = normalized.replace('STUDENT:', '');
         lookupValue = rest.split(':')[0]; // Extract ID from STUDENT:{id} or STUDENT:{id}:{token}
       }
+
+      // Handle canonical printed card format: DABT:CARD:{card_id}
+      const cardIdFromDabt =
+        normalized.startsWith('DABT:CARD:') ? normalized.replace('DABT:CARD:', '').trim() : null;
       
       const student = prev.find(
         s =>
           s.studentId === lookupValue ||
           s.id === lookupValue ||
           s.cardToken === normalized ||
+          (cardIdFromDabt ? s.cardId === cardIdFromDabt : false) ||
           s.studentId === normalized ||
           s.id === normalized
       );
@@ -605,6 +614,7 @@ function AttendanceScannerContent() {
           s.studentId === lookupValue ||
           s.id === lookupValue ||
           s.cardToken === normalized ||
+          (cardIdFromDabt ? s.cardId === cardIdFromDabt : false) ||
           s.studentId === normalized ||
           s.id === normalized
         )
@@ -638,6 +648,15 @@ function AttendanceScannerContent() {
       const idStr = rest.split(':')[0];
       if (idStr) {
         handleScan(idStr, position);
+        return;
+      }
+    }
+
+    // Explicit support for canonical printed card QR: DABT:CARD:{card_id}
+    if (normalizedRaw.startsWith('DABT:CARD:')) {
+      const cardId = normalizedRaw.replace('DABT:CARD:', '').trim();
+      if (cardId) {
+        handleScan(normalizedRaw, position); // keep full payload for matching logic
         return;
       }
     }

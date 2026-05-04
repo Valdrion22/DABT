@@ -1,5 +1,5 @@
 /**
- * OPTIMIZED Dashboard Queries
+ *  Dashboard Queries
  * 
  * Single-query approach for all dashboard data
  * Eliminates N+1 patterns and reduces Supabase requests by 80%+

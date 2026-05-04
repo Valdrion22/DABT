@@ -14,6 +14,7 @@ import {
   Lock,
   User as UserIcon,
 } from "lucide-react";
+import { DabtLogoMarkImg } from "@/components/brand/dabt-logo";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Hero Carousel (unchanged — Gulf Modern Editorial)
@@ -839,9 +840,16 @@ export default function LoginPage() {
           }
           
           .mobile-brand-logo {
-            width: 36px !important;
-            height: 36px !important;
-            font-size: 20px !important;
+            width: auto !important;
+            height: auto !important;
+            min-height: 44px !important;
+            display: flex !important;
+            align-items: center !important;
+          }
+          .mobile-brand-logo img {
+            height: clamp(40px, 11vw, 52px) !important;
+            width: auto !important;
+            max-width: 56vw !important;
           }
           
           .mobile-brand-text {
@@ -1050,7 +1058,9 @@ export default function LoginPage() {
           position: "relative",
           overflow: "visible",
           background: "transparent",
-          padding: "32px 6%",
+          padding: "clamp(20px, 4vw, 32px) 6%",
+          paddingTop:
+            "max(clamp(20px, 4vw, 32px), calc(env(safe-area-inset-top, 0px) + 8px))",
           display: "flex",
           flexDirection: "column",
           margin: 0,
@@ -1138,36 +1148,43 @@ export default function LoginPage() {
             paddingBottom: "12px",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "14px",
+              minWidth: 0,
+            }}
+          >
             <div
               className="mobile-brand-logo"
               style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "12px",
-                background: `linear-gradient(135deg, ${PRIMARY} 0%, #9333EA 100%)`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontFamily: "'Noto Kufi Arabic', sans-serif",
-                fontWeight: 900,
-                color: "white",
-                fontSize: "22px",
-                boxShadow: "0 4px 12px rgba(168, 85, 247, 0.25)",
-                lineHeight: 1,
+                flexShrink: 0,
+                lineHeight: 0,
               }}
             >
-              ض
+              <DabtLogoMarkImg
+                alt="Dabt"
+                pixelWidth={52}
+                style={{
+                  height: "clamp(44px, 11vw, 56px)",
+                  width: "auto",
+                  filter:
+                    "drop-shadow(0 6px 18px rgba(109, 40, 217, 0.28))",
+                }}
+              />
             </div>
             <div
               className="mobile-brand-text"
               style={{
                 fontFamily: "'JetBrains Mono', monospace",
-                fontSize: "11px",
-                letterSpacing: "0.26em",
+                fontSize: "12px",
+                letterSpacing: "0.22em",
                 color: INK,
                 textTransform: "uppercase",
-                fontWeight: 600,
+                fontWeight: 700,
+                lineHeight: 1.25,
+                paddingTop: "2px",
               }}
             >
               {t("ضبط", "DABT")}
