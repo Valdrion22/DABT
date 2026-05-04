@@ -100,6 +100,7 @@ export function HeroSection() {
               }}
               className="mx-auto mt-6 flex items-center gap-1.5 p-1.5 rounded-full max-w-md shadow-lg"
               style={{ background: 'rgba(255,255,255,0.95)', border: '1px solid rgba(168,85,247,0.2)' }}
+              suppressHydrationWarning
             >
               <input
                 type="email"

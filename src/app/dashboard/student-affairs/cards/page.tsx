@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { issueStudentCard, reissueStudentCard, getStudentCards } from '@/features/student-cards/student-card.service.server';
 import { Loader2, Printer, ShieldAlert, CreditCard } from 'lucide-react';
-import QRCode from 'qrcode.react';
+import { QRCodeSVG } from 'qrcode.react';
 
 export default function CardsManagementPage() {
   const [students, setStudents] = useState<any[]>([]);
@@ -129,7 +129,7 @@ export default function CardsManagementPage() {
                   <p className="text-sm text-gray-500">Grade {selectedStudent.grade} - Section {selectedStudent.section}</p>
                 </div>
                 <div className="bg-white p-4 rounded-lg shadow-sm">
-                  <QRCode value={activeCard.qr_credentials?.qr_payload} size={150} level="H" />
+                  <QRCodeSVG value={activeCard.qr_credentials?.qr_payload} size={150} level="H" />
                 </div>
                 <p className="text-xs text-gray-400">بطاقة طالب / Student Card</p>
                 <p className="text-[10px] text-gray-300">by DABT</p>

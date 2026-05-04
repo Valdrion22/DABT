@@ -15,7 +15,6 @@ import { createClient } from '@/lib/supabase/client';
 import { useTranslation } from '@/lib/i18n';
 import { PrintWizard } from '@/features/print/components/print-wizard';
 import type { CR100CardData } from '@/lib/print/types';
-import { generateCardTokens } from '@/lib/api/server/mutations/student-affairs';
 import type { SchoolInfo } from '@/lib/api/server/queries/student-affairs';
 
 interface Student {
@@ -89,32 +88,42 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
   const handlePrint = () => {
     if (selectedStudents.length === 0) return;
     startTransition(async () => {
-      let working = selectedStudents;
-      const need = working.filter((s) => !s.card_token);
-      if (need.length) {
-        const res = await generateCardTokens(need.map((s) => s.id));
-        if (!res.success) {
-          alert(res.error || 'Failed to generate tokens');
-          return;
-        }
-        const map = new Map((res.tokens ?? []).map((t) => [t.student_id, t.card_token]));
-        working = working.map((s) =>
-          map.has(s.id) ? { ...s, card_token: map.get(s.id)! } : s
-        );
+      // Generate cards using new API
+      const response = await fetch('/api/student-affairs/generate-cards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentIds: selectedStudents.map(s => s.id),
+          reissue: false
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        alert(error.error || 'Failed to generate cards');
+        return;
       }
 
-      const cardsData: CR100CardData[] = working.map((s) => ({
-        id: s.id,
-        full_name_ar: s.full_name_ar,
-        full_name_en: s.full_name_en || s.full_name_ar,
-        grade: s.grade,
-        section: s.section,
-        student_id_number: s.student_id_number || undefined,
-        card_token: s.card_token!,
-        school_name_ar: school.name_ar,
-        school_name_en: school.name_en,
-        school_logo_url: school.logo_url || undefined,
-      }));
+      const { cards } = await response.json();
+      
+      // Map cards to students
+      const cardMap = new Map<number, string>(cards.map((c: any) => [c.studentId, c.qrData]));
+      
+      const cardsData: CR100CardData[] = selectedStudents.map((s) => {
+        const qrData = cardMap.get(s.id) ?? `DABT:CARD:${s.id}`;
+        return {
+          id: s.id,
+          full_name_ar: s.full_name_ar,
+          full_name_en: s.full_name_en || s.full_name_ar,
+          grade: s.grade,
+          section: s.section,
+          student_id_number: s.student_id_number || undefined,
+          card_token: qrData,
+          school_name_ar: school.name_ar,
+          school_name_en: school.name_en,
+          school_logo_url: school.logo_url || undefined,
+        };
+      });
 
       setStudentsForPrint(cardsData);
       setShowWizard(true);

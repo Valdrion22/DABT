@@ -21,6 +21,7 @@ export function FinalCTASection() {
             background:
               'linear-gradient(180deg, #F5F0FF 0%, #E9DDFF 35%, #D8C4FF 100%)',
           }}
+          suppressHydrationWarning
         >
           <div
             aria-hidden

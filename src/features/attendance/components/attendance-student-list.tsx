@@ -8,10 +8,10 @@ import { useLanguage } from '@/contexts/language-context';
 // Define AttendanceStudent type locally since it's not exported from scanner-client
 interface AttendanceStudent {
   id: string;
-  personId: number;
   nameEn: string;
   nameAr: string;
   studentId: string;
+  cardToken?: string;
   grade: string;
   section: string;
   isPresent: boolean;

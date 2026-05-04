@@ -100,7 +100,6 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Batch insert attendance_logs
-    const sessionDate = new Date(session.startTime).toISOString().split('T')[0];
     const attendanceLogs = scannedStudents.map((student) => ({
       school_id: userData.school_id,
       session_id: session.sessionId,
@@ -110,13 +109,7 @@ export async function POST(request: NextRequest) {
       scanned_by: effectiveTeacherId,
       is_late: student.computedStatus === 'late',
       scan_method: 'qr_code',
-      // New schema fields
-      attendance_status: student.computedStatus === 'late' ? 'present' : 
-                        student.computedStatus === 'present' ? 'present' : 'unexcused_absent',
-      review_status: 'normal',
-      context_type: 'normal_attendance',
-      date: sessionDate,
-      period_number: session.periodNumber,
+      // Must match migrations/current.sql attendance_logs schema.
       marked_by_user_id: effectiveTeacherId
     }));
 

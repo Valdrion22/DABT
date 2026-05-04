@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { issueHealthCard } from '@/features/health-cards/health-card.service.server';
 import { Loader2, Plus, Check } from 'lucide-react';
-import QRCode from 'qrcode.react';
+import { QRCodeSVG } from 'qrcode.react';
 
 export default function HealthCardsPage() {
   const [students, setStudents] = useState<any[]>([]);
@@ -159,7 +159,7 @@ export default function HealthCardsPage() {
                   <p className="text-sm text-blue-600 font-medium">بطاقة صحية / Health Card</p>
                 </div>
                 <div className="bg-white p-4 rounded-lg shadow-sm mx-auto w-fit mb-4">
-                  <QRCode value={result.credential.qr_payload} size={150} level="H" />
+                  <QRCodeSVG value={result.credential.qr_payload} size={150} level="H" />
                 </div>
                 <div className="text-xs space-y-1 text-gray-600 dark:text-gray-400">
                   <p>Type: {result.card.card_type}</p>

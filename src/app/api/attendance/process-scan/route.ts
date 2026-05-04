@@ -80,8 +80,29 @@ export async function POST(request: NextRequest) {
     let actualStudentId: number;
     
     if (studentId.startsWith('STUDENT:')) {
-      // Legacy format: STUDENT:{id}
-      actualStudentId = parseInt(studentId.replace('STUDENT:', ''));
+      // STUDENT:{id} or STUDENT:{id}:{token} format
+      const rest = studentId.replace('STUDENT:', '');
+      const idPart = rest.split(':')[0];
+      actualStudentId = parseInt(idPart);
+      
+      // If invalid, try DB lookup by full card_token
+      if (isNaN(actualStudentId)) {
+        const { data: studentRecord, error: lookupError } = await supabase
+          .from('students')
+          .select('id')
+          .eq('card_token', studentId)
+          .eq('school_id', schoolId)
+          .maybeSingle();
+        
+        if (lookupError || !studentRecord) {
+          return NextResponse.json(
+            { success: false, error: 'Student not found by card token' },
+            { status: 404 }
+          );
+        }
+        
+        actualStudentId = studentRecord.id;
+      }
     } else if (studentId.startsWith('CARD-')) {
       // New format: CARD-{hash}-{school}-{grade}-{section}-{number}
       // Look up student by card_token
@@ -183,13 +204,7 @@ export async function POST(request: NextRequest) {
         scan_method: 'qr_scan',
         original_status: status,
         current_status: status,
-        // New schema fields
-        attendance_status: 'present',
-        review_status: 'normal',
-        context_type: 'normal_attendance',
-        date: scanTime.toISOString().split('T')[0],
-        period_id: currentPeriod?.[0]?.id || null,
-        period_number: currentPeriod?.[0]?.period_number || null,
+        // Must match migrations/current.sql attendance_logs schema.
         marked_by_user_id: user.id
       })
       .select()

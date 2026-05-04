@@ -1,0 +1,127 @@
+/**
+ * Scanner Design Tokens
+ * Light mode only, bilingual-ready
+ */
+
+:root {
+  /* Mode Accent Colors - Using Dabt Brand Colors */
+  --mode-attendance-500: #58CC02; /* Parrot Green */
+  --mode-attendance-50: #eefbe0;
+  --mode-attendance-glow: 0 0 40px rgba(88, 204, 2, 0.28);
+
+  --mode-behavior-500: #3B82F6; /* Electric Blue */
+  --mode-behavior-50: #eff6ff;
+  --mode-behavior-glow: 0 0 40px rgba(59, 130, 246, 0.28);
+
+  --mode-exit-500: #FF9600; /* Mango Orange */
+  --mode-exit-50: #fff4e5;
+  --mode-exit-glow: 0 0 40px rgba(255, 150, 0, 0.28);
+
+  --mode-general-500: #A855F7; /* Duo Purple */
+  --mode-general-50: #f5f3ff;
+  --mode-general-glow: 0 0 40px rgba(168, 85, 247, 0.28);
+
+  /* Neutral / Surface */
+  --bg-app: #fafafb;
+  --bg-surface: #ffffff;
+  --bg-muted: #f4f4f6;
+  --bg-viewport: #0b0b0f;
+  --border-hairline: #ececf0;
+
+  /* Text */
+  --text-primary: #0f0f12;
+  --text-secondary: #6b6b74;
+  --text-tertiary: #9a9aa3;
+  --text-on-dark: #ffffff;
+
+  /* Semantic - Dabt Brand */
+  --danger-500: #FF4B4B; /* Berry Red */
+  --success-500: #58CC02; /* Parrot Green */
+
+  /* Glass (viewport overlays) */
+  --glass-bg: rgba(11, 11, 15, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-blur: blur(18px) saturate(140%);
+
+  /* Geometry */
+  --radius-input: 10px;
+  --radius-pill: 14px;
+  --radius-viewport: 20px;
+  --radius-dock: 28px;
+
+  /* Spacing (4px base grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Typography */
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-base: 15px;
+  --font-size-md: 17px;
+  --font-size-lg: 22px;
+  --font-size-xl: 32px;
+
+  /* Motion */
+  --duration-tap: 120ms;
+  --duration-panel: 220ms;
+  --duration-sheet: 320ms;
+  --duration-celebration: 480ms;
+
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Spring (Framer Motion) */
+  --spring-stiffness: 380;
+  --spring-damping: 26;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* Mode-specific accent injection */
+[data-mode='attendance'] {
+  --mode-active: var(--mode-attendance-500);
+  --mode-active-bg: var(--mode-attendance-50);
+  --mode-active-glow: var(--mode-attendance-glow);
+}
+
+[data-mode='behavior'] {
+  --mode-active: var(--mode-behavior-500);
+  --mode-active-bg: var(--mode-behavior-50);
+  --mode-active-glow: var(--mode-behavior-glow);
+}
+
+[data-mode='exit'] {
+  --mode-active: var(--mode-exit-500);
+  --mode-active-bg: var(--mode-exit-50);
+  --mode-active-glow: var(--mode-exit-glow);
+}
+
+[data-mode='general'] {
+  --mode-active: var(--mode-general-500);
+  --mode-active-bg: var(--mode-general-50);
+  --mode-active-glow: var(--mode-general-glow);
+}
+
+/* Typography setup */
+body {
+  font-feature-settings: 'tnum' 1; /* Tabular numerals */
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

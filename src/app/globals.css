@@ -6,6 +6,22 @@
 @tailwind utilities;
 
 @layer utilities {
+  @keyframes scan-line {
+    0%, 100% {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .animate-scan-line {
+    animation: scan-line 2s ease-in-out infinite;
+  }
+}
+
+@layer utilities {
   @keyframes blob {
     0% {
       transform: translate(0px, 0px) scale(1);

@@ -6,11 +6,32 @@ import { offlineQueue } from './offline-queue';
  */
 export class BatchSync {
   private syncInProgress = false;
+  private csrfToken: string | null = null;
+
+  private async getCSRFToken(): Promise<string> {
+    if (this.csrfToken) return this.csrfToken;
+
+    const response = await fetch('/api/csrf', { method: 'GET' });
+    if (!response.ok) {
+      throw new Error('Failed to fetch CSRF token');
+    }
+
+    const data = await response.json();
+    const token = data?.token;
+    if (!token || typeof token !== 'string') {
+      throw new Error('Invalid CSRF token response');
+    }
+
+    this.csrfToken = token;
+    return token;
+  }
 
   /**
    * Sync single session to backend
    */
   async syncSession(session: AttendanceSession): Promise<BatchSubmitResponse> {
+    const csrfToken = await this.getCSRFToken();
+
     const payload: BatchSubmitPayload = {
       session: {
         sessionId: session.sessionId,
@@ -33,11 +54,35 @@ export class BatchSync {
 
     const response = await fetch('/api/attendance/batch-submit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-csrf-token': csrfToken,
+      },
       body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
+      if (response.status === 403) {
+        // Token likely rotated/expired; refresh once and retry.
+        this.csrfToken = null;
+        const refreshedToken = await this.getCSRFToken();
+        const retryResponse = await fetch('/api/attendance/batch-submit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-csrf-token': refreshedToken,
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (retryResponse.ok) {
+          return retryResponse.json();
+        }
+
+        const retryError = await retryResponse.text();
+        throw new Error(`Sync failed: ${retryError}`);
+      }
+
       const error = await response.text();
       throw new Error(`Sync failed: ${error}`);
     }

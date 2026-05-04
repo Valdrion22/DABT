@@ -10,14 +10,15 @@ import { AttendanceDoneButton } from '@/features/attendance/components/attendanc
 import { OfflineIndicator } from '@/features/attendance/components/offline-indicator';
 import { useAttendanceSession } from '@/features/attendance/hooks/use-attendance-session';
 import type { ScanType } from '@/features/scanner/lib/mode-config';
+import { extractStudentId } from '@/lib/scanner/validation/format';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Users, UserCheck, UserX, VideoOff, Flashlight, Zap } from 'lucide-react';
 interface AttendanceStudent {
   id: string;
-  personId: number;
   nameEn: string;
   nameAr: string;
   studentId: string;
+  cardToken?: string;
   grade: string;
   section: string;
   isPresent: boolean;
@@ -26,7 +27,8 @@ interface AttendanceStudent {
 
 // ─── Production QR Scanner Hook ────────────────────────────────────
 // Uses production scanner with all optimizations
-import { batchDecodeQR, decodeQR, getBenchmarkStats } from '@/lib/scanner';
+import { getBenchmarkStats } from '@/lib/scanner';
+import { decode as decodeImageData, extractFrame } from '@/lib/scanner/core/decoder';
 
 function useProductionQRScanner(
   videoRef: React.RefObject<HTMLVideoElement | null>,
@@ -50,6 +52,8 @@ function useProductionQRScanner(
   const cornerAnimationRef = useRef<Array<{ x: number; y: number; timestamp: number }>>([]);
   const metricsIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lightCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const barcodeDetectorRef = useRef<any>(null);
+  const decodeCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -173,7 +177,17 @@ function useProductionQRScanner(
         
         lightCheckIntervalRef.current = setInterval(checkLowLight, 2000);
 
-        // Production scanning loop using decodeQR
+        // Initialize native barcode detector when available.
+        if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+          try {
+            const Detector = (window as any).BarcodeDetector;
+            barcodeDetectorRef.current = new Detector({ formats: ['qr_code'] });
+          } catch {
+            barcodeDetectorRef.current = null;
+          }
+        }
+
+        // Stable scanning loop (native detector + decodeQR fallback).
         const scanFrame = async () => {
           if (cancelled || !videoRef.current || videoRef.current.readyState !== videoRef.current.HAVE_ENOUGH_DATA) {
             animationFrameRef.current = requestAnimationFrame(scanFrame);
@@ -189,78 +203,74 @@ function useProductionQRScanner(
           isScanningRef.current = true;
 
           try {
-            if (mode === 'multi') {
-              const now = Date.now();
-              const results = await batchDecodeQR(videoRef.current, 30, {
-                mode: 'multi',
-                priority: 'ultra',
-              });
+            const video = videoRef.current;
+            const now = Date.now();
+            let decodedValue: string | null = null;
+            let decodedCorners: Array<{ x: number; y: number }> = [];
 
-              for (const result of results) {
-                if (!result?.studentId || cancelled) continue;
-                const lastSeenAt = recentScansRef.current.get(result.studentId) ?? 0;
-                if (now - lastSeenAt < 900) continue;
-                recentScansRef.current.set(result.studentId, now);
+            const detector = barcodeDetectorRef.current;
+            if (detector) {
+              if (!decodeCanvasRef.current) {
+                decodeCanvasRef.current = document.createElement('canvas');
+              }
+              const canvas = decodeCanvasRef.current;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              if (ctx && video.videoWidth > 0 && video.videoHeight > 0) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const detections = await detector.detect(canvas);
+                const first = detections?.[0];
+                if (first?.rawValue) {
+                  decodedValue = String(first.rawValue);
+                  decodedCorners = (first.cornerPoints || []).map((p: any) => ({ x: Number(p.x), y: Number(p.y) }));
+                }
+              }
+            }
+
+            if (!decodedValue) {
+              // Minimal fallback path: direct frame extraction + ZXing decode.
+              const imageData = extractFrame(video, false, {
+                frameSkip: 1,
+                scaleMultiplier: 1,
+              });
+              if (imageData) {
+                const fallback = await decodeImageData(imageData, 70);
+                if (fallback?.text) {
+                  decodedValue = fallback.text;
+                  decodedCorners = fallback.points || [];
+                }
+              }
+            }
+
+            if (decodedValue && !cancelled) {
+              const dedupeKey = decodedValue.trim();
+              const lastSeenAt = recentScansRef.current.get(dedupeKey) ?? 0;
+              const debounceMs = mode === 'multi' ? 800 : 500;
+              if (now - lastSeenAt >= debounceMs) {
+                recentScansRef.current.set(dedupeKey, now);
 
                 let position: { x: number; y: number } | undefined;
-                if (result.corners && result.corners.length > 0 && videoRef.current) {
-                  const video = videoRef.current;
-                  const sumX = result.corners.reduce((sum, c) => sum + c.x, 0);
-                  const sumY = result.corners.reduce((sum, c) => sum + c.y, 0);
+                if (decodedCorners.length > 0 && video.videoWidth > 0 && video.videoHeight > 0) {
+                  const sumX = decodedCorners.reduce((sum, c) => sum + c.x, 0);
+                  const sumY = decodedCorners.reduce((sum, c) => sum + c.y, 0);
                   position = {
-                    x: (sumX / result.corners.length / video.videoWidth) * 100,
-                    y: (sumY / result.corners.length / video.videoHeight) * 100,
+                    x: (sumX / decodedCorners.length / video.videoWidth) * 100,
+                    y: (sumY / decodedCorners.length / video.videoHeight) * 100,
                   };
-                  
-                  // Store corner animation
-                  cornerAnimationRef.current.push({
-                    x: position.x,
-                    y: position.y,
-                    timestamp: now,
-                  });
-                  
-                  // Clean old corners
-                  cornerAnimationRef.current = cornerAnimationRef.current.filter(
-                    c => now - c.timestamp < 1500
-                  );
+                  cornerAnimationRef.current = [{ x: position.x, y: position.y, timestamp: now }];
+                } else {
+                  cornerAnimationRef.current = [];
                 }
-                onScan(result.studentId, position);
-              }
-            } else {
-              // Use production QR decoder
-              const result = await decodeQR(videoRef.current, {
-                mode: 'single',
-                priority: 'balanced',
-              });
 
-              if (result && result.studentId && !cancelled) {
-                const now = Date.now();
-                const debounceMs = 300; // Single: prevent double-read
-                
-                if (result.studentId !== lastScanRef.current || now - lastScanTimeRef.current >= debounceMs) {
-                  lastScanRef.current = result.studentId;
-                  lastScanTimeRef.current = now;
-                  
-                  // Store corner animation for single mode
-                  if (result.corners && result.corners.length > 0 && videoRef.current) {
-                    const video = videoRef.current;
-                    const sumX = result.corners.reduce((sum, c) => sum + c.x, 0);
-                    const sumY = result.corners.reduce((sum, c) => sum + c.y, 0);
-                    cornerAnimationRef.current = [{
-                      x: (sumX / result.corners.length / video.videoWidth) * 100,
-                      y: (sumY / result.corners.length / video.videoHeight) * 100,
-                      timestamp: now,
-                    }];
-                  }
-                  
-                  onScan(result.studentId);
+                onScan(dedupeKey, position);
 
+                if (mode === 'single') {
                   pausedForSingleScanRef.current = true;
                   setTimeout(() => {
                     pausedForSingleScanRef.current = false;
-                    lastScanRef.current = ''; // Clear to allow same student re-scan
                     cornerAnimationRef.current = [];
-                  }, 1200);
+                  }, 900);
                 }
               }
             }
@@ -282,16 +292,19 @@ function useProductionQRScanner(
           setCameraReady(true);
         }
       } catch (err: any) {
-        console.error('❌ Camera error:', err);
-        if (!cancelled) {
-          setCameraError(
-            err?.name === 'NotAllowedError'
-              ? 'Camera permission denied'
-              : err?.name === 'NotFoundError'
-              ? 'No camera found'
-              : err?.message || 'Camera error'
-          );
+        // Ignore expected cancellation during remount/teardown.
+        if (cancelled || err?.message === 'Scanner cancelled') {
+          return;
         }
+
+        console.error('❌ Camera error:', err);
+        setCameraError(
+          err?.name === 'NotAllowedError'
+            ? 'Camera permission denied'
+            : err?.name === 'NotFoundError'
+            ? 'No camera found'
+            : err?.message || 'Camera error'
+        );
       }
     })();
 
@@ -386,6 +399,9 @@ function AttendanceScannerContent() {
   const [errorMessage, setErrorMessage] = useState('');
   const [lastScannedName, setLastScannedName] = useState('');
   const [showScanFlash, setShowScanFlash] = useState(false);
+  const [showDetectedFlash, setShowDetectedFlash] = useState(false);
+  const [showUnknownScanFlash, setShowUnknownScanFlash] = useState(false);
+  const [unknownScanMessage, setUnknownScanMessage] = useState('');
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [mainScannerDisabled, setMainScannerDisabled] = useState(false);
   const [scanPositions, setScanPositions] = useState<Array<{ id: string; x: number; y: number; name: string }>>([]);
@@ -470,10 +486,10 @@ function AttendanceScannerContent() {
         if (studentsData) {
           const transformedStudents: AttendanceStudent[] = studentsData.map((s: any) => ({
             id: s.id?.toString(),
-            personId: Number(s.id),
             nameEn: s.full_name_en || 'Unknown',
             nameAr: s?.full_name_ar || 'غير معروف',
             studentId: s.student_id_number || s.id?.toString(),
+            cardToken: s.card_token || undefined,
             grade: s.grade || grade,
             section: s.section || section,
             isPresent: false,
@@ -501,10 +517,33 @@ function AttendanceScannerContent() {
 
   // Handle scan result (from QR code)
   const handleScan = useCallback(async (qrValue: string, position?: { x: number; y: number }) => {
+    const normalized = qrValue.trim();
+    let matchedStudent = false;
+    let wasDuplicate = false;
+
     setStudents(prev => {
-      // Match by student_id_number OR database id (card_token encodes database id)
-      const student = prev.find(s => s.studentId === qrValue || s.id === qrValue);
-      if (!student || student.isPresent) return prev;
+      // Match by student_id_number, database id, or card token.
+      // Also handle STUDENT:{id} format directly
+      let lookupValue = normalized;
+      if (normalized.startsWith('STUDENT:')) {
+        const rest = normalized.replace('STUDENT:', '');
+        lookupValue = rest.split(':')[0]; // Extract ID from STUDENT:{id} or STUDENT:{id}:{token}
+      }
+      
+      const student = prev.find(
+        s =>
+          s.studentId === lookupValue ||
+          s.id === lookupValue ||
+          s.cardToken === normalized ||
+          s.studentId === normalized ||
+          s.id === normalized
+      );
+      if (!student) return prev;
+      if (student.isPresent) {
+        wasDuplicate = true;
+        return prev;
+      }
+      matchedStudent = true;
 
       // Show scanned name
       const studentName = locale === 'ar' ? student.nameAr : student.nameEn;
@@ -527,7 +566,7 @@ function AttendanceScannerContent() {
 
       // In multi mode, add scan position indicator
       if (scanMode === 'multi' && position) {
-        const scanId = `${qrValue}-${Date.now()}`;
+        const scanId = `${normalized}-${Date.now()}`;
         setScanPositions(prev => [...prev, { id: scanId, x: position.x, y: position.y, name: studentName }]);
         // Remove after animation
         setTimeout(() => {
@@ -562,48 +601,60 @@ function AttendanceScannerContent() {
       }
 
       return prev.map(s =>
-        (s.studentId === qrValue || s.id === qrValue)
+        (
+          s.studentId === lookupValue ||
+          s.id === lookupValue ||
+          s.cardToken === normalized ||
+          s.studentId === normalized ||
+          s.id === normalized
+        )
           ? { ...s, isPresent: true, scannedAt: new Date().toISOString() }
           : s
       );
     });
+
+    if (!matchedStudent || wasDuplicate) {
+      const message = wasDuplicate
+        ? (locale === 'ar' ? 'تم تسجيل هذا الطالب مسبقاً' : 'Student already scanned')
+        : (locale === 'ar' ? 'تم اكتشاف QR لكنه ليس ضمن قائمة هذا الصف' : 'QR detected, but not in this class list');
+      setUnknownScanMessage(message);
+      setShowUnknownScanFlash(true);
+      setTimeout(() => setShowUnknownScanFlash(false), 1200);
+    }
   }, [locale, scanMode, session, addSessionScan]);
 
-  // Process QR data - extract student_id_number
+  // Process QR data - supports STUDENT:{ID} plus other known formats.
   const handleQRData = useCallback((data: string, position?: { x: number; y: number }) => {
-    // STUDENT: format — handles both STUDENT:{id} and STUDENT:{id}:{token}
-    // QR codes contain student_id_number (e.g., "179"), not database id
-    if (data.startsWith('STUDENT:')) {
-      const rest = data.replace('STUDENT:', '');
+    const normalizedRaw = String(data || '').trim();
+    if (!normalizedRaw) return;
+
+    // Always show a decode confirmation when any QR payload is recognized by decoder.
+    setShowDetectedFlash(true);
+    setTimeout(() => setShowDetectedFlash(false), 220);
+
+    // Explicit support for STUDENT:{ID} (or STUDENT:{ID}:{token})
+    if (normalizedRaw.startsWith('STUDENT:')) {
+      const rest = normalizedRaw.replace('STUDENT:', '');
       const idStr = rest.split(':')[0];
-      if (idStr && /^\d+$/.test(idStr)) {
+      if (idStr) {
         handleScan(idStr, position);
         return;
       }
     }
 
-    // Try to parse as JSON { person_id: ... }
-    try {
-      const parsed = JSON.parse(data);
-      if (parsed.person_id) {
-        handleScan(String(parsed.person_id), position);
-        return;
-      }
-    } catch {}
-
-    // Try as plain number (person_id directly)
-    const num = parseInt(data, 10);
-    if (!isNaN(num)) {
-      handleScan(data, position);
+    // Shared parser also supports CARD-, JSON, RASID, numeric/UUID.
+    const extracted = extractStudentId(normalizedRaw);
+    if (extracted) {
+      handleScan(extracted, position);
       return;
     }
 
-    // Try URL with person_id param
-    try {
-      const url = new URL(data);
-      const pid = url.searchParams.get('person_id') || url.searchParams.get('id');
-      if (pid) { handleScan(pid, position); return; }
-    } catch {}
+    // Try as plain number (student ID directly)
+    const num = parseInt(normalizedRaw, 10);
+    if (!isNaN(num)) {
+      handleScan(normalizedRaw, position);
+      return;
+    }
   }, [handleScan]);
 
   const { 
@@ -877,6 +928,49 @@ function AttendanceScannerContent() {
                   <div className="flex items-center gap-2">
                     <UserCheck className="w-4 h-4 text-white" />
                     <span className="text-sm font-semibold text-white">{lastScannedName}</span>
+                  </div>
+                </motion.div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Generic QR-decoded pulse (any QR payload) */}
+        <AnimatePresence>
+          {showDetectedFlash && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.12 }}
+              className="absolute inset-0 z-20 pointer-events-none"
+            >
+              <div className="absolute inset-0 bg-cyan-400/10" />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Unknown/duplicate scan feedback */}
+        <AnimatePresence>
+          {showUnknownScanFlash && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="absolute inset-0 z-20 pointer-events-none"
+            >
+              <div className="absolute inset-0 bg-amber-500/12" />
+              <div className="absolute bottom-20 left-0 right-0 flex justify-center">
+                <motion.div
+                  initial={{ opacity: 0, y: 20, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="px-5 py-2.5 rounded-full bg-amber-500/90 backdrop-blur-xl shadow-lg shadow-amber-500/30"
+                >
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-white" />
+                    <span className="text-sm font-semibold text-white">{unknownScanMessage}</span>
                   </div>
                 </motion.div>
               </div>

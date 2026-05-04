@@ -1,0 +1,64 @@
+-- ============================================
+-- DABT Database Schema - CLEANED VERSION
+-- ============================================
+-- This is the production schema with false partitions REMOVED
+-- Original file had: attendance_logs_*, audit_trail_*, scan_events_* monthly tables
+-- These were NOT real PostgreSQL partitions - just duplicate tables
+-- ============================================
+-- Date: 2026-05-03
+-- ============================================
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+-- ============================================
+
+-- TABLES IN THIS SCHEMA:
+-- - academic_years
+-- - achievement_certificates
+-- - administrative_referrals
+-- - alert_log
+-- - analytics_snapshots
+-- - attendance_audit_log
+-- - attendance_logs (MAIN TABLE - data goes here)
+-- - audit_trail (MAIN TABLE - data goes here)
+-- - behavior_incidents
+-- - card_print_log
+-- - class_sessions
+-- - daily_attendance_summary
+-- - data_modifications
+-- - encrypted_fields
+-- - encryption_keys
+-- - exit_destinations
+-- - exit_requests
+-- - health_cards
+-- - printer_profiles
+-- - rate_limit_tracking
+-- - referral_arrivals
+-- - report_cards
+-- - scan_events (MAIN TABLE - data goes here)
+-- - scan_sessions
+-- - schedule_overrides
+-- - schedule_templates
+-- - schools
+-- - security_events
+-- - student_affairs_referrals
+-- - student_id_mapping (DEPRECATED - backup)
+-- - students
+-- - students_deprecated_backup_YYYYMMDD
+-- - teacher_id_mapping (DEPRECATED - backup)
+-- - teachers (COMPATIBILITY VIEW - reads from users)
+-- - teachers_deprecated_backup_YYYYMMDD
+-- - users
+-- - vacation_days
+
+-- FALSE PARTITIONS REMOVED (these were duplicate tables, NOT real partitions):
+-- - attendance_logs_2025_05 through attendance_logs_2026_10
+-- - attendance_logs_default
+-- - audit_trail_2025_05 through audit_trail_2026_10
+-- - audit_trail_default
+-- - scan_events_2025_05 through scan_events_2026_10
+-- - scan_events_default
+
+-- ============================================
+-- SCHEMA START
+-- ============================================
+
