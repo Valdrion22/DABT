@@ -1,196 +1,364 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useTranslation } from '@/lib/i18n';
-import { Button } from '@/components/ui/button';
-import { 
-  QrCode, Printer, Users, FileText, 
-  ArrowLeft, CheckCircle2, Clock 
-} from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useQuery } from '@tanstack/react-query';
+import { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { createClient } from '@/lib/supabase/client';
+import { Search, Printer, CheckCircle2, QrCode, ArrowLeft, RefreshCw, AlertCircle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { generateCardsPrintHTML, type DABTCardData } from '@/lib/print/dabt-card-generator';
 
-interface CardsClientProps {
-  schoolId: string;
+interface Student {
+  id: number;
+  full_name_ar: string;
+  full_name_en: string;
+  grade: string;
+  section: string;
+  student_id_number: string | null;
+  card?: {
+    id: string;
+    card_number: string;
+    status: string;
+  };
 }
 
-export function CardsClient({ schoolId }: CardsClientProps) {
-  const router = useRouter();
-  const { language } = useTranslation();
+interface StudentCardsClientProps {
+  schoolId: string;
+  userId: string;
+  school: {
+    nameAr: string;
+    nameEn: string;
+    logoUrl: string | null;
+  };
+}
 
-  const { data: stats } = useQuery({
-    queryKey: ['cards-stats', schoolId],
-    queryFn: async () => {
-      const response = await fetch('/api/student-affairs/cards/stats');
-      if (!response.ok) throw new Error('Failed to fetch stats');
-      return response.json();
+export function StudentCardsClient({ schoolId, userId, school }: StudentCardsClientProps) {
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [gradeFilter, setGradeFilter] = useState<string>('all');
+  const [sectionFilter, setSectionFilter] = useState<string>('all');
+  const queryClient = useQueryClient();
+
+  // Fetch students with cards
+  const { data: students = [], isLoading } = useQuery({
+    queryKey: ['student-cards', schoolId, search, gradeFilter, sectionFilter],
+    queryFn: async (): Promise<Student[]> => {
+      const supabase = createClient();
+      
+      let query = supabase
+        .from('students')
+        .select(`
+          id,
+          full_name_ar,
+          full_name_en,
+          grade,
+          section,
+          student_id_number,
+          student_cards!inner (
+            id,
+            card_number,
+            status
+          )
+        `)
+        .eq('school_id', schoolId)
+        .eq('is_active', true)
+        .eq('is_deleted', false)
+        .eq('student_cards.status', 'active')
+        .order('full_name_ar');
+
+      if (search.trim()) {
+        query = query.or(
+          `full_name_ar.ilike.%${search}%,full_name_en.ilike.%${search}%,student_id_number.ilike.%${search}%`
+        );
+      }
+
+      if (gradeFilter !== 'all') {
+        query = query.eq('grade', gradeFilter);
+      }
+
+      if (sectionFilter !== 'all') {
+        query = query.eq('section', sectionFilter);
+      }
+
+      const { data, error } = await query.limit(100);
+      
+      if (error) throw error;
+      
+      return (data || []).map((s: any) => ({
+        id: s.id,
+        full_name_ar: s.full_name_ar,
+        full_name_en: s.full_name_en,
+        grade: s.grade,
+        section: s.section,
+        student_id_number: s.student_id_number,
+        card: s.student_cards?.[0] || null
+      }));
     },
+    staleTime: 30000
   });
 
-  const cardActions = [
-    {
-      id: 'print-all',
-      title: 'Print All Cards',
-      titleAr: 'طباعة جميع البطاقات',
-      description: 'Generate QR codes for all students',
-      descriptionAr: 'إنشاء رموز QR لجميع الطلاب',
-      icon: Printer,
-      color: '#7C3AED',
-      bgColor: '#F3E8FF',
-      onClick: () => router.push('/dashboard/student-affairs/print-all'),
+  // Generate cards mutation
+  const generateMutation = useMutation({
+    mutationFn: async ({ studentIds, reissue }: { studentIds: number[]; reissue: boolean }) => {
+      const res = await fetch('/api/student-affairs/generate-cards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentIds, reissue })
+      });
+      
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || 'Failed to generate cards');
+      }
+      
+      return res.json();
     },
-    {
-      id: 'print-student',
-      title: 'Print Student Card',
-      titleAr: 'طباعة بطاقة طالب',
-      description: 'Search and print individual cards',
-      descriptionAr: 'بحث وطباعة بطاقات فردية',
-      icon: QrCode,
-      color: '#3B82F6',
-      bgColor: '#DBEAFE',
-      onClick: () => router.push('/dashboard/student-affairs/print-student'),
-    },
-    {
-      id: 'print-class',
-      title: 'Print by Class',
-      titleAr: 'طباعة حسب الصف',
-      description: 'Print cards for entire class',
-      descriptionAr: 'طباعة بطاقات لصف كامل',
-      icon: Users,
-      color: '#22C55E',
-      bgColor: '#DCFCE7',
-      onClick: () => router.push('/dashboard/student-affairs/print-class'),
-    },
-    {
-      id: 'card-history',
-      title: 'Print History',
-      titleAr: 'سجل الطباعة',
-      description: 'View printing logs',
-      descriptionAr: 'عرض سجلات الطباعة',
-      icon: FileText,
-      color: '#F97316',
-      bgColor: '#FFEDD5',
-      onClick: () => router.push('/dashboard/student-affairs/print-history'),
-    },
-  ];
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['student-cards'] });
+    }
+  });
+
+  // Print cards
+  const handlePrint = async (reissue: boolean = false) => {
+    if (selected.size === 0) return;
+    
+    try {
+      const studentIds = Array.from(selected);
+      
+      // Generate cards
+      const result = await generateMutation.mutateAsync({ studentIds, reissue });
+      
+      if (!result.success || !result.cards) {
+        throw new Error('Failed to generate cards');
+      }
+      
+      // Prepare card data
+      const cardsData: DABTCardData[] = result.cards.map((card: any) => {
+        const student = students.find(s => s.id === card.studentId);
+        if (!student) throw new Error(`Student ${card.studentId} not found`);
+        
+        return {
+          cardId: card.cardId,
+          cardNumber: card.cardNumber,
+          studentId: student.id,
+          fullNameAr: student.full_name_ar,
+          fullNameEn: student.full_name_en || student.full_name_ar,
+          grade: student.grade,
+          section: student.section,
+          studentIdNumber: student.student_id_number || undefined,
+          schoolNameAr: school.nameAr,
+          schoolNameEn: school.nameEn,
+          schoolLogoUrl: school.logoUrl || undefined
+        };
+      });
+      
+      // Generate print HTML
+      const html = await generateCardsPrintHTML(cardsData, 'ar');
+      
+      // Open print window
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        throw new Error('Failed to open print window');
+      }
+      
+      printWindow.document.write(html);
+      printWindow.document.close();
+      
+      // Clear selection
+      setSelected(new Set());
+      
+    } catch (error) {
+      console.error('Print error:', error);
+      alert(error instanceof Error ? error.message : 'فشل في الطباعة');
+    }
+  };
+
+  const selectedStudents = useMemo(
+    () => students.filter(s => selected.has(s.id)),
+    [students, selected]
+  );
+
+  const toggle = (id: number) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const selectAll = () => setSelected(new Set(students.map(s => s.id)));
+  const clearAll = () => setSelected(new Set());
+
+  // Get unique grades/sections
+  const grades = useMemo(() => {
+    const unique = new Set(students.map(s => s.grade));
+    return Array.from(unique).sort();
+  }, [students]);
+
+  const sections = useMemo(() => {
+    const unique = new Set(students.map(s => s.section));
+    return Array.from(unique).sort();
+  }, [students]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-purple-50 p-4 md:p-8" dir="rtl">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-800">
-              {language === 'ar' ? 'بطاقات الطلاب' : 'Student Cards'}
-            </h1>
-            <p className="text-slate-600 mt-1">
-              {language === 'ar' 
-                ? 'إدارة وطباعة بطاقات الطلاب'
-                : 'Manage and print student cards'}
-            </p>
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center shadow-lg">
+              <QrCode className="w-7 h-7 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
+                طباعة بطاقات الطلاب
+              </h1>
+              <p className="text-slate-600 text-sm">
+                {selected.size} طالب محدد للطباعة
+              </p>
+            </div>
           </div>
-          <Button variant="outline" onClick={() => router.push('/dashboard/student-affairs')}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {language === 'ar' ? 'عودة' : 'Back'}
-          </Button>
+          
+          <div className="flex items-center gap-2">
+            <button
+              onClick={selected.size === students.length ? clearAll : selectAll}
+              className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border-2 border-slate-200 hover:border-primary-300 hover:bg-primary-50 transition-all shadow-sm"
+            >
+              {selected.size === students.length && students.length > 0 ? 'إلغاء الكل' : 'تحديد الكل'}
+            </button>
+            
+            <button
+              onClick={() => handlePrint(false)}
+              disabled={selected.size === 0 || generateMutation.isPending}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm font-bold hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed shadow-md transition-shadow"
+            >
+              <Printer className="w-4 h-4" />
+              {generateMutation.isPending ? 'جاري الطباعة...' : `طباعة (${selected.size})`}
+            </button>
+            
+            {selected.size > 0 && (
+              <button
+                onClick={() => handlePrint(true)}
+                disabled={generateMutation.isPending}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 text-white text-sm font-bold hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed shadow-md transition-shadow"
+              >
+                <RefreshCw className="w-4 h-4" />
+                إعادة إصدار
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Stats */}
-        {stats && (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {[
-              {
-                label: 'Total Students',
-                labelAr: 'إجمالي الطلاب',
-                value: stats.totalStudents || 0,
-                icon: Users,
-                color: '#7C3AED',
-                bgColor: '#F3E8FF',
-              },
-              {
-                label: 'Cards Printed',
-                labelAr: 'البطاقات المطبوعة',
-                value: stats.cardsPrinted || 0,
-                icon: CheckCircle2,
-                color: '#22C55E',
-                bgColor: '#DCFCE7',
-              },
-              {
-                label: 'Pending',
-                labelAr: 'قيد الانتظار',
-                value: stats.pending || 0,
-                icon: Clock,
-                color: '#F59E0B',
-                bgColor: '#FEF3C7',
-              },
-              {
-                label: 'Print Rate',
-                labelAr: 'معدل الطباعة',
-                value: `${stats.printRate || 0}%`,
-                icon: Printer,
-                color: '#3B82F6',
-                bgColor: '#DBEAFE',
-              },
-            ].map((metric, index) => (
-              <motion.div
-                key={metric.label}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                className="p-6 bg-white rounded-2xl border-2 border-slate-200"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center"
-                    style={{ background: metric.bgColor }}
-                  >
-                    <metric.icon className="w-6 h-6" style={{ color: metric.color }} />
-                  </div>
-                </div>
-                <p className="text-3xl font-bold text-slate-800 mb-1">{metric.value}</p>
-                <p className="text-sm text-slate-600">
-                  {language === 'ar' ? metric.labelAr : metric.label}
-                </p>
-              </motion.div>
+        {/* Filters */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="relative">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-primary-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ابحث بالاسم أو رقم الطالب..."
+              className="w-full pr-11 pl-4 py-3.5 rounded-xl border-2 border-transparent bg-slate-50 focus:border-primary-400 focus:bg-white focus:ring-4 focus:ring-primary-100 outline-none text-sm font-medium transition-all"
+            />
+          </div>
+          
+          <select
+            value={gradeFilter}
+            onChange={(e) => setGradeFilter(e.target.value)}
+            className="px-4 py-3.5 rounded-xl border-2 border-transparent bg-slate-50 focus:border-primary-400 focus:bg-white focus:ring-4 focus:ring-primary-100 outline-none text-sm font-medium transition-all"
+          >
+            <option value="all">جميع الصفوف</option>
+            {grades.map(g => (
+              <option key={g} value={g}>الصف {g}</option>
             ))}
+          </select>
+          
+          <select
+            value={sectionFilter}
+            onChange={(e) => setSectionFilter(e.target.value)}
+            className="px-4 py-3.5 rounded-xl border-2 border-transparent bg-slate-50 focus:border-primary-400 focus:bg-white focus:ring-4 focus:ring-primary-100 outline-none text-sm font-medium transition-all"
+          >
+            <option value="all">جميع الشعب</option>
+            {sections.map(s => (
+              <option key={s} value={s}>شعبة {s}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Students Grid */}
+        {isLoading ? (
+          <div className="text-center py-16">
+            <div className="w-12 h-12 mx-auto mb-4 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
+            <p className="text-slate-500 text-sm font-medium">جاري التحميل...</p>
+          </div>
+        ) : students.length === 0 ? (
+          <div className="text-center py-16 rounded-2xl bg-white border-2 border-dashed border-slate-300">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
+              <Search className="w-8 h-8 text-slate-400" />
+            </div>
+            <p className="text-slate-600 text-base font-semibold mb-1">لا توجد نتائج</p>
+            <p className="text-slate-500 text-sm">جرب البحث بكلمات مختلفة</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+            {students.map((s) => {
+              const isSelected = selected.has(s.id);
+              const hasCard = !!s.card;
+              
+              return (
+                <motion.button
+                  key={s.id}
+                  type="button"
+                  onClick={() => toggle(s.id)}
+                  className={`relative text-right rounded-2xl border-2 p-5 transition-all ${
+                    isSelected
+                      ? 'border-primary-500 bg-gradient-to-br from-primary-50 to-purple-50 shadow-lg shadow-primary-200/50'
+                      : 'border-slate-200 bg-white hover:border-primary-300 hover:shadow-md'
+                  }`}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  {isSelected && (
+                    <span className="absolute top-3 left-3 w-7 h-7 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white flex items-center justify-center shadow-lg">
+                      <CheckCircle2 className="w-4 h-4" />
+                    </span>
+                  )}
+                  
+                  <div className="flex items-center gap-3">
+                    <div className={`w-12 h-12 rounded-xl ${isSelected ? 'bg-gradient-to-r from-purple-600 to-pink-600' : 'bg-gradient-to-br from-primary-400 to-purple-500'} text-white font-bold text-lg flex items-center justify-center shrink-0 shadow-md`}>
+                      {s.full_name_ar.charAt(0)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-sm text-slate-900 truncate mb-0.5">
+                        {s.full_name_ar}
+                      </p>
+                      <p className="text-xs text-slate-600 font-medium">
+                        الصف {s.grade} - {s.section}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-3 flex items-center gap-1.5">
+                    {hasCard ? (
+                      <span className="px-2.5 py-1.5 rounded-lg bg-success-50 text-success-700 inline-flex items-center gap-1.5 text-[11px] font-bold border border-success-200">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        بطاقة نشطة
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-1.5 rounded-lg bg-warning-50 text-warning-700 inline-flex items-center gap-1.5 text-[11px] font-bold border border-warning-200">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        لا توجد بطاقة
+                      </span>
+                    )}
+                  </div>
+                  
+                  {s.card && (
+                    <p className="mt-2 text-[10px] text-slate-500 font-mono">
+                      {s.card.card_number}
+                    </p>
+                  )}
+                </motion.button>
+              );
+            })}
           </div>
         )}
-
-        {/* Card Actions Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {cardActions.map((action, index) => (
-            <motion.div
-              key={action.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 + index * 0.05 }}
-              onClick={action.onClick}
-              className="group relative overflow-hidden p-8 bg-white rounded-2xl border-2 border-slate-200 hover:border-purple-300 hover:shadow-xl cursor-pointer transition-all duration-300"
-            >
-              <div className="flex items-start gap-6">
-                <div
-                  className="w-16 h-16 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110"
-                  style={{ background: action.bgColor }}
-                >
-                  <action.icon className="w-8 h-8" style={{ color: action.color }} />
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-xl font-bold text-slate-800 mb-2">
-                    {language === 'ar' ? action.titleAr : action.title}
-                  </h3>
-                  <p className="text-sm text-slate-600">
-                    {language === 'ar' ? action.descriptionAr : action.description}
-                  </p>
-                </div>
-              </div>
-              
-              {/* Arrow indicator */}
-              <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity">
-                <ArrowLeft className="w-5 h-5 text-slate-400 rotate-180" />
-              </div>
-            </motion.div>
-          ))}
-        </div>
       </div>
     </div>
   );
