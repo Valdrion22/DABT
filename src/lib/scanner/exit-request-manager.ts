@@ -252,10 +252,10 @@ export async function startExitTimer(
     }
     
     // Get student info
-    const student = Array.isArray(exitRequest.students) ? exitRequest.students[0] : exitRequest.students;
+    const studentData = Array.isArray(exitRequest.students) ? exitRequest.students[0] : exitRequest.students;
     const destination = Array.isArray(exitRequest.exit_destinations) ? exitRequest.exit_destinations[0] : exitRequest.exit_destinations;
     
-    if (!student) {
+    if (!studentData) {
       return {
         ok: false,
         result: 'error',
@@ -294,11 +294,11 @@ export async function startExitTimer(
       message: `Exit timer started. Student must return by ${expectedReturnAt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`,
       messageAr: `بدأ مؤقت الخروج. يجب على الطالب العودة بحلول ${expectedReturnAt.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}`,
       student: {
-        id: student.id,
-        name: student.full_name_en,
-        nameAr: student.full_name_ar,
-        className: `${student.grade} / ${student.section}`,
-        photoUrl: student.photo_url || undefined,
+        id: studentData.id,
+        name: studentData.full_name_en,
+        nameAr: studentData.full_name_ar,
+        className: `${studentData.grade} / ${studentData.section}`,
+        photoUrl: studentData.photo_url || undefined,
       },
       exitRequest: {
         id: exitRequest.id,

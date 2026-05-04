@@ -143,14 +143,27 @@ export async function recordAttendanceFromQR(
       };
     }
 
-    // Step 6: Update session counts
+    // Step 6: Update session counts (using direct update instead of RPC)
     if (currentSessionId) {
-      const { error: updateError } = await supabase.rpc('update_session_statistics', {
-        p_session_id: currentSessionId
-      });
+      const { data: sessionStats } = await supabase
+        .from('attendance_logs')
+        .select('status')
+        .eq('session_id', currentSessionId);
 
-      if (updateError) {
-        console.error('Failed to update session counts:', updateError);
+      if (sessionStats) {
+        const presentCount = sessionStats.filter(log => log.status === 'present').length;
+        const absentCount = sessionStats.filter(log => log.status === 'absent').length;
+        const lateCount = sessionStats.filter(log => log.status === 'late').length;
+
+        await supabase
+          .from('scan_sessions')
+          .update({
+            present_count: presentCount,
+            absent_count: absentCount,
+            late_count: lateCount,
+            total_scanned: sessionStats.length
+          })
+          .eq('id', currentSessionId);
       }
     }
 

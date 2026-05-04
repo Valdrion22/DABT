@@ -149,7 +149,7 @@ export async function checkStudentStatus(
         message = `Student has valid exit to ${destination?.name_en || 'destination'}. Expected back in ${minutesRemaining} minutes`;
         messageAr = `الطالب لديه إذن خروج صالح إلى ${destination?.name_ar || 'الوجهة'}. العودة المتوقعة بعد ${minutesRemaining} دقيقة`;
       }
-    } else if (hasHealthCard && (healthCard.allow_bathroom_any_time ?? false)) {
+    } else if (hasHealthCard && healthCard.allow_bathroom_any_time === true) {
       currentStatus = 'with_health_card';
       shouldBeInClass = false;
       message = `Student has health card: ${healthCard.condition_type}. Allowed bathroom access anytime`;
@@ -187,7 +187,7 @@ export async function checkStudentStatus(
         } : undefined,
         healthCardDetails: hasHealthCard && healthCard ? {
           conditionType: healthCard.condition_type,
-          allowBathroomAnyTime: healthCard.allow_bathroom_any_time ?? false,
+          allowBathroomAnyTime: healthCard.allow_bathroom_any_time === true,
           extraTimeMinutes: healthCard.extra_time_minutes || 0,
         } : undefined,
         currentPeriod: currentPeriod ? {
@@ -204,4 +204,5 @@ export async function checkStudentStatus(
       message: error instanceof Error ? error.message : 'Unknown error',
       messageAr: 'حدث خطأ أثناء التحقق من حالة الطالب',
     };
-  }
+  }
+}

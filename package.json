@@ -53,6 +53,7 @@
     "date-fns": "^4.1.0",
     "dotenv": "^16.4.5",
     "framer-motion": "^12.38.0",
+    "html5-qrcode": "^2.3.8",
     "idb": "^8.0.3",
     "lru-cache": "^11.3.5",
     "lucide-react": "^1.8.0",
