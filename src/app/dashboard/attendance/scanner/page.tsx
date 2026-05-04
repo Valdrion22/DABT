@@ -28,8 +28,7 @@ interface AttendanceStudent {
 
 // ─── Production QR Scanner Hook ────────────────────────────────────
 // Uses production scanner with all optimizations
-import { getBenchmarkStats } from '@/lib/scanner';
-import { decode as decodeImageData, extractFrame } from '@/lib/scanner/core/decoder';
+import { getBenchmarkStats, decodeQR } from '@/lib/scanner';
 
 function useProductionQRScanner(
   videoRef: React.RefObject<HTMLVideoElement | null>,
@@ -53,8 +52,6 @@ function useProductionQRScanner(
   const cornerAnimationRef = useRef<Array<{ x: number; y: number; timestamp: number }>>([]);
   const metricsIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lightCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const barcodeDetectorRef = useRef<any>(null);
-  const decodeCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -178,17 +175,7 @@ function useProductionQRScanner(
         
         lightCheckIntervalRef.current = setInterval(checkLowLight, 2000);
 
-        // Initialize native barcode detector when available.
-        if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
-          try {
-            const Detector = (window as any).BarcodeDetector;
-            barcodeDetectorRef.current = new Detector({ formats: ['qr_code'] });
-          } catch {
-            barcodeDetectorRef.current = null;
-          }
-        }
-
-        // Stable scanning loop (native detector + decodeQR fallback).
+        // Stable scanning loop via shared turbo scanner pipeline.
         const scanFrame = async () => {
           if (cancelled || !videoRef.current || videoRef.current.readyState !== videoRef.current.HAVE_ENOUGH_DATA) {
             animationFrameRef.current = requestAnimationFrame(scanFrame);
@@ -208,40 +195,17 @@ function useProductionQRScanner(
             const now = Date.now();
             let decodedValue: string | null = null;
             let decodedCorners: Array<{ x: number; y: number }> = [];
-
-            const detector = barcodeDetectorRef.current;
-            if (detector) {
-              if (!decodeCanvasRef.current) {
-                decodeCanvasRef.current = document.createElement('canvas');
-              }
-              const canvas = decodeCanvasRef.current;
-              const ctx = canvas.getContext('2d', { willReadFrequently: true });
-              if (ctx && video.videoWidth > 0 && video.videoHeight > 0) {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const detections = await detector.detect(canvas);
-                const first = detections?.[0];
-                if (first?.rawValue) {
-                  decodedValue = String(first.rawValue);
-                  decodedCorners = (first.cornerPoints || []).map((p: any) => ({ x: Number(p.x), y: Number(p.y) }));
-                }
-              }
-            }
-
-            if (!decodedValue) {
-              // Minimal fallback path: direct frame extraction + ZXing decode.
-              const imageData = extractFrame(video, false, {
-                frameSkip: 1,
-                scaleMultiplier: 1,
-              });
-              if (imageData) {
-                const fallback = await decodeImageData(imageData, 70);
-                if (fallback?.text) {
-                  decodedValue = fallback.text;
-                  decodedCorners = fallback.points || [];
-                }
-              }
+            const decoded = await decodeQR(video, {
+              mode: mode === 'multi' ? 'multi' : 'single',
+              priority: mode === 'multi' ? 'ultra' : 'balanced',
+              pipeline: 'turbo',
+              qualityTier: 'auto',
+              useFrameScheduler: true,
+              useWorkerPool: true,
+            });
+            if (decoded?.data) {
+              decodedValue = String(decoded.data);
+              decodedCorners = decoded.corners || [];
             }
 
             if (decodedValue && !cancelled) {
