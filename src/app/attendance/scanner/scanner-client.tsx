@@ -105,18 +105,98 @@ export function AttendanceScannerClient({
   const [lastScan, setLastScan] = useState<LastScanState | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [showConfirmEnd, setShowConfirmEnd] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const lastScanTimeRef = useRef<number>(0);
   const scanCooldown = 1500;
+  const sheetDragStartY = useRef<number>(0);
+  const sheetDragCurrentY = useRef<number>(0);
 
   const presentCount = Object.keys(attendance).length;
   const totalCount = students.length;
   const absentCount = Math.max(totalCount - presentCount, 0);
   const completion = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
+  const canFinish = presentCount > 0;
 
   const presentStudents = useMemo(() => students.filter((student) => attendance[student.id]), [students, attendance]);
   const absentStudents = useMemo(() => students.filter((student) => !attendance[student.id]), [students, attendance]);
+
+  // Performance: Throttle camera frame processing
+  const throttledScanRef = useRef<number>(0);
+
+  // Accessibility: Announce scan results to screen readers
+  const [announcement, setAnnouncement] = useState<string>('');
+
+  // Performance: Reduce motion for users who prefer it
+  const prefersReducedMotion = typeof window !== 'undefined' 
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches 
+    : false;
+
+  // Online/offline detection
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  // Prevent accidental navigation
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (presentCount > 0 && !showConfirmEnd) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [presentCount, showConfirmEnd]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      // Don't trigger shortcuts when typing in input
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      // Escape to close sheets
+      if (e.key === 'Escape') {
+        if (showConfirmEnd) {
+          setShowConfirmEnd(false);
+        } else if (showList) {
+          setShowList(false);
+        } else if (targetStudent) {
+          cancelTargetedScan();
+        }
+      }
+      // Space to toggle scanning
+      if (e.key === ' ' && !showList && !showConfirmEnd && !targetStudent) {
+        e.preventDefault();
+        if (scanning) {
+          stopScanning();
+        } else {
+          startScanning();
+        }
+      }
+      // L to toggle list
+      if (e.key === 'l' && !showConfirmEnd) {
+        setShowList((prev) => !prev);
+      }
+    };
+    
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [scanning, showList, showConfirmEnd, targetStudent]);
 
   const stopScanner = useCallback(async () => {
     if (!scannerRef.current) return;
@@ -154,6 +234,11 @@ export function AttendanceScannerClient({
       const data = await response.json();
 
       if (data.ok && data.result === 'success' && data.student) {
+        // Haptic feedback on success
+        if (typeof navigator !== 'undefined' && navigator.vibrate) {
+          navigator.vibrate([30, 50, 30]);
+        }
+
         setAttendance((prev) => ({
           ...prev,
           [data.student.id]: {
@@ -162,12 +247,16 @@ export function AttendanceScannerClient({
           },
         }));
 
+        const studentName = data.student.full_name_ar || data.student.full_name_en || 'الطالب';
         setLastScan({
           result: 'success',
           message: 'تم تسجيل الحضور بنجاح',
           student: students.find((student) => student.id === data.student.id),
           timestamp: Date.now(),
         });
+
+        // Accessibility: Announce to screen readers
+        setAnnouncement(`تم تسجيل حضور ${studentName} بنجاح`);
 
         if (targetStudent && data.student.id === targetStudent.id) {
           setTimeout(() => {
@@ -176,24 +265,49 @@ export function AttendanceScannerClient({
           }, 1400);
         }
       } else if (data.result === 'duplicate') {
+        // Short vibration for duplicate
+        if (typeof navigator !== 'undefined' && navigator.vibrate) {
+          navigator.vibrate(50);
+        }
+
+        const studentName = data.student ? (data.student.full_name_ar || data.student.full_name_en || 'الطالب') : 'الطالب';
         setLastScan({
           result: 'duplicate',
           message: 'تم تسجيل حضور هذا الطالب مسبقا',
           student: data.student ? students.find((student) => student.id === data.student.id) : undefined,
           timestamp: Date.now(),
         });
+
+        // Accessibility: Announce to screen readers
+        setAnnouncement(`تنبيه: تم تسجيل حضور ${studentName} مسبقا`);
       } else if (data.result === 'wrong_class') {
+        // Error vibration
+        if (typeof navigator !== 'undefined' && navigator.vibrate) {
+          navigator.vibrate([50, 30, 50]);
+        }
+
         setLastScan({
           result: 'wrong_class',
           message: 'هذا الطالب ليس من هذا الصف',
           timestamp: Date.now(),
         });
+
+        // Accessibility: Announce to screen readers
+        setAnnouncement('خطأ: هذا الطالب ليس من هذا الصف');
       } else {
+        // Error vibration
+        if (typeof navigator !== 'undefined' && navigator.vibrate) {
+          navigator.vibrate([50, 30, 50]);
+        }
+
         setLastScan({
           result: data.result || 'error',
           message: data.message || 'فشل في المسح',
           timestamp: Date.now(),
         });
+
+        // Accessibility: Announce to screen readers
+        setAnnouncement(`خطأ: ${data.message || 'فشل في المسح'}`);
       }
     } catch (error) {
       console.error('Scan processing error:', error);
@@ -202,6 +316,9 @@ export function AttendanceScannerClient({
         message: 'خطأ في الاتصال',
         timestamp: Date.now(),
       });
+
+      // Accessibility: Announce to screen readers
+      setAnnouncement('خطأ: فشل الاتصال بالخادم');
     } finally {
       setProcessing(false);
     }
@@ -281,8 +398,21 @@ export function AttendanceScannerClient({
     setScanning(false);
   };
 
+  const openConfirmEnd = () => {
+    // Only allow ending if at least one student has been scanned
+    if (presentCount === 0) {
+      setLastScan({
+        result: 'error',
+        message: 'امسح طالبًا واحدًا على الأقل أولًا',
+        timestamp: Date.now(),
+      });
+      return;
+    }
+    setShowConfirmEnd(true);
+  };
+
   const finishSession = async () => {
-    if (!confirm('هل أنت متأكد من إنهاء جلسة الحضور؟')) return;
+    setShowConfirmEnd(false);
 
     try {
       const response = await fetch('/api/attendance/close-session', {
@@ -301,248 +431,167 @@ export function AttendanceScannerClient({
 
   return (
     <div
-      className="fixed inset-0 isolate overflow-hidden bg-[#f7f7f3] text-zinc-950 antialiased"
+      className="fixed inset-0 isolate overflow-hidden bg-gradient-to-br from-slate-50 via-white to-slate-100 text-slate-950 antialiased"
       dir="rtl"
       style={{ fontFamily: 'var(--font-arabic), var(--font-latin), system-ui, sans-serif' }}
+      role="main"
+      aria-label="ماسح الحضور"
     >
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,#ffffff_0%,#f5f5ef_42%,#ecefec_100%)]" />
-      <div className="absolute inset-x-0 top-0 h-[42svh] bg-[radial-gradient(circle_at_50%_0%,rgba(124,58,237,0.22),transparent_64%)]" />
-      <div className="absolute inset-x-0 bottom-0 h-[48svh] bg-[radial-gradient(circle_at_50%_100%,rgba(16,185,129,0.18),transparent_60%)]" />
-
-      <HeaderBar
-        grade={grade}
-        section={section}
-        subject={subject}
-        period={period}
-        teacherName={teacherName}
-        presentCount={presentCount}
-        absentCount={absentCount}
-        totalCount={totalCount}
-        showList={showList}
-        onBack={() => router.back()}
-        onToggleList={() => setShowList((value) => !value)}
-        onFinish={finishSession}
-      />
-
-      <main
-        className={`relative z-10 h-full px-3 pt-[calc(env(safe-area-inset-top)+78px)] sm:px-6 sm:pb-8 sm:pt-28 lg:px-8 ${
-          showList
-            ? 'overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+112px)]'
-            : 'overflow-hidden pb-[calc(env(safe-area-inset-bottom)+88px)]'
-        }`}
+      {/* Screen reader announcements */}
+      <div 
+        role="status" 
+        aria-live="polite" 
+        aria-atomic="true"
+        className="sr-only"
       >
-        <div className="mx-auto flex h-full w-full max-w-6xl flex-col gap-3 sm:gap-6">
-          <div className={showList ? '' : 'hidden sm:block'}>
-            <SessionStrip
-              presentCount={presentCount}
-              absentCount={absentCount}
-              totalCount={totalCount}
-              completion={completion}
-              scanning={scanning}
-            />
+        {announcement}
+      </div>
+
+      {/* Skip to main content link for keyboard users */}
+      <a
+        href="#scanner-viewport"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-2xl focus:bg-emerald-500 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-emerald-300"
+      >
+        الانتقال إلى الماسح
+      </a>
+
+      {/* Ambient background effects */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(59,130,246,0.08),transparent_50%)]" aria-hidden="true" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(16,185,129,0.06),transparent_50%)]" aria-hidden="true" />
+
+      {/* Compact Header */}
+      <header className="fixed inset-x-0 top-0 z-40 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)]">
+        <div className="mx-auto flex max-w-2xl items-center justify-between">
+          <button
+            onClick={() => router.back()}
+            className="grid size-10 place-items-center rounded-full bg-slate-200 text-slate-700 backdrop-blur-xl transition hover:bg-slate-300 active:scale-95"
+            aria-label="العودة"
+          >
+            <ArrowLeft className="size-5" />
+          </button>
+          
+          <div className="flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 shadow-sm backdrop-blur-xl">
+            <QrCode className="size-4 text-slate-700" />
+            <span className="text-sm font-bold text-slate-900">
+              {grade}-{section}
+            </span>
+            <div className="h-4 w-px bg-slate-300" />
+            <span className="font-mono text-sm font-bold text-emerald-600">
+              {presentCount}/{totalCount}
+            </span>
+            {!isOnline && (
+              <>
+                <div className="h-4 w-px bg-slate-300" />
+                <span className="flex items-center gap-1 text-xs font-bold text-amber-600">
+                  <AlertTriangle className="size-3" />
+                  غير متصل
+                </span>
+              </>
+            )}
           </div>
 
-          <AnimatePresence mode="wait">
-            {showList ? (
-              <StudentListView
-                key="list"
-                presentStudents={presentStudents}
-                absentStudents={absentStudents}
-                onScanStudent={openTargetedScan}
-                onStartScanning={startScanning}
-              />
-            ) : (
-              <ScannerView
-                key="scanner"
-                scanning={scanning}
-                targetStudent={targetStudent}
-                lastScan={lastScan}
-                cameraError={cameraError}
-                processing={processing}
-                presentCount={presentCount}
-                totalCount={totalCount}
-                completion={completion}
-                onStartScanning={startScanning}
-                onStopScanning={stopScanning}
-                onCancelTargeted={cancelTargetedScan}
-              />
-            )}
-          </AnimatePresence>
+          <div className="size-10" /> {/* Spacer for balance */}
+        </div>
+      </header>
+
+      {/* Main Scanner Viewport - Reduced Height */}
+      <main className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+68px)] bottom-[calc(env(safe-area-inset-bottom)+120px)] px-4">
+        <div className="mx-auto h-full max-w-2xl overflow-hidden rounded-[32px] border border-slate-200 bg-white p-3 shadow-xl backdrop-blur-2xl">
+          <ScannerView
+            scanning={scanning}
+            targetStudent={targetStudent}
+            lastScan={lastScan}
+            cameraError={cameraError}
+            processing={processing}
+            presentCount={presentCount}
+            totalCount={totalCount}
+            completion={completion}
+            onStartScanning={startScanning}
+            onStopScanning={stopScanning}
+            onCancelTargeted={cancelTargetedScan}
+          />
         </div>
       </main>
 
-      <BottomActionBar
-        scanning={scanning}
-        showList={showList}
+      {/* Floating Glassmorphic Dock Bar */}
+      <nav 
+        className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 pointer-events-none"
+        role="navigation"
+        aria-label="أدوات الماسح"
+      >
+        <div className="mx-auto flex max-w-2xl items-center gap-2 rounded-[28px] border border-slate-300 bg-white p-2 shadow-xl backdrop-blur-2xl pointer-events-auto">
+          {/* Student List Button - 80% */}
+          <button
+            onClick={() => setShowList((value) => !value)}
+            className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-[20px] text-sm font-black transition active:scale-95 ${
+              showList
+                ? 'bg-blue-600 text-white shadow-lg'
+                : 'bg-slate-100 text-slate-900 hover:bg-slate-200'
+            }`}
+            aria-label={`${showList ? 'إخفاء' : 'عرض'} قائمة الطلاب`}
+            aria-expanded={showList}
+          >
+            <List className="size-5" />
+            <span>القائمة</span>
+            {presentCount > 0 && (
+              <span 
+                className="rounded-full bg-emerald-500 px-2 py-0.5 text-xs font-black text-white"
+                aria-label={`${presentCount} طالب حاضر`}
+              >
+                {presentCount}
+              </span>
+            )}
+          </button>
+
+          {/* Done Button - 20% */}
+          <button
+            onClick={openConfirmEnd}
+            disabled={!canFinish}
+            className={`grid h-14 w-20 shrink-0 place-items-center rounded-[20px] text-xs font-black transition ${
+              canFinish
+                ? 'bg-emerald-500 text-white shadow-lg hover:bg-emerald-600 active:scale-95'
+                : 'cursor-not-allowed bg-white/5 text-white/30'
+            }`}
+            aria-label={canFinish ? 'إنهاء جلسة الحضور' : 'امسح طالبًا واحدًا على الأقل أولًا'}
+            aria-disabled={!canFinish}
+          >
+            <CheckCircle2 className="mb-1 size-6" />
+            إنهاء
+          </button>
+        </div>
+      </nav>
+
+      {/* Student List Bottom Sheet */}
+      <StudentListBottomSheet
+        isOpen={showList}
+        presentStudents={presentStudents}
+        absentStudents={absentStudents}
+        onClose={() => setShowList(false)}
+        onScanStudent={openTargetedScan}
         onStartScanning={startScanning}
-        onStopScanning={stopScanning}
-        onToggleList={() => setShowList((value) => !value)}
-        onFinish={finishSession}
+      />
+
+      {/* End Session Confirmation Bottom Sheet */}
+      <ConfirmEndSessionModal
+        isOpen={showConfirmEnd}
+        presentCount={presentCount}
+        totalCount={totalCount}
+        absentCount={absentCount}
+        onConfirm={finishSession}
+        onCancel={() => setShowConfirmEnd(false)}
       />
     </div>
   );
 }
 
-function HeaderBar({
-  grade,
-  section,
-  subject,
-  period,
-  teacherName,
-  presentCount,
-  absentCount,
-  totalCount,
-  showList,
-  onBack,
-  onToggleList,
-  onFinish,
-}: {
-  grade: string;
-  section: string;
-  subject?: string;
-  period?: number;
-  teacherName: string;
-  presentCount: number;
-  absentCount: number;
-  totalCount: number;
-  showList: boolean;
-  onBack: () => void;
-  onToggleList: () => void;
-  onFinish: () => void;
-}) {
+function Avatar({ student, className = '' }: { student: Student; className?: string }) {
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-black/5 bg-white/70 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+10px)] shadow-[0_16px_48px_rgba(20,20,24,0.08)] backdrop-blur-2xl sm:px-6">
-      <div className="mx-auto flex max-w-6xl items-center gap-3">
-        <button
-          onClick={onBack}
-          className="grid size-11 shrink-0 place-items-center rounded-2xl border border-zinc-200 bg-white text-zinc-900 shadow-sm transition hover:-translate-y-0.5 hover:border-zinc-300"
-          aria-label="العودة"
-        >
-          <ArrowLeft className="size-5" />
-        </button>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-zinc-950 text-white shadow-[0_6px_0_rgba(0,0,0,0.16)]">
-              <QrCode className="size-4" />
-            </span>
-            <h1 className="truncate text-base font-semibold tracking-normal text-zinc-950 sm:text-xl">ماسح الحضور</h1>
-          </div>
-          <p className="mt-1 truncate text-xs font-medium text-zinc-500 sm:text-sm">
-            الصف {grade} - {section}
-            {subject ? ` • ${subject}` : ''}
-            {period ? ` • الحصة ${period}` : ''}
-            <span className="hidden sm:inline"> • {teacherName}</span>
-          </p>
-        </div>
-
-        <div className="hidden items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 py-2 shadow-sm md:flex">
-          <MiniMetric label="حاضر" value={presentCount} tone="text-emerald-600" />
-          <div className="h-8 w-px bg-zinc-200" />
-          <MiniMetric label="غائب" value={absentCount} tone="text-rose-500" />
-          <div className="h-8 w-px bg-zinc-200" />
-          <MiniMetric label="الكل" value={totalCount} tone="text-zinc-950" />
-        </div>
-
-        <button
-          onClick={onToggleList}
-          className={`hidden size-11 place-items-center rounded-2xl border shadow-sm transition sm:grid ${
-            showList ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-200 bg-white text-zinc-900 hover:border-zinc-300'
-          }`}
-          aria-label="قائمة الطلاب"
-        >
-          <List className="size-5" />
-        </button>
-
-        <button
-          onClick={onFinish}
-          className="hidden rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-bold text-white shadow-[0_5px_0_#047857] transition hover:-translate-y-0.5 active:translate-y-1 active:shadow-none sm:inline-flex"
-        >
-          إنهاء
-        </button>
-      </div>
-    </header>
-  );
-}
-
-function MiniMetric({ label, value, tone }: { label: string; value: number; tone: string }) {
-  return (
-    <div className="min-w-12 text-center">
-      <div className={`text-lg font-bold leading-none ${tone}`}>{value}</div>
-      <div className="mt-1 text-[11px] font-medium text-zinc-500">{label}</div>
-    </div>
-  );
-}
-
-function SessionStrip({
-  presentCount,
-  absentCount,
-  totalCount,
-  completion,
-  scanning,
-}: {
-  presentCount: number;
-  absentCount: number;
-  totalCount: number;
-  completion: number;
-  scanning: boolean;
-}) {
-  return (
-    <section className="grid gap-3 sm:grid-cols-[1.3fr_0.7fr]">
-      <div className="overflow-hidden rounded-[28px] border border-white/80 bg-white/80 p-4 shadow-[0_20px_60px_rgba(20,20,24,0.08)] backdrop-blur-2xl sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase text-zinc-500">
-              <Radio className={`size-4 ${scanning ? 'text-emerald-500' : 'text-zinc-400'}`} />
-              {scanning ? 'Live scan' : 'Ready'}
-            </div>
-            <p className="mt-2 text-2xl font-bold leading-tight text-zinc-950 sm:text-3xl">{completion}% مكتمل</p>
-          </div>
-          <div className="grid size-16 place-items-center rounded-[22px] bg-zinc-950 text-white shadow-[0_6px_0_rgba(0,0,0,0.16)]">
-            <span className="font-mono text-lg font-semibold">{presentCount}/{totalCount}</span>
-          </div>
-        </div>
-        <div className="mt-4 h-3 overflow-hidden rounded-full bg-zinc-200">
-          <motion.div
-            className="h-full rounded-full bg-[linear-gradient(90deg,#10b981_0%,#22c55e_48%,#8b5cf6_100%)]"
-            initial={{ width: 0 }}
-            animate={{ width: `${completion}%` }}
-            transition={{ duration: 0.45, ease: 'easeOut' }}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <StatTile icon={<UserCheck className="size-5" />} label="حاضر" value={presentCount} tone="emerald" />
-        <StatTile icon={<UserX className="size-5" />} label="متبقي" value={absentCount} tone="rose" />
-      </div>
-    </section>
-  );
-}
-
-function StatTile({
-  icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: number;
-  tone: 'emerald' | 'rose';
-}) {
-  const toneClass =
-    tone === 'emerald'
-      ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-      : 'bg-rose-50 text-rose-700 border-rose-100';
-
-  return (
-    <div className={`rounded-[24px] border p-4 shadow-sm ${toneClass}`}>
-      <div className="flex items-center justify-between gap-2">
-        {icon}
-        <span className="text-2xl font-black leading-none">{value}</span>
-      </div>
-      <p className="mt-3 text-sm font-bold">{label}</p>
+    <div className={`grid size-12 shrink-0 place-items-center rounded-[18px] text-base font-black ${className}`}>
+      {student.photo_url ? (
+        <img src={student.photo_url} alt="" className="h-full w-full rounded-[18px] object-cover" />
+      ) : (
+        getInitials(student)
+      )}
     </div>
   );
 }
@@ -572,144 +621,178 @@ function ScannerView({
   onStopScanning: () => void;
   onCancelTargeted: () => void;
 }) {
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.22 }}
-      className="grid h-full min-h-0 gap-3 sm:h-auto lg:grid-cols-[minmax(0,1fr)_320px]"
-    >
-      <div className="min-h-0 overflow-hidden rounded-[30px] border border-zinc-950 bg-zinc-950 p-1.5 shadow-[0_24px_80px_rgba(20,20,24,0.25)] sm:rounded-[34px] sm:p-2">
-        <div className="relative h-full min-h-0 overflow-hidden rounded-[24px] bg-[#09090b] sm:rounded-[28px]">
-          <DotMatrix />
+  const [cameraLoading, setCameraLoading] = useState(false);
 
-          <div className="relative z-10 flex h-full min-h-0 flex-col p-2.5 sm:block sm:p-6">
-            {targetStudent && (
+  // Auto-start scanning on mount
+  useEffect(() => {
+    if (!scanning && !cameraError) {
+      onStartScanning();
+    }
+  }, []); // Only run once on mount
+
+  useEffect(() => {
+    if (scanning && !cameraError) {
+      setCameraLoading(true);
+      const timeout = setTimeout(() => setCameraLoading(false), 2000);
+      return () => clearTimeout(timeout);
+    }
+  }, [scanning, cameraError]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.98 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.98 }}
+      transition={{ duration: 0.3 }}
+      className="flex h-full flex-col"
+    >
+      {/* Target Student Banner */}
+      <AnimatePresence>
+        {targetStudent && (
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+            transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+            className="mb-3 flex items-center gap-3 rounded-[20px] border border-amber-300/40 bg-amber-400/20 p-3 backdrop-blur-xl"
+            role="alert"
+            aria-live="polite"
+          >
+            <Avatar student={targetStudent} className="size-10 bg-amber-400 text-zinc-950" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-amber-900">امسح بطاقة هذا الطالب فقط</p>
+              <p className="truncate text-sm font-black text-amber-950">{getStudentName(targetStudent)}</p>
+            </div>
+            <button
+              onClick={onCancelTargeted}
+              className="grid size-8 place-items-center rounded-full bg-amber-900/20 text-amber-900 transition hover:bg-amber-900/30 active:scale-90"
+              aria-label="إلغاء المسح المحدد"
+            >
+              <X className="size-4" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Scanner Frame */}
+      <div className="relative flex-1 overflow-hidden rounded-[20px] border border-slate-200 bg-slate-50 shadow-inner">
+        {/* Progress HUD */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-20">
+          <motion.div 
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center justify-between rounded-full border border-slate-300 bg-white/95 px-4 py-2 text-slate-900 shadow-lg backdrop-blur-2xl"
+          >
+            <div className="flex items-center gap-2 text-xs font-black">
+              <motion.span 
+                className={`size-2 rounded-full ${scanning ? 'bg-emerald-500' : 'bg-slate-400'}`}
+                animate={scanning ? {
+                  boxShadow: [
+                    '0 0 0 0 rgba(16, 185, 129, 0.7)',
+                    '0 0 0 8px rgba(16, 185, 129, 0)',
+                  ],
+                } : {}}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              />
+              {presentCount}/{totalCount}
+            </div>
+            <motion.div 
+              className="font-mono text-sm font-black"
+              key={completion}
+              initial={{ scale: 1.2, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', damping: 15 }}
+            >
+              {completion}%
+            </motion.div>
+            <div className="flex items-center gap-1.5 text-xs font-black text-slate-600">
+              <Scan className="size-4" />
+              QR
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Camera or Empty State */}
+        {scanning ? (
+          <>
+            <div id="qr-reader" className="h-full w-full [&_video]:!h-full [&_video]:!w-full [&_video]:!object-cover" />
+            {cameraLoading && (
               <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mb-2 flex items-center gap-3 rounded-[22px] border border-amber-300/40 bg-amber-300/20 p-3 text-white backdrop-blur-xl sm:mb-4 sm:rounded-[24px]"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 grid place-items-center bg-white/90 backdrop-blur-sm"
               >
-                <Avatar student={targetStudent} className="size-12 bg-amber-400 text-zinc-950" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-amber-100">امسح بطاقة هذا الطالب فقط</p>
-                  <p className="truncate text-base font-bold">{getStudentName(targetStudent)}</p>
+                <div className="text-center">
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+                    className="mx-auto mb-3 grid size-16 place-items-center rounded-3xl bg-blue-600 text-white shadow-2xl"
+                  >
+                    <Camera className="size-7" />
+                  </motion.div>
+                  <p className="text-sm font-bold text-slate-900">جاري تشغيل الكاميرا...</p>
                 </div>
-                <button
-                  onClick={onCancelTargeted}
-                  className="grid size-10 place-items-center rounded-2xl bg-white/10 text-white transition hover:bg-white/20"
-                  aria-label="إلغاء المسح المحدد"
-                >
-                  <X className="size-5" />
-                </button>
               </motion.div>
             )}
+            <ScannerOverlay processing={processing} />
+          </>
+        ) : cameraError ? (
+          <EmptyScannerState
+            icon={<AlertTriangle className="size-10" />}
+            title="خطأ في الكاميرا"
+            subtitle={cameraError}
+            actionLabel="حاول مرة أخرى"
+            onAction={onStartScanning}
+            danger
+          />
+        ) : (
+          <EmptyScannerState
+            icon={<Camera className="size-10" />}
+            title="جاهز للمسح"
+            subtitle="وجه الكاميرا نحو رمز QR على البطاقة"
+            actionLabel="ابدأ المسح"
+            onAction={onStartScanning}
+          />
+        )}
 
-            <div className="relative mx-auto min-h-0 w-full flex-1 overflow-hidden rounded-[26px] border border-white/10 bg-black shadow-inner sm:aspect-square sm:max-w-[520px] sm:flex-none sm:rounded-[30px]">
-              <MobileScannerHud
-                presentCount={presentCount}
-                totalCount={totalCount}
-                completion={completion}
-                scanning={scanning}
-              />
-              {scanning ? (
-                <>
-                  <div id="qr-reader" className="h-full w-full [&_video]:!h-full [&_video]:!w-full [&_video]:!object-cover" />
-                  <ScannerOverlay processing={processing} />
-                </>
-              ) : cameraError ? (
-                <EmptyScannerState
-                  icon={<AlertTriangle className="size-10" />}
-                  title="خطأ في الكاميرا"
-                  subtitle={cameraError}
-                  actionLabel="حاول مرة أخرى"
-                  onAction={onStartScanning}
-                  danger
-                />
-              ) : (
-                <EmptyScannerState
-                  icon={<Camera className="size-10" />}
-                  title="جاهز للمسح"
-                  subtitle="وجه الكاميرا نحو رمز البطاقة. الواجهة تضبط الإطار تلقائيا للموبايل."
-                  actionLabel="ابدأ المسح"
-                  onAction={onStartScanning}
-                />
-              )}
-
-              <AnimatePresence>
-                {lastScan && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 16, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                    className={`absolute inset-x-3 bottom-3 z-20 rounded-[22px] border p-3 shadow-lg backdrop-blur-xl sm:inset-x-auto sm:-bottom-20 sm:left-0 sm:right-0 sm:mx-auto sm:max-w-[520px] sm:p-4 ${resultTone[lastScan.result]}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="grid size-10 shrink-0 place-items-center rounded-2xl bg-white text-zinc-950 sm:size-12">
-                        {lastScan.result === 'success' ? (
-                          <CheckCircle2 className="size-6 text-emerald-600" />
-                        ) : lastScan.result === 'duplicate' ? (
-                          <AlertCircle className="size-6 text-amber-600" />
-                        ) : (
-                          <XCircle className="size-6 text-rose-600" />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold sm:text-base">{lastScan.message}</p>
-                        {lastScan.student && <p className="truncate text-xs opacity-80 sm:text-sm">{getStudentName(lastScan.student)}</p>}
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {scanning && (
-              <div className="mt-4 hidden justify-center sm:flex">
-                <button
-                  onClick={onStopScanning}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-bold text-white backdrop-blur-xl transition hover:bg-white/20"
+        {/* Scan Result Toast */}
+        <AnimatePresence>
+          {lastScan && (
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.95 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+              className={`absolute inset-x-3 bottom-3 z-30 rounded-[20px] border p-3 shadow-2xl backdrop-blur-xl ${resultTone[lastScan.result]}`}
+              role="alert"
+              aria-live="assertive"
+            >
+              <div className="flex items-center gap-3">
+                <motion.div 
+                  initial={{ scale: 0, rotate: -180 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', damping: 15, stiffness: 300 }}
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-zinc-950"
                 >
-                  <X className="size-5" />
-                  إيقاف المسح
-                </button>
+                  {lastScan.result === 'success' ? (
+                    <CheckCircle2 className="size-5 text-emerald-600" />
+                  ) : lastScan.result === 'duplicate' ? (
+                    <AlertCircle className="size-5 text-amber-600" />
+                  ) : (
+                    <XCircle className="size-5 text-rose-600" />
+                  )}
+                </motion.div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{lastScan.message}</p>
+                  {lastScan.student && <p className="truncate text-xs opacity-80">{getStudentName(lastScan.student)}</p>}
+                </div>
               </div>
-            )}
-          </div>
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-
-      <aside className="hidden gap-4 lg:grid lg:content-start">
-        <div className="rounded-[30px] border border-white/80 bg-white/80 p-5 shadow-[0_20px_60px_rgba(20,20,24,0.08)] backdrop-blur-2xl">
-          <div className="flex items-center gap-3">
-            <div className="grid size-12 place-items-center rounded-[18px] bg-violet-600 text-white shadow-[0_5px_0_#5b21b6]">
-              <Sparkles className="size-5" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-zinc-950">وضع سريع وآمن</p>
-              <p className="text-xs font-medium text-zinc-500">مصمم للحصة، الممر، والطابور</p>
-            </div>
-          </div>
-          <div className="mt-5 grid gap-3">
-            <InfoRow icon={<ShieldCheck className="size-4" />} label="جلسة محمية" value="نشطة" />
-            <InfoRow icon={<CircleDot className="size-4" />} label="الإكمال" value={`${completion}%`} />
-            <InfoRow icon={<Scan className="size-4" />} label="النمط" value={targetStudent ? 'طالب محدد' : 'مسح جماعي'} />
-          </div>
-        </div>
-
-        <button
-          onClick={onStartScanning}
-          className="hidden items-center justify-between rounded-[28px] bg-emerald-500 p-5 text-right text-white shadow-[0_7px_0_#047857] transition hover:-translate-y-0.5 active:translate-y-1 active:shadow-none lg:flex"
-        >
-          <span>
-            <span className="block text-lg font-black">{scanning ? 'المسح يعمل' : 'ابدأ المسح'}</span>
-            <span className="block text-sm font-semibold text-emerald-50">فتح الكاميرا الخلفية</span>
-          </span>
-          <Scan className="size-7" />
-        </button>
-      </aside>
-    </motion.section>
+    </motion.div>
   );
 }
 
@@ -730,50 +813,72 @@ function ScannerOverlay({ processing }: { processing: boolean }) {
     <div className="pointer-events-none absolute inset-0">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,transparent_50%,rgba(0,0,0,0.58)_78%)]" />
       <div className="absolute inset-8 rounded-[26px] border border-white/20" />
-      <div className="absolute left-8 top-8 size-14 rounded-tl-[22px] border-l-4 border-t-4 border-emerald-300" />
-      <div className="absolute right-8 top-8 size-14 rounded-tr-[22px] border-r-4 border-t-4 border-emerald-300" />
-      <div className="absolute bottom-8 left-8 size-14 rounded-bl-[22px] border-b-4 border-l-4 border-emerald-300" />
-      <div className="absolute bottom-8 right-8 size-14 rounded-br-[22px] border-b-4 border-r-4 border-emerald-300" />
+      
+      {/* Corner brackets with glow */}
+      <motion.div
+        className="absolute left-8 top-8 size-14 rounded-tl-[22px] border-l-4 border-t-4 border-emerald-300"
+        animate={{
+          boxShadow: [
+            '0 0 0 rgba(52, 211, 153, 0)',
+            '0 0 20px rgba(52, 211, 153, 0.6)',
+            '0 0 0 rgba(52, 211, 153, 0)',
+          ],
+        }}
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        className="absolute right-8 top-8 size-14 rounded-tr-[22px] border-r-4 border-t-4 border-emerald-300"
+        animate={{
+          boxShadow: [
+            '0 0 0 rgba(52, 211, 153, 0)',
+            '0 0 20px rgba(52, 211, 153, 0.6)',
+            '0 0 0 rgba(52, 211, 153, 0)',
+          ],
+        }}
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
+      />
+      <motion.div
+        className="absolute bottom-8 left-8 size-14 rounded-bl-[22px] border-b-4 border-l-4 border-emerald-300"
+        animate={{
+          boxShadow: [
+            '0 0 0 rgba(52, 211, 153, 0)',
+            '0 0 20px rgba(52, 211, 153, 0.6)',
+            '0 0 0 rgba(52, 211, 153, 0)',
+          ],
+        }}
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
+      />
+      <motion.div
+        className="absolute bottom-8 right-8 size-14 rounded-br-[22px] border-b-4 border-r-4 border-emerald-300"
+        animate={{
+          boxShadow: [
+            '0 0 0 rgba(52, 211, 153, 0)',
+            '0 0 20px rgba(52, 211, 153, 0.6)',
+            '0 0 0 rgba(52, 211, 153, 0)',
+          ],
+        }}
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
+      />
+      
+      {/* Animated scanning line */}
       <motion.div
         className="absolute left-10 right-10 h-1 rounded-full bg-[linear-gradient(90deg,transparent,#34d399,#a78bfa,transparent)] shadow-[0_0_28px_rgba(52,211,153,0.8)]"
         animate={{ top: ['18%', '82%', '18%'] }}
         transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
       />
+      
+      {/* Processing overlay */}
       {processing && (
-        <div className="absolute inset-0 grid place-items-center bg-black/55 backdrop-blur-sm">
-          <div className="grid size-16 place-items-center rounded-3xl bg-white text-zinc-950 shadow-2xl">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="absolute inset-0 grid place-items-center bg-white/90 backdrop-blur-sm"
+        >
+          <div className="grid size-16 place-items-center rounded-3xl bg-blue-600 text-white shadow-2xl">
             <RotateCcw className="size-7 animate-spin" />
           </div>
-        </div>
+        </motion.div>
       )}
-    </div>
-  );
-}
-
-function MobileScannerHud({
-  presentCount,
-  totalCount,
-  completion,
-  scanning,
-}: {
-  presentCount: number;
-  totalCount: number;
-  completion: number;
-  scanning: boolean;
-}) {
-  return (
-    <div className="pointer-events-none absolute inset-x-3 top-3 z-20 sm:hidden">
-      <div className="grid grid-cols-3 items-center rounded-full border border-white/10 bg-zinc-950/75 px-3 py-2 text-white shadow-2xl backdrop-blur-2xl">
-        <div className="flex items-center gap-1.5 text-xs font-black">
-          <span className={`size-2 rounded-full ${scanning ? 'bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.9)]' : 'bg-zinc-500'}`} />
-          {presentCount}/{totalCount}
-        </div>
-        <div className="text-center font-mono text-sm font-black">{completion}%</div>
-        <div className="flex items-center justify-end gap-1.5 text-xs font-black text-zinc-300">
-          <Scan className="size-4" />
-          QR
-        </div>
-      </div>
     </div>
   );
 }
@@ -794,245 +899,457 @@ function EmptyScannerState({
   danger?: boolean;
 }) {
   return (
-    <div className="absolute inset-0 grid place-items-center p-6 text-center text-white">
-      <div className="max-w-xs">
-        <div
+    <div className="absolute inset-0 grid place-items-center p-6 text-center text-slate-900">
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="max-w-xs"
+      >
+        <motion.div
+          initial={{ scale: 0, rotate: -180 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', damping: 15, stiffness: 200, delay: 0.2 }}
           className={`mx-auto grid size-20 place-items-center rounded-[28px] ${
-            danger ? 'bg-rose-500 text-white shadow-[0_6px_0_#be123c]' : 'bg-white text-zinc-950 shadow-[0_6px_0_rgba(255,255,255,0.18)]'
+            danger ? 'bg-rose-500 text-white shadow-[0_6px_0_#be123c]' : 'bg-blue-600 text-white shadow-[0_6px_0_#1d4ed8]'
           }`}
         >
           {icon}
-        </div>
-        <h2 className="mt-6 text-2xl font-black">{title}</h2>
-        <p className="mt-2 text-sm font-medium leading-6 text-white/70">{subtitle}</p>
-        <button
+        </motion.div>
+        <motion.h2 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="mt-6 text-2xl font-black text-slate-900"
+        >
+          {title}
+        </motion.h2>
+        <motion.p 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4 }}
+          className="mt-2 text-sm font-medium leading-6 text-slate-600"
+        >
+          {subtitle}
+        </motion.p>
+        <motion.button
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
           onClick={onAction}
           className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-white shadow-[0_6px_0_#047857] transition hover:-translate-y-0.5 active:translate-y-1 active:shadow-none"
         >
           <Scan className="size-5" />
           {actionLabel}
-        </button>
-      </div>
+        </motion.button>
+      </motion.div>
     </div>
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-zinc-100 px-3 py-3">
-      <div className="flex items-center gap-2 text-sm font-bold text-zinc-600">
-        {icon}
-        {label}
-      </div>
-      <span className="text-sm font-black text-zinc-950">{value}</span>
-    </div>
-  );
-}
-
-function StudentListView({
+/**
+ * StudentListBottomSheet - Apple-style bottom sheet overlay
+ * Slides up from the bottom, overlaying the scanner viewport
+ */
+function StudentListBottomSheet({
+  isOpen,
   presentStudents,
   absentStudents,
+  onClose,
   onScanStudent,
   onStartScanning,
 }: {
+  isOpen: boolean;
   presentStudents: Student[];
   absentStudents: Student[];
+  onClose: () => void;
   onScanStudent: (student: Student) => void;
   onStartScanning: () => void;
 }) {
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.22 }}
-      className="grid grid-cols-1 gap-4 lg:grid-cols-2"
-    >
-      <StudentColumn
-        title="الطلاب الحاضرون"
-        count={presentStudents.length}
-        icon={<UserCheck className="size-5" />}
-        tone="present"
-        students={presentStudents}
-        emptyTitle="لا يوجد طلاب حاضرون بعد"
-        emptyAction="ابدأ المسح"
-        onEmptyAction={onStartScanning}
-      />
-      <StudentColumn
-        title="الطلاب المتبقون"
-        count={absentStudents.length}
-        icon={<UserX className="size-5" />}
-        tone="absent"
-        students={absentStudents}
-        emptyTitle="جميع الطلاب حاضرون"
-        onScanStudent={onScanStudent}
-      />
-    </motion.section>
-  );
-}
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<'all' | 'present' | 'absent'>('all');
 
-function StudentColumn({
-  title,
-  count,
-  icon,
-  tone,
-  students,
-  emptyTitle,
-  emptyAction,
-  onEmptyAction,
-  onScanStudent,
-}: {
-  title: string;
-  count: number;
-  icon: ReactNode;
-  tone: 'present' | 'absent';
-  students: Student[];
-  emptyTitle: string;
-  emptyAction?: string;
-  onEmptyAction?: () => void;
-  onScanStudent?: (student: Student) => void;
-}) {
-  const isPresent = tone === 'present';
+  const filteredPresentStudents = useMemo(() => {
+    if (!searchQuery) return presentStudents;
+    const query = searchQuery.toLowerCase();
+    return presentStudents.filter(
+      (s) =>
+        s.full_name_ar?.toLowerCase().includes(query) ||
+        s.full_name_en?.toLowerCase().includes(query) ||
+        s.student_id_number?.toLowerCase().includes(query)
+    );
+  }, [presentStudents, searchQuery]);
+
+  const filteredAbsentStudents = useMemo(() => {
+    if (!searchQuery) return absentStudents;
+    const query = searchQuery.toLowerCase();
+    return absentStudents.filter(
+      (s) =>
+        s.full_name_ar?.toLowerCase().includes(query) ||
+        s.full_name_en?.toLowerCase().includes(query) ||
+        s.student_id_number?.toLowerCase().includes(query)
+    );
+  }, [absentStudents, searchQuery]);
+
+  useEffect(() => {
+    if (isOpen) {
+      // Prevent body scroll when sheet is open
+      document.body.style.overflow = 'hidden';
+      // Reset search when opening
+      setSearchQuery('');
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOpen]);
 
   return (
-    <div className="overflow-hidden rounded-[30px] border border-white/80 bg-white/[.82] shadow-[0_20px_60px_rgba(20,20,24,0.08)] backdrop-blur-2xl">
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-100 p-4 sm:p-5">
-        <div className="flex items-center gap-3">
-          <div
-            className={`grid size-12 place-items-center rounded-[18px] text-white shadow-[0_5px_0_rgba(0,0,0,0.18)] ${
-              isPresent ? 'bg-emerald-500' : 'bg-zinc-950'
-            }`}
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          {/* Backdrop overlay */}
+          <motion.div
+            key="backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm"
+            onClick={onClose}
+            aria-hidden="true"
+          />
+
+          {/* Bottom Sheet */}
+          <motion.div
+            key="sheet"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+            className="fixed inset-x-0 bottom-0 z-[70] flex max-h-[85vh] flex-col overflow-hidden rounded-t-[32px] border-t border-white/80 bg-white shadow-[0_-32px_96px_rgba(0,0,0,0.4)]"
+            dir="rtl"
+            role="dialog"
+            aria-modal="true"
+            aria-label="قائمة الطلاب"
           >
-            {icon}
-          </div>
-          <div>
-            <h2 className="text-lg font-black text-zinc-950">{title}</h2>
-            <p className="text-sm font-semibold text-zinc-500">{count} طالب</p>
-          </div>
-        </div>
-      </div>
+            {/* Drag Handle */}
+            <div className="flex shrink-0 items-center justify-center py-3">
+              <div className="h-1.5 w-12 rounded-full bg-zinc-300" aria-hidden="true" />
+            </div>
 
-      <div className="max-h-[62svh] space-y-2 overflow-y-auto p-3 sm:p-4">
-        {students.length === 0 ? (
-          <div className="grid min-h-56 place-items-center rounded-[24px] border border-dashed border-zinc-200 bg-zinc-50 p-6 text-center">
-            <div>
-              <CheckCircle2 className={`mx-auto size-12 ${isPresent ? 'text-zinc-300' : 'text-emerald-500'}`} />
-              <p className="mt-3 text-base font-black text-zinc-900">{emptyTitle}</p>
-              {emptyAction && onEmptyAction && (
-                <button
-                  onClick={onEmptyAction}
-                  className="mt-4 rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-black text-white shadow-[0_5px_0_#047857] transition active:translate-y-1 active:shadow-none"
+            {/* Stats Header */}
+            <div className="shrink-0 border-b border-zinc-100 px-5 pb-4">
+              <div className="grid grid-cols-2 gap-3">
+                <motion.div 
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="rounded-2xl bg-emerald-50 p-3 text-center cursor-pointer"
+                  onClick={() => setActiveTab('present')}
                 >
-                  {emptyAction}
-                </button>
+                  <div className="text-2xl font-black text-emerald-600">{presentStudents.length}</div>
+                  <div className="mt-1 text-xs font-bold text-emerald-700">حاضر</div>
+                </motion.div>
+                <motion.div 
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="rounded-2xl bg-zinc-100 p-3 text-center cursor-pointer"
+                  onClick={() => setActiveTab('absent')}
+                >
+                  <div className="text-2xl font-black text-zinc-950">{absentStudents.length}</div>
+                  <div className="mt-1 text-xs font-bold text-zinc-600">متبقي</div>
+                </motion.div>
+              </div>
+
+              {/* Search Bar */}
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className="mt-3"
+              >
+                <div className="relative">
+                  <input
+                    type="search"
+                    placeholder="ابحث عن طالب..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-zinc-950 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    aria-label="البحث عن طالب"
+                  />
+                  <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400">
+                    <Scan className="size-4" />
+                  </div>
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+                      aria-label="مسح البحث"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Scrollable Student Lists */}
+            <div className="flex-1 overflow-y-auto overscroll-contain">
+              {/* Present Students */}
+              {(activeTab === 'all' || activeTab === 'present') && filteredPresentStudents.length > 0 && (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="border-b border-zinc-100 p-4"
+                >
+                  <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-zinc-950">
+                    <CheckCircle2 className="size-4 text-emerald-500" />
+                    الطلاب الحاضرون ({filteredPresentStudents.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {filteredPresentStudents.map((student, index) => (
+                      <motion.div
+                        key={student.id}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.03 }}
+                        className="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3"
+                      >
+                        <Avatar student={student} className="bg-emerald-100 text-emerald-700" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-black text-zinc-950">{getStudentName(student)}</p>
+                          <p className="truncate text-xs font-semibold text-zinc-500">
+                            {student.student_id_number || `#${student.id}`}
+                          </p>
+                        </div>
+                        <CheckCircle2 className="size-5 shrink-0 text-emerald-500" aria-label="حاضر" />
+                      </motion.div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Absent Students */}
+              {(activeTab === 'all' || activeTab === 'absent') && filteredAbsentStudents.length > 0 ? (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="p-4 pb-[calc(env(safe-area-inset-bottom)+80px)]"
+                >
+                  <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-zinc-950">
+                    <UserX className="size-4 text-zinc-400" />
+                    الطلاب المتبقون ({filteredAbsentStudents.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {filteredAbsentStudents.map((student, index) => (
+                      <motion.button
+                        key={student.id}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.03 }}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => {
+                          onScanStudent(student);
+                          onClose();
+                        }}
+                        className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 text-right transition hover:border-zinc-300 hover:bg-zinc-50 hover:shadow-md"
+                      >
+                        <Avatar student={student} className="bg-zinc-100 text-zinc-950" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-black text-zinc-950">{getStudentName(student)}</p>
+                          <p className="truncate text-xs font-semibold text-zinc-500">
+                            {student.student_id_number || `#${student.id}`}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1 text-xs font-black text-emerald-600">
+                          مسح
+                          <ChevronRight className="size-4 rotate-180" />
+                        </div>
+                      </motion.button>
+                    ))}
+                  </div>
+                </motion.div>
+              ) : (activeTab === 'absent' || searchQuery) && filteredAbsentStudents.length === 0 ? (
+                <div className="grid place-items-center p-8 pb-[calc(env(safe-area-inset-bottom)+80px)] text-center">
+                  <div>
+                    <div className="mx-auto mb-4 grid size-16 place-items-center rounded-[22px] bg-emerald-100 text-emerald-600">
+                      <Sparkles className="size-8" />
+                    </div>
+                    <p className="text-base font-black text-zinc-900">
+                      {searchQuery ? 'لا توجد نتائج' : 'تم تسجيل حضور جميع الطلاب!'}
+                    </p>
+                    <p className="mt-2 text-sm font-medium text-zinc-500">
+                      {searchQuery ? 'جرب البحث بكلمات مختلفة' : 'جلسة الحضور مكتملة بنجاح'}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Empty State for No Scans */}
+              {presentStudents.length === 0 && absentStudents.length > 0 && !searchQuery && (
+                <div className="grid place-items-center p-8 pb-[calc(env(safe-area-inset-bottom)+80px)] text-center">
+                  <div>
+                    <div className="mx-auto mb-4 grid size-16 place-items-center rounded-[22px] bg-zinc-100 text-zinc-400">
+                      <UserCheck className="size-8" />
+                    </div>
+                    <p className="text-base font-black text-zinc-900">لا يوجد طلاب حاضرون بعد</p>
+                    <p className="mt-2 text-sm font-medium text-zinc-500">ابدأ بمسح بطاقات الطلاب لتسجيل الحضور</p>
+                    <button
+                      onClick={() => {
+                        onStartScanning();
+                        onClose();
+                      }}
+                      className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-black text-white shadow-lg transition hover:bg-emerald-600 active:scale-[0.98]"
+                    >
+                      <Scan className="size-4" />
+                      ابدأ المسح
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
-          </div>
-        ) : (
-          students.map((student) => {
-            const content = (
-              <div className="flex items-center gap-3">
-                <Avatar
-                  student={student}
-                  className={isPresent ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-950'}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-black text-zinc-950 sm:text-base">{getStudentName(student)}</p>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-zinc-500">
-                    {student.student_id_number || `#${student.id}`}
-                  </p>
-                </div>
-                {isPresent ? (
-                  <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
-                ) : (
-                  <div className="flex shrink-0 items-center gap-1 text-sm font-black text-zinc-950">
-                    مسح
-                    <ChevronRight className="size-5 rotate-180" />
-                  </div>
-                )}
-              </div>
-            );
-
-            if (isPresent || !onScanStudent) {
-              return (
-                <div key={student.id} className="rounded-[22px] border border-zinc-100 bg-white p-3 shadow-sm">
-                  {content}
-                </div>
-              );
-            }
-
-            return (
-              <button
-                key={student.id}
-                onClick={() => onScanStudent(student)}
-                className="w-full rounded-[22px] border border-zinc-100 bg-white p-3 text-right shadow-sm transition hover:-translate-y-0.5 hover:border-zinc-200 active:translate-y-0"
-              >
-                {content}
-              </button>
-            );
-          })
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Avatar({ student, className = '' }: { student: Student; className?: string }) {
-  return (
-    <div className={`grid size-12 shrink-0 place-items-center rounded-[18px] text-base font-black ${className}`}>
-      {student.photo_url ? (
-        <img src={student.photo_url} alt="" className="h-full w-full rounded-[18px] object-cover" />
-      ) : (
-        getInitials(student)
+          </motion.div>
+        </>
       )}
-    </div>
+    </AnimatePresence>
   );
 }
 
-function BottomActionBar({
-  scanning,
-  showList,
-  onStartScanning,
-  onStopScanning,
-  onToggleList,
-  onFinish,
+/**
+ * ConfirmEndSessionModal - Custom confirmation bottom sheet
+ * Replaces native browser confirm() with a premium mobile-first bottom sheet
+ */
+function ConfirmEndSessionModal({
+  isOpen,
+  presentCount,
+  totalCount,
+  absentCount,
+  onConfirm,
+  onCancel,
 }: {
-  scanning: boolean;
-  showList: boolean;
-  onStartScanning: () => void;
-  onStopScanning: () => void;
-  onToggleList: () => void;
-  onFinish: () => void;
+  isOpen: boolean;
+  presentCount: number;
+  totalCount: number;
+  absentCount: number;
+  onConfirm: () => void;
+  onCancel: () => void;
 }) {
+  useEffect(() => {
+    if (isOpen) {
+      // Vibrate on open if supported
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        navigator.vibrate(30);
+      }
+      // Prevent body scroll when sheet is open
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOpen]);
+
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/[.82] px-4 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-3 shadow-[0_-16px_48px_rgba(20,20,24,0.10)] backdrop-blur-2xl sm:hidden">
-      <div className="mx-auto grid max-w-md grid-cols-[1fr_1.25fr_1fr] gap-2">
-        <button
-          onClick={onToggleList}
-          className={`grid h-14 place-items-center rounded-2xl border text-xs font-black shadow-sm ${
-            showList ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-200 bg-white text-zinc-950'
-          }`}
-        >
-          <List className="mb-0.5 size-5" />
-          القائمة
-        </button>
-        <button
-          onClick={scanning ? onStopScanning : onStartScanning}
-          className={`inline-flex h-14 items-center justify-center gap-2 rounded-2xl text-sm font-black text-white transition active:translate-y-1 active:shadow-none ${
-            scanning ? 'bg-zinc-950 shadow-[0_5px_0_#27272a]' : 'bg-emerald-500 shadow-[0_5px_0_#047857]'
-          }`}
-        >
-          {scanning ? <X className="size-5" /> : <Scan className="size-5" />}
-          {scanning ? 'إيقاف' : 'مسح'}
-        </button>
-        <button
-          onClick={onFinish}
-          className="grid h-14 place-items-center rounded-2xl border border-emerald-200 bg-emerald-50 text-xs font-black text-emerald-700 shadow-sm"
-        >
-          <CheckCircle2 className="mb-0.5 size-5" />
-          إنهاء
-        </button>
-      </div>
-    </nav>
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          {/* Backdrop overlay */}
+          <motion.div
+            key="confirm-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[80] bg-black/40 backdrop-blur-sm"
+            onClick={onCancel}
+          />
+
+          {/* Bottom Sheet */}
+          <motion.div
+            key="confirm-sheet"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+            className="fixed inset-x-0 bottom-0 z-[90] mx-auto max-w-2xl overflow-hidden rounded-t-[32px] border-t border-white/80 bg-white shadow-[0_-32px_96px_rgba(0,0,0,0.4)]"
+            onClick={(e) => e.stopPropagation()}
+            dir="rtl"
+          >
+            {/* Drag Handle */}
+            <div className="flex items-center justify-center py-3">
+              <div className="h-1.5 w-12 rounded-full bg-zinc-300" />
+            </div>
+
+            {/* Header */}
+            <div className="border-b border-zinc-100 p-6 pb-5">
+              <div className="mx-auto mb-4 grid size-16 place-items-center rounded-[24px] bg-amber-100 text-amber-600">
+                <AlertCircle className="size-8" strokeWidth={2.5} />
+              </div>
+              <h2 className="text-center text-2xl font-black text-zinc-950">
+                إنهاء جلسة الحضور؟
+              </h2>
+              <p className="mt-2 text-center text-sm font-medium text-zinc-500">
+            End Attendance Session?
+          </p>
+        </div>
+
+        {/* Body */}
+        <div className="space-y-4 p-6">
+          <div className="rounded-[24px] border border-zinc-100 bg-zinc-50 p-4">
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div>
+                <div className="text-2xl font-black text-emerald-600">{presentCount}</div>
+                <div className="mt-1 text-xs font-bold text-zinc-600">حاضر</div>
+              </div>
+              <div>
+                <div className="text-2xl font-black text-rose-600">{absentCount}</div>
+                <div className="mt-1 text-xs font-bold text-zinc-600">متبقي</div>
+              </div>
+              <div>
+                <div className="text-2xl font-black text-zinc-950">{totalCount}</div>
+                <div className="mt-1 text-xs font-bold text-zinc-600">الكل</div>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-center text-sm font-semibold leading-relaxed text-zinc-700">
+            تم تسجيل حضور <span className="font-black text-emerald-600">{presentCount}</span> من{' '}
+            <span className="font-black text-zinc-950">{totalCount}</span> طالب.
+            {absentCount > 0 && (
+              <>
+                {' '}
+                سيبقى <span className="font-black text-rose-600">{absentCount}</span> طالب في قائمة المتبقين.
+              </>
+            )}
+          </p>
+        </div>
+
+        {/* Actions */}
+        <div className="grid gap-2 p-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-0">
+          <button
+            onClick={onConfirm}
+            className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-emerald-500 text-base font-black text-white shadow-[0_6px_0_#047857] transition hover:-translate-y-0.5 active:translate-y-1 active:shadow-none"
+          >
+            <CheckCircle2 className="size-5" />
+            إنهاء الجلسة
+          </button>
+          <button
+            onClick={onCancel}
+            className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-zinc-200 bg-white text-base font-black text-zinc-950 transition hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.98]"
+          >
+            <Scan className="size-5" />
+            متابعة المسح
+          </button>
+        </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }
+
