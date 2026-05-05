@@ -317,6 +317,9 @@ export async function createExitRequest(
     const { calculateExitAllowedDuration } = await import('@/lib/exits/duration-calculator');
     
     let durationResult;
+    let minDuration = durationMinutes;
+    let requiresScanReturn = true;
+    
     try {
       durationResult = await calculateExitAllowedDuration({
         studentId,
@@ -324,16 +327,21 @@ export async function createExitRequest(
         destinationId: destinationId || 'other',
         teacherId: session.user.id
       });
+      
+      minDuration = Math.max(durationMinutes, durationResult.minimumMinutes);
+      requiresScanReturn = durationResult.requiresScanReturn;
     } catch (error) {
       // Duration calculator throws on validation errors (max exits, period restrictions)
+      const errorMessage = error instanceof Error ? error.message : 'Exit validation failed';
+      
+      // Log the validation failure
+      console.error('Exit validation failed:', errorMessage);
+      
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Exit validation failed'
+        error: errorMessage
       };
     }
-
-    const minDuration = Math.max(durationMinutes, durationResult.minimumMinutes);
-    const requiresScanReturn = durationResult.requiresScanReturn;
 
     // Validate exit doesn't extend beyond school hours
     const { getSchoolHours, getSchoolEndTimeToday } = await import('@/lib/schedule/utils/school-hours');
@@ -345,17 +353,27 @@ export async function createExitRequest(
       const expectedReturnAt = new Date(Date.now() + minDuration * 60 * 1000);
       const schoolEndTime = getSchoolEndTimeToday(schoolHours);
       
-      if (expectedReturnAt > schoolEndTime) {
+      // Allow exits if they would end within 5 minutes after school ends (grace period)
+      const gracePeriodMs = 5 * 60 * 1000; // 5 minutes
+      const schoolEndTimeWithGrace = new Date(schoolEndTime.getTime() + gracePeriodMs);
+      
+      if (expectedReturnAt > schoolEndTimeWithGrace) {
+        // Calculate remaining time until school ends
+        const remainingMinutes = Math.floor((schoolEndTime.getTime() - Date.now()) / 60000);
+        
         // Log audit event
         const { logSchoolHoursBlock } = await import('@/lib/audit/audit-logger');
         await logSchoolHoursBlock(studentId, session.user.id, teacher.school_id, {
           expectedReturnAt: expectedReturnAt.toISOString(),
           schoolEndTime: schoolHours.endTime,
+          remainingMinutes,
         });
         
         return {
           success: false,
-          error: `Exit extends beyond school hours (ends at ${schoolHours.endTime})`
+          error: remainingMinutes > 0 
+            ? `Exit duration too long. Only ${remainingMinutes} minutes remaining until school ends at ${schoolHours.endTime}`
+            : `Cannot create exit after school hours (ends at ${schoolHours.endTime})`
         };
       }
     }

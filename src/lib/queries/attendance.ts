@@ -105,25 +105,24 @@ export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
   const today = new Date()
   const dayOfWeek = today.getDay()
 
-  // Get teacher's schedule for today
+  // Get teacher's schedule for today from schedules table
   const { data: schedule, error: scheduleError } = await supabase
-    .from('class_sessions')
+    .from('schedules')
     .select(`
       id,
       subject,
       grade,
       section,
-      schedule_templates (
-        period_number,
-        start_time,
-        end_time
-      )
+      period_number,
+      period_name,
+      start_time,
+      end_time
     `)
     .eq('school_id', schoolId)
     .eq('teacher_id', teacherId)
     .eq('day_of_week', dayOfWeek)
     .eq('is_active', true)
-    .order('schedule_templates(period_number)')
+    .order('period_number')
 
   if (scheduleError) throw scheduleError
   if (!schedule) return []
@@ -131,17 +130,9 @@ export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
   // Get today's date string
   const todayStr = today.toISOString().split('T')[0]
 
-  // Map class sessions to schedule with attendance info
+  // Map schedules to schedule with attendance info
   const scheduleWithStatus: ScheduleClass[] = await Promise.all(
     (schedule || []).map(async (cls: any) => {
-      const template = cls.schedule_templates;
-      
-      // Skip if no template (shouldn't happen but defensive)
-      if (!template) {
-        console.warn('⚠️ Class session missing schedule_templates:', cls.id);
-        return null;
-      }
-
       // Check for existing session
       const { data: sessions } = await supabase
         .from('scan_sessions')
@@ -149,7 +140,7 @@ export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
         .eq('school_id', schoolId)
         .eq('grade', cls.grade)
         .eq('section', cls.section)
-        .eq('period_number', template.period_number)
+        .eq('period_number', cls.period_number)
         .gte('started_at', `${todayStr}T00:00:00`)
         .lte('started_at', `${todayStr}T23:59:59`)
         .eq('mode', 'attendance')
@@ -174,20 +165,20 @@ export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
       const currentTime = now.toTimeString().slice(0, 5) // HH:MM format
       
       let status: 'past' | 'current' | 'upcoming' = 'upcoming'
-      if (currentTime >= (template.end_time as string)) {
+      if (currentTime >= (cls.end_time as string)) {
         status = 'past'
-      } else if (currentTime >= (template.start_time as string) && currentTime < (template.end_time as string)) {
+      } else if (currentTime >= (cls.start_time as string) && currentTime < (cls.end_time as string)) {
         status = 'current'
       }
 
       return {
         id: cls.id as string,
-        period_number: template.period_number as number,
+        period_number: cls.period_number as number,
         subject: cls.subject as string,
         grade: cls.grade as string,
         section: cls.section as string,
-        start_time: template.start_time as string,
-        end_time: template.end_time as string,
+        start_time: cls.start_time as string,
+        end_time: cls.end_time as string,
         session_id: session?.id || null,
         attendance_taken: attendanceTaken,
         present_count: session?.unique_students || 0,
@@ -195,7 +186,7 @@ export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
         status,
       }
     })
-  ).then(results => results.filter((r): r is ScheduleClass => r !== null))
+  )
 
   return scheduleWithStatus
 }

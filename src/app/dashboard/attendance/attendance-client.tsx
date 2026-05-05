@@ -68,8 +68,15 @@ export function AttendancePageClient({ initialSchedule, initialError }: Attendan
   }, [schedule]);
 
   const openScanner = (cls: ScheduleClass) => {
-    const url = `/dashboard/teacher/attendance-scanner?grade=${cls.grade}&section=${cls.section}${cls.session_id ? `&session=${cls.session_id}` : ''}&subject=${encodeURIComponent(cls.subject)}&period=${cls.period_number}&total=${cls.total_students}`;
-    router.push(url);
+    // Navigate to premium scanner page
+    const params = new URLSearchParams({
+      grade: cls.grade,
+      section: cls.section,
+      subject: cls.subject,
+      period: cls.period_number.toString(),
+      sessionId: cls.session_id || ''
+    });
+    router.push(`/attendance/scanner?${params.toString()}`);
   };
 
   // Error State

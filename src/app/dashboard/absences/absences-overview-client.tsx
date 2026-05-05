@@ -40,6 +40,16 @@ export function AbsencesOverviewClient({
   const router = useRouter();
   const { t, language } = useTranslation();
   
+  // Debug: Log received data
+  console.log('📊 Absences Dashboard Data:', {
+    schoolId,
+    userName,
+    stats: initialStats,
+    teacherScans,
+    gradeRates,
+    firstPeriodAbsences,
+  });
+  
   const stats = initialStats || {};
   const scans = teacherScans || {};
   const firstPeriod = firstPeriodAbsences || [];

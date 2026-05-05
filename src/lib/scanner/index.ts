@@ -17,13 +17,6 @@ export {
   type QRResolutionResult,
 } from './qr-resolver';
 
-// Attendance Scanner
-export {
-  recordAttendanceFromQr,
-  type AttendanceContext,
-  type AttendanceResult,
-} from './attendance-scanner';
-
 // Behavior Scanner
 export {
   recordBehaviorFromQr,

@@ -14,10 +14,7 @@ import Link from 'next/link';
 import { useTranslation } from '@/lib/i18n';
 import { generateCR100PrintHTML } from '@/lib/print/cr100-card-generator';
 import type { CR100CardData } from '@/lib/print/cr100-card-generator';
-import {
-  generateCardTokens,
-  logCardPrint,
-} from '@/lib/api/server/mutations/student-affairs';
+import { generateStudentCards } from '@/lib/api/server/mutations/student-affairs';
 import type {
   SchoolInfo,
   StudentLite,
@@ -33,61 +30,87 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
   const isRTL = language === 'ar';
   const Back = isRTL ? ArrowRight : ArrowLeft;
 
-  const [students, setStudents] = useState<StudentLite[]>(initialStudents);
+  const [students] = useState<StudentLite[]>(initialStudents);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [generatedCards, setGeneratedCards] = useState<CR100CardData[] | null>(null);
 
-  const withTokens = students.filter((s) => !!s.card_token).length;
-  const withoutTokens = students.length - withTokens;
+  // All students need cards generated (no more card_token check)
+  const needsGeneration = students.length;
+  const readyToPrint = 0; // Will be updated after generation
 
   const handlePrint = () => {
     setError(null);
+    setSuccess(null);
     startTransition(async () => {
       try {
-        let working = students;
-        const need = working.filter((s) => !s.card_token);
-        if (need.length) {
-          const res = await generateCardTokens(need.map((s) => s.id));
-          if (!res.success) {
-            setError(res.error || 'Failed to generate tokens');
-            return;
-          }
-          const map = new Map(
-            (res.tokens ?? []).map((t) => [t.student_id, t.card_token])
-          );
-          working = working.map((s) =>
-            map.has(s.id) ? { ...s, card_token: map.get(s.id)! } : s
-          );
-          setStudents(working);
+        // Generate student_cards for all students
+        const res = await generateStudentCards(students.map((s) => s.id));
+        
+        if (!res.success) {
+          setError(res.error || 'Failed to generate cards');
+          return;
         }
 
-        const cardsData: CR100CardData[] = working.map((s) => ({
-          id: s.id,
-          full_name_ar: s.full_name_ar,
-          full_name_en: s.full_name_en || s.full_name_ar,
-          grade: s.grade,
-          section: s.section,
-          student_id_number: s.student_id_number || undefined,
-          card_token: s.card_token!,
-          school_name_ar: school.name_ar,
-          school_name_en: school.name_en,
-          school_logo_url: school.logo_url || undefined,
-        }));
-
-        const html = await generateCR100PrintHTML(cardsData, language);
-
-        const win = window.open('', '_blank');
-        if (win) {
-          win.document.open();
-          win.document.write(html);
-          win.document.close();
-          await logCardPrint(working.map((s) => s.id));
+        if (!res.cards || res.cards.length === 0) {
+          setError('No cards were generated');
+          return;
         }
+
+        setSuccess(`Generated ${res.cards.length} cards successfully!`);
+
+        // Create a map of student_id to card data
+        const cardMap = new Map(
+          res.cards.map((c) => [c.studentId, c.qrData])
+        );
+
+        // Prepare cards data for printing
+        const cardsData: CR100CardData[] = students
+          .filter((s) => cardMap.has(s.id))
+          .map((s) => ({
+            id: s.id,
+            full_name_ar: s.full_name_ar,
+            full_name_en: s.full_name_en || s.full_name_ar,
+            grade: s.grade,
+            section: s.section,
+            student_id_number: s.student_id_number || undefined,
+            card_token: cardMap.get(s.id)!, // DABT:CARD:{uuid}
+            school_name_ar: school.name_ar,
+            school_name_en: school.name_en,
+            school_logo_url: school.logo_url || undefined,
+          }));
+
+        // Store cards for printing
+        setGeneratedCards(cardsData);
+
+        // Try to open print window automatically
+        openPrintWindow(cardsData);
       } catch (err) {
         console.error(err);
         setError(err instanceof Error ? err.message : 'Print failed');
       }
     });
+  };
+
+  const openPrintWindow = async (cardsData: CR100CardData[]) => {
+    try {
+      // Generate print HTML
+      const html = await generateCR100PrintHTML(cardsData, language);
+
+      // Open print window
+      const win = window.open('', '_blank');
+      if (win) {
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+      } else {
+        setError('Popup blocked. Please click "Open Print Window" button below.');
+      }
+    } catch (err) {
+      console.error(err);
+      setError('Failed to open print window');
+    }
   };
 
   const stats = [
@@ -98,16 +121,16 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
       tone: 'bg-slate-50 text-slate-700 border-slate-200',
     },
     {
-      label: isRTL ? 'جاهزة للطباعة' : 'Ready to print',
-      value: withTokens,
-      icon: CheckCircle2,
-      tone: 'bg-success-50 text-success-700 border-success-200',
+      label: isRTL ? 'سيتم إنشاؤها' : 'Will be generated',
+      value: needsGeneration,
+      icon: AlertCircle,
+      tone: 'bg-purple-50 text-purple-700 border-purple-200',
     },
     {
-      label: isRTL ? 'تحتاج إنشاء QR' : 'Need QR generation',
-      value: withoutTokens,
-      icon: AlertCircle,
-      tone: 'bg-warning-50 text-warning-700 border-warning-200',
+      label: isRTL ? 'نظام جديد' : 'New system',
+      value: 'DABT',
+      icon: Sparkles,
+      tone: 'bg-success-50 text-success-700 border-success-200',
     },
   ];
 
@@ -119,7 +142,7 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <Link
-            href="/dashboard/cards"
+            href="/dashboard/student-affairs/cards"
             className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-primary-600 transition-colors"
           >
             <Back className="w-4 h-4" />
@@ -137,8 +160,8 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
             </h1>
             <p className="text-slate-600 text-sm md:text-base">
               {isRTL
-                ? 'أنشئ وأطبع بطاقات QR لكل الطلاب الفعّالين في المدرسة دفعة واحدة.'
-                : 'Generate and print QR cards for every active student in one batch.'}
+                ? 'أنشئ وأطبع بطاقات QR بنظام DABT الجديد لكل الطلاب الفعّالين.'
+                : 'Generate and print QR cards with new DABT system for all active students.'}
             </p>
           </div>
         </header>
@@ -165,12 +188,12 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
             <Sparkles className="w-8 h-8 text-purple-600" />
           </div>
           <h2 className="text-xl font-bold text-slate-900">
-            {isRTL ? 'جاهز للطباعة' : 'Ready to print'}
+            {isRTL ? 'نظام DABT الجديد' : 'New DABT System'}
           </h2>
           <p className="text-sm text-slate-600 mt-2 max-w-md mx-auto leading-relaxed">
             {isRTL
-              ? `سيتم إنشاء ${withoutTokens} رمز QR جديد وفتح صفحة طباعة لـ ${students.length} طالب.`
-              : `Will generate ${withoutTokens} new QR codes and open a print sheet for ${students.length} students.`}
+              ? `سيتم إنشاء ${needsGeneration} بطاقة جديدة بنظام DABT:CARD وفتح صفحة طباعة لـ ${students.length} طالب.`
+              : `Will generate ${needsGeneration} new DABT:CARD format cards and open a print sheet for ${students.length} students.`}
           </p>
           <button
             onClick={handlePrint}
@@ -183,14 +206,48 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
                 ? 'جاري التحضير...'
                 : 'Preparing...'
               : isRTL
-              ? 'بدء الطباعة'
-              : 'Print all'}
+              ? 'إنشاء وطباعة البطاقات'
+              : 'Generate & Print Cards'}
           </button>
+          
           {error && (
             <div className="mt-4 px-4 py-3 rounded-xl bg-error-50 border-2 border-error-200">
               <p className="text-sm text-error-700 font-semibold">{error}</p>
             </div>
           )}
+          
+          {success && (
+            <div className="mt-4 px-4 py-3 rounded-xl bg-success-50 border-2 border-success-200">
+              <p className="text-sm text-success-700 font-semibold">{success}</p>
+              {generatedCards && (
+                <button
+                  onClick={() => openPrintWindow(generatedCards)}
+                  className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-success-600 text-white text-sm font-bold hover:bg-success-700 transition-colors"
+                >
+                  <Printer className="w-4 h-4" />
+                  {isRTL ? 'فتح نافذة الطباعة' : 'Open Print Window'}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-3xl bg-gradient-to-br from-purple-50 to-indigo-50 border-2 border-purple-200 p-6">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <AlertCircle className="w-5 h-5 text-purple-600" />
+            </div>
+            <div>
+              <h3 className="font-bold text-purple-900 mb-1">
+                {isRTL ? 'نظام جديد - DABT:CARD' : 'New System - DABT:CARD'}
+              </h3>
+              <p className="text-sm text-purple-700 leading-relaxed">
+                {isRTL
+                  ? 'هذا النظام الجديد يستخدم جدول student_cards مع معرفات UUID آمنة. كل بطاقة لها رمز QR فريد بصيغة DABT:CARD:{uuid} ويمكن إلغاؤها أو تجديدها بشكل مستقل.'
+                  : 'This new system uses the student_cards table with secure UUID identifiers. Each card has a unique QR code in DABT:CARD:{uuid} format and can be revoked or reissued independently.'}
+              </p>
+            </div>
+          </div>
         </section>
       </div>
     </div>

@@ -17,7 +17,10 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
     const supabase = await createClient();
     const schoolId = await getUserSchoolId();
     
+    console.log('🔍 getAttendanceOfficerDashboard called:', { schoolId, date });
+    
     if (!schoolId) {
+      console.error('❌ No school ID found for user');
       return { data: null, error: 'Unauthorized' };
     }
     
@@ -56,6 +59,13 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
     const totalStudents = studentsResult.count || 0;
     const summaries = summariesResult.data || [];
     
+    console.log('📊 Query results:', {
+      totalStudents,
+      summariesCount: summaries.length,
+      studentsError: studentsResult.error,
+      summariesError: summariesResult.error,
+    });
+    
     // Calculate stats from summaries
     const presentToday = summaries.filter((s: any) => s.computed_status === 'present').length;
     const absentToday = summaries.filter((s: any) => 
@@ -68,17 +78,21 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
     const studentsWithSummary = new Set(summaries.map((s: any) => s.student_id));
     const pendingReview = totalStudents - studentsWithSummary.size;
     
+    const result = {
+      totalStudents,
+      presentToday,
+      absentToday,
+      lateToday,
+      excusedToday,
+      pendingReview,
+      latePolicy: latePolicyResult.data,
+      summaries, // Return for client-side filtering
+    };
+    
+    console.log('✅ Dashboard stats calculated:', result);
+    
     return {
-      data: {
-        totalStudents,
-        presentToday,
-        absentToday,
-        lateToday,
-        excusedToday,
-        pendingReview,
-        latePolicy: latePolicyResult.data,
-        summaries, // Return for client-side filtering
-      },
+      data: result,
       error: null,
     };
   } catch (error) {

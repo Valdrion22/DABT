@@ -28,14 +28,7 @@ export const MOBILE_NAV_ITEMS: readonly MobileNavItem[] = [
     href: '/dashboard',
     ariaLabel: 'Navigate to dashboard home',
   },
-  {
-    id: 'scan',
-    icon: QrCode,
-    label: 'Scan',
-    href: '/scan',
-    ariaLabel: 'Open attendance scanner',
-    elevated: true, // Special elevated button styling
-  },
+  // Scanner removed - attendance is now taken through the period-based system
   {
     id: 'students',
     icon: Users,

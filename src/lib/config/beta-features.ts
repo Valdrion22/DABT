@@ -129,13 +129,7 @@ export const BETA_FEATURES: Partial<Record<UserRole, RoleFeatures>> = {
         status: "available",
         phase: 1
       },
-      scanner: {
-        id: "scanner",
-        nameEn: "Attendance Scanner",
-        nameAr: "ماسح الحضور",
-        status: "available",
-        phase: 1
-      },
+      // Scanner removed - attendance is now taken through the period-based system
       attendance_records: {
         id: "attendance_records",
         nameEn: "Attendance Records",

@@ -31,19 +31,29 @@ async function searchStudents(query: string): Promise<StudentSearchResult[]> {
       return []
     }
 
-    let classIds: string[] | null = null
+    // For teachers, get all grade-section combinations they teach (from any day/period)
+    let teacherClasses: Array<{ grade: string; section: string }> = []
     if (TEACHER_SCOPED_ROLES.has(userData.role)) {
-      const { data: classes } = await supabase
-        .from('classes')
-        .select('id')
+      const { data: schedules } = await supabase
+        .from('schedules')
+        .select('grade, section')
         .eq('school_id', userData.school_id)
         .eq('teacher_id', user.id)
-        .eq('active', true)
+        .eq('is_active', true)
 
-      classIds = (classes ?? []).map((c) => c.id)
-      if (classIds.length === 0) {
+      if (!schedules || schedules.length === 0) {
         return []
       }
+
+      // Get unique grade-section combinations
+      const uniqueClasses = new Map<string, { grade: string; section: string }>()
+      schedules.forEach((s) => {
+        const key = `${s.grade}-${s.section}`
+        if (!uniqueClasses.has(key)) {
+          uniqueClasses.set(key, { grade: s.grade, section: s.section })
+        }
+      })
+      teacherClasses = Array.from(uniqueClasses.values())
     }
 
     let request = supabase
@@ -51,14 +61,20 @@ async function searchStudents(query: string): Promise<StudentSearchResult[]> {
       .select('*')
       .eq('school_id', userData.school_id)
       .eq('is_active', true)
+      .eq('is_deleted', false)
       .or(
         `full_name_ar.ilike.%${query}%,full_name_en.ilike.%${query}%,student_id_number.ilike.%${query}%`
       )
       .order('full_name_ar')
       .limit(20)
 
-    if (classIds && classIds.length) {
-      request = request.in('class_id', classIds)
+    // Filter by teacher's classes if applicable
+    if (teacherClasses.length > 0) {
+      // Build OR condition for all grade-section combinations
+      const classConditions = teacherClasses
+        .map((c) => `(grade.eq.${c.grade},section.eq.${c.section})`)
+        .join(',')
+      request = request.or(classConditions)
     }
 
     const { data: students, error } = await request

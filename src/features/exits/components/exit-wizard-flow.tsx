@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { motion, AnimatePresence } from "framer-motion";
+import { AlertCircle, X } from "lucide-react";
 import { SharedLayout } from "./wizard/shared-layout";
 import { Step0Mode } from "./wizard/step-0-mode";
 import { Step1Student } from "./wizard/step-1-student";
@@ -38,6 +40,7 @@ export function ExitWizardFlow({
   >([]);
   const [assignments, setAssignments] = useState<StudentAssignment[]>([]);
   const [reason, setReason] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Update URL when step changes (debounced to prevent spam)
   useEffect(() => {
@@ -141,6 +144,8 @@ export function ExitWizardFlow({
   };
   const handleSubmit = async () => {
     setIsSubmitting(true);
+    setErrorMessage(null);
+    
     try {
       // Use Server Mutation - call individually for each student
       const { createExitRequest } = await import('@/lib/api/server/mutations/exits');
@@ -148,23 +153,31 @@ export function ExitWizardFlow({
       // Submit each exit request individually
       const results = await Promise.all(
         assignments.map(async (assignment) => {
-          const destination = selectedDestinations.find(
-            (d) => d.id === assignment.destinationId,
-          );
-          const durationMinutes = destination?.duration || 15;
-          const destinationId = assignment.destinationId || null;
-          
-          // Format reason with destination info
-          const fullReason = `${reason || 'Exit request'} - Destination: ${destination?.id || 'Other'}, Duration: ${durationMinutes} min`;
-          
-          const result = await createExitRequest(
-            assignment.studentId, 
-            fullReason,
-            destinationId,
-            durationMinutes
-          );
-          console.log('Exit request result:', result);
-          return result;
+          try {
+            const destination = selectedDestinations.find(
+              (d) => d.id === assignment.destinationId,
+            );
+            const durationMinutes = destination?.duration || 15;
+            const destinationId = assignment.destinationId || null;
+            
+            // Format reason with destination info
+            const fullReason = `${reason || 'Exit request'} - Destination: ${destination?.id || 'Other'}, Duration: ${durationMinutes} min`;
+            
+            const result = await createExitRequest(
+              assignment.studentId, 
+              fullReason,
+              destinationId,
+              durationMinutes
+            );
+            
+            return result;
+          } catch (error) {
+            console.error('Exit request error:', error);
+            return {
+              success: false,
+              error: error instanceof Error ? error.message : 'Unknown error'
+            };
+          }
         })
       );
       
@@ -179,18 +192,19 @@ export function ExitWizardFlow({
       onComplete();
     } catch (error) {
       console.error('Failed to submit exit request:', error);
-      alert(`Failed to submit: ${error instanceof Error ? error.message : 'Unknown error'}. Please try again.`);
-    } finally {
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+      setErrorMessage(errorMsg);
       setIsSubmitting(false);
     }
   };
   return (
-    <SharedLayout
-      currentStep={displayStep}
-      totalSteps={displayTotalSteps}
-      onBack={handleBack}
-      accentColor="purple"
-    >
+    <>
+      <SharedLayout
+        currentStep={displayStep}
+        totalSteps={displayTotalSteps}
+        onBack={handleBack}
+        accentColor="purple"
+      >
       {currentStep === 0 && <Step0Mode onSelect={handleModeSelect} />}
       {currentStep === 1 && mode && (
         <Step1Student
@@ -237,6 +251,60 @@ export function ExitWizardFlow({
           onSubmit={handleSubmit}
         />
       )}
-    </SharedLayout>
+      </SharedLayout>
+
+      {/* Error Message Overlay */}
+      <AnimatePresence>
+        {errorMessage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[10000] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setErrorMessage(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="bg-white rounded-3xl p-6 shadow-2xl max-w-md w-full mx-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Close button */}
+              <button
+                onClick={() => setErrorMessage(null)}
+                className="absolute top-4 right-4 p-2 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+
+              {/* Error icon */}
+              <div className="flex items-start gap-4 mb-4">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                  <AlertCircle className="w-6 h-6 text-red-600" strokeWidth={2.5} />
+                </div>
+                <div className="flex-1 pt-1">
+                  <h3 className="text-lg font-bold text-gray-900 mb-2">
+                    Cannot Submit Exit Request
+                  </h3>
+                  <p className="text-sm text-gray-600 leading-relaxed">
+                    {errorMessage}
+                  </p>
+                </div>
+              </div>
+
+              {/* Action button */}
+              <button
+                onClick={() => setErrorMessage(null)}
+                className="w-full mt-4 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl transition-colors"
+              >
+                Got it
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

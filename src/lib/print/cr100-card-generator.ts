@@ -86,7 +86,9 @@ export async function generateCR100CardHTML(
   language: 'ar' | 'en' = 'ar'
 ): Promise<string> {
   const isRTL = language === 'ar';
-  const qrData = student.card_token || `STUDENT:${student.id}`;
+  
+  // Use card_token directly (it's already in DABT:CARD:{uuid} format)
+  const qrData = student.card_token;
   
   // QR size: 140px (larger, no label needed)
   const qrSizePX = 140;

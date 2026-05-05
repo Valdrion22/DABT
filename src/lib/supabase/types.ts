@@ -45,3 +45,13 @@ export type {
 export type { 
   UsersTable 
 } from './types/users';
+
+export type { 
+  StudentCardsTable 
+} from './types/cards';
+
+export type {
+  ConsentFormsTable,
+  GuardianConsentsTable,
+  ConsentAuditLogTable
+} from './types/consent';

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Zap } from 'lucide-react';
+import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { BehaviorSharedLayout } from './wizard/shared-layout';
 import { Step0BehaviorType } from './wizard/step-0-behavior-type';
 import { Step1Student } from './wizard/step-1-student';
@@ -30,6 +30,7 @@ export function BehaviorWizardFlow({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [startTime] = useState(Date.now());
   const [showSuccess, setShowSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Form state
   const [behaviorType, setBehaviorType] = useState<'positive' | 'negative' | null>(null);
@@ -63,19 +64,34 @@ export function BehaviorWizardFlow({
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
+    setErrorMessage(null);
+    
     try {
+      // Validate required fields
+      if (!selectedStudentId) {
+        throw new Error('Please select a student');
+      }
+      
+      if (!behaviorType) {
+        throw new Error('Please select behavior type');
+      }
+      
+      if (!selectedBehavior) {
+        throw new Error('Please select a behavior category');
+      }
+      
       // Use Server Mutation
       const { createBehaviorIncident } = await import('@/lib/api/server/mutations/behavior');
       
       const severityLevelDb = severityLevel === 1 ? 'level_1' : severityLevel === 2 ? 'level_2' : 'level_3';
 
       const result = await createBehaviorIncident({
-        student_id: selectedStudentId!,
-        type: behaviorType, // Add type field
-        incident_type: selectedBehavior || 'other',
+        student_id: selectedStudentId,
+        type: behaviorType,
+        incident_type: selectedBehavior,
         severity_level: severityLevelDb as 'level_1' | 'level_2' | 'level_3',
-        description: details || 'No additional details provided', // English description
-        description_ar: details || 'No additional details provided',
+        description: details || 'No additional details provided',
+        description_ar: details || 'لا توجد تفاصيل إضافية',
         incident_time: new Date().toISOString(),
       });
 
@@ -87,7 +103,8 @@ export function BehaviorWizardFlow({
       setTimeout(() => onComplete(), 2500);
     } catch (error) {
       console.error('Failed to submit behavior:', error);
-      alert(`Failed to submit: ${error instanceof Error ? error.message : 'Unknown error'}. Please try again.`);
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+      setErrorMessage(errorMsg);
       setIsSubmitting(false);
     }
   };
@@ -185,6 +202,59 @@ export function BehaviorWizardFlow({
               >
                 Success!
               </motion.h3>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Error Message Overlay */}
+      <AnimatePresence>
+        {errorMessage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[10000] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setErrorMessage(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="bg-white rounded-3xl p-6 shadow-2xl max-w-md w-full mx-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Close button */}
+              <button
+                onClick={() => setErrorMessage(null)}
+                className="absolute top-4 right-4 p-2 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+
+              {/* Error icon */}
+              <div className="flex items-start gap-4 mb-4">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center">
+                  <AlertCircle className="w-6 h-6 text-orange-600" strokeWidth={2.5} />
+                </div>
+                <div className="flex-1 pt-1">
+                  <h3 className="text-lg font-bold text-gray-900 mb-2">
+                    Cannot Submit Behavior
+                  </h3>
+                  <p className="text-sm text-gray-600 leading-relaxed">
+                    {errorMessage}
+                  </p>
+                </div>
+              </div>
+
+              {/* Action button */}
+              <button
+                onClick={() => setErrorMessage(null)}
+                className="w-full mt-4 py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl transition-colors"
+              >
+                Got it
+              </button>
             </motion.div>
           </motion.div>
         )}

@@ -1,6 +1,7 @@
 /**
  * Base Supabase Types
  * Core type definitions
+ * Updated: 2026-05-05 - Added consent system tables
  */
 
 export type Json =
@@ -37,6 +38,11 @@ export interface StudentProfileCacheTable { Row: any; Insert: any; Update: any; 
 export interface UsersTable { Row: any; Insert: any; Update: any; Relationships: any[] }
 export interface StudentRiskAssessmentView { Row: any; Insert: any; Update: any; Relationships: any[] }
 
+export interface StudentCardsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ConsentFormsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface GuardianConsentsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ConsentAuditLogTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+
 export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5"
@@ -57,6 +63,11 @@ export type Database = {
       student_events: StudentEventsTable
       student_profile_cache: StudentProfileCacheTable
       users: UsersTable
+      user_profiles: UsersTable
+      student_cards: StudentCardsTable
+      consent_forms: ConsentFormsTable
+      guardian_consents: GuardianConsentsTable
+      consent_audit_log: ConsentAuditLogTable
     }
     Views: {
       mv_student_risk_assessment: StudentRiskAssessmentView

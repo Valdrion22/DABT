@@ -39,7 +39,119 @@ async function requireAccess(): Promise<
 }
 
 /* -------------------------------------------------------------- */
-/*  Card token generation                                          */
+/*  Card generation (NEW SYSTEM - student_cards table)            */
+/* -------------------------------------------------------------- */
+
+/**
+ * Generate student_cards with DABT:CARD:{uuid} format
+ * Replaces the old card_token system
+ */
+export async function generateStudentCards(studentIds: number[]) {
+  if (!Array.isArray(studentIds) || studentIds.length === 0) {
+    return { success: false, error: 'INVALID_INPUT' };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: 'UNAUTHORIZED' };
+
+  const { data: userData } = await supabase
+    .from('users')
+    .select('school_id, role')
+    .eq('id', user.id)
+    .single();
+  if (!userData) return { success: false, error: 'UNAUTHORIZED' };
+
+  const role = userData.role as string;
+  const schoolId = userData.school_id;
+
+  // Check permissions
+  if (!STUDENT_AFFAIRS_ROLES.includes(role as StudentAffairsRole)) {
+    return { success: false, error: 'FORBIDDEN' };
+  }
+
+  // Validate students belong to school
+  const { data: students, error: studentsError } = await supabase
+    .from('students')
+    .select('id')
+    .eq('school_id', schoolId)
+    .in('id', studentIds)
+    .eq('is_active', true)
+    .eq('is_deleted', false);
+
+  if (studentsError || !students || students.length === 0) {
+    return { success: false, error: 'NO_VALID_STUDENTS' };
+  }
+
+  const validStudentIds = students.map(s => s.id);
+  const issuedAt = new Date().toISOString();
+  const cards: Array<{ studentId: number; cardId: string; qrData: string }> = [];
+
+  // Generate cards for each student
+  for (const studentId of validStudentIds) {
+    try {
+      // Check if active card already exists
+      const { data: existingCard } = await supabase
+        .from('student_cards')
+        .select('id')
+        .eq('student_id', studentId)
+        .eq('school_id', schoolId)
+        .eq('status', 'active')
+        .single();
+
+      if (existingCard) {
+        // Use existing card
+        cards.push({
+          studentId,
+          cardId: existingCard.id,
+          qrData: `DABT:CARD:${existingCard.id}`
+        });
+        continue;
+      }
+
+      // Create new card
+      const { data: newCard, error: cardError } = await supabase
+        .from('student_cards')
+        .insert({
+          school_id: schoolId,
+          student_id: studentId,
+          status: 'active',
+          issued_by: user.id,
+          issued_at: issuedAt
+        })
+        .select('id')
+        .single();
+
+      if (cardError || !newCard) {
+        console.error(`Failed to create card for student ${studentId}:`, cardError);
+        continue;
+      }
+
+      cards.push({
+        studentId,
+        cardId: newCard.id,
+        qrData: `DABT:CARD:${newCard.id}`
+      });
+
+    } catch (error) {
+      console.error(`Error processing student ${studentId}:`, error);
+    }
+  }
+
+  revalidateCardPaths();
+
+  return {
+    success: true,
+    generated: cards.length,
+    failed: validStudentIds.length - cards.length,
+    cards
+  };
+}
+
+/* -------------------------------------------------------------- */
+/*  Card token generation (OLD SYSTEM - DEPRECATED)               */
 /* -------------------------------------------------------------- */
 
 export async function generateCardTokens(studentIds: number[]) {

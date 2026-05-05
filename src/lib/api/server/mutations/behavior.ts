@@ -96,13 +96,67 @@ export async function createBehaviorIncident(incident: unknown) {
     // Verify student belongs to teacher's school
     const { data: student } = await supabase
       .from('students')
-      .select('school_id')
+      .select('school_id, grade, section')
       .eq('id', validatedIncident.student_id)
       .single();
 
     if (!student || student.school_id !== teacher.school_id) {
       return { error: 'Student not found', success: false };
     }
+
+    // TIME RESTRICTION: For negative behaviors, check if within 40 minutes of last lesson
+    if (validatedIncident.type === 'negative') {
+      const now = new Date();
+      const currentTime = now.toTimeString().slice(0, 8); // HH:MM:SS
+      const dayOfWeek = now.getDay();
+
+      // Find the most recent lesson this teacher had with this student's class
+      const { data: recentLesson } = await supabase
+        .from('schedules')
+        .select('end_time, period_name')
+        .eq('teacher_id', session.user.id)
+        .eq('grade', student.grade)
+        .eq('section', student.section)
+        .eq('day_of_week', dayOfWeek)
+        .lte('end_time', currentTime)
+        .order('end_time', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (recentLesson) {
+        // Calculate time since lesson ended
+        const lessonEndTime = recentLesson.end_time; // HH:MM:SS
+        const [endHours, endMinutes, endSeconds] = lessonEndTime.split(':').map(Number);
+        const [nowHours, nowMinutes, nowSeconds] = currentTime.split(':').map(Number);
+        
+        const lessonEndInMinutes = endHours * 60 + endMinutes;
+        const nowInMinutes = nowHours * 60 + nowMinutes;
+        const minutesSinceLesson = nowInMinutes - lessonEndInMinutes;
+
+        // 40-minute window for negative behaviors
+        const TIME_WINDOW_MINUTES = 40;
+
+        if (minutesSinceLesson > TIME_WINDOW_MINUTES) {
+          return {
+            error: `Cannot submit negative behavior. You can only report negative behaviors within ${TIME_WINDOW_MINUTES} minutes after your lesson ends. Your last lesson with this student ended ${minutesSinceLesson} minutes ago.`,
+            success: false,
+          };
+        }
+
+        // If within window but getting close, add a warning in the response
+        if (minutesSinceLesson > TIME_WINDOW_MINUTES - 5) {
+          const remainingMinutes = TIME_WINDOW_MINUTES - minutesSinceLesson;
+          console.log(`Warning: Only ${remainingMinutes} minutes remaining to submit this behavior`);
+        }
+      } else {
+        // No recent lesson found - teacher didn't teach this student today
+        return {
+          error: 'Cannot submit negative behavior. You must have taught this student today to report a negative behavior. Positive behaviors can be submitted anytime.',
+          success: false,
+        };
+      }
+    }
+    // Note: Positive behaviors have no time restriction - can be submitted anytime
 
     // Create incident - use created_by (UUID) not person_id
     const { data, error } = await supabase

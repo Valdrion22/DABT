@@ -261,7 +261,7 @@ export function DashboardClient({
   }, [initialStats, scheduleData, pendingCounts, role]);
   
   // OPTIMIZED: Recent activity query with proper caching
-  const { data: activity = initialActivity } = useQuery({
+  const { data: activity = initialActivity, error: activityError } = useQuery({
     queryKey: ['dashboard-activity', schoolId],
     queryFn: async () => {
       if (!schoolId) return initialActivity;
@@ -271,6 +271,8 @@ export function DashboardClient({
       
       const supabase = createClient();
       const today = new Date().toISOString().split('T')[0];
+      
+      console.log('📊 Fetching activity for school:', schoolId);
       
       try {
         // OPTIMIZED: Only select needed fields, limit to 5 records
@@ -282,7 +284,12 @@ export function DashboardClient({
           .order('created_at', { ascending: false })
           .limit(5);
         
-        if (error) throw error;
+        if (error) {
+          console.error('❌ Activity query error:', error);
+          throw error;
+        }
+        
+        console.log('✅ Activity fetched:', recentExits?.length || 0, 'items');
         
         return (recentExits || []).map((exit: any) => ({
           type: 'exit',
@@ -303,6 +310,13 @@ export function DashboardClient({
     refetchOnWindowFocus: false,
     retry: 2,
   });
+  
+  // Log activity errors
+  useEffect(() => {
+    if (activityError) {
+      console.error('❌ Activity query error:', activityError);
+    }
+  }, [activityError]);
 
   // Manual refresh function (must be called before any conditional returns)
   const handleRefresh = useCallback(async () => {
