@@ -1210,7 +1210,7 @@ function FinalStep({
 function SummaryRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
   return (
     <div
-      className={`flex items-center justify-between py-2 ${last ? 'border-b border-slate-200 dark:border-slate-800'}`}
+      className={`flex items-center justify-between py-2 ${last ? '' : 'border-b border-slate-200 dark:border-slate-800'}`}
     >
       <span className="text-sm text-slate-600 dark:text-slate-400">{label}</span>
       <span className="text-sm font-bold text-slate-900 dark:text-white">{value}</span>

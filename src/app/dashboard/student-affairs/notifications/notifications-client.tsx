@@ -50,10 +50,9 @@ interface NotificationsPageClientProps {
   userId: string;
 }
 
-export function NotificationsPageClient({
-  const { t, language } = useLanguage();
- schoolId, userId }: NotificationsPageClientProps) {
+export function NotificationsPageClient({ schoolId, userId }: NotificationsPageClientProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   const { language } = useLanguage();
   const isRTL = language === 'ar';
   const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all');
@@ -298,9 +297,9 @@ export function NotificationsPageClient({
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    {f === 'all' && ({t.dashboard.all})}
-                    {f === 'unread' && ({t.dashboard.unread})}
-                    {f === 'read' && ({t.dashboard.read})}
+                    {f === 'all' && t.dashboard.all}
+                    {f === 'unread' && t.dashboard.unread}
+                    {f === 'read' && t.dashboard.read}
                   </button>
                 ))}
               </div>
@@ -312,24 +311,24 @@ export function NotificationsPageClient({
                 {t.dashboard.type}
               </label>
               <div className="flex flex-wrap gap-2">
-                {(['all', 'exit', 'behavior', 'attendance', 'health'] as const).map((t) => {
-                  const Icon = getTypeIcon(t);
+                {(['all', 'exit', 'behavior', 'attendance', 'health'] as const).map((type) => {
+                  const Icon = getTypeIcon(type);
                   return (
                     <button
-                      key={t}
-                      onClick={() => setTypeFilter(t)}
+                      key={type}
+                      onClick={() => setTypeFilter(type)}
                       className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${
-                        typeFilter === t
+                        typeFilter === type
                           ? 'bg-purple-600 text-white shadow-lg'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
-                      {t === 'all' && ({t.dashboard.all})}
-                      {t === 'exit' && ({t.dashboard.exit})}
-                      {t === 'behavior' && ({t.dashboard.behavior})}
-                      {t === 'attendance' && ({t.dashboard.attendance})}
-                      {t === 'health' && ({t.dashboard.health})}
+                      {type === 'all' && t.dashboard.all}
+                      {type === 'exit' && t.dashboard.exit}
+                      {type === 'behavior' && t.dashboard.behavior}
+                      {type === 'attendance' && t.dashboard.attendance}
+                      {type === 'health' && t.dashboard.health}
                     </button>
                   );
                 })}

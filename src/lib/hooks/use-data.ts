@@ -49,7 +49,7 @@ export function useInstantStudents(schoolId?: string) {
 /**
  * Alias for backward compatibility
  */
-export const useCachedStudent = useInstantStudent;
+export const useCachedStudent = useInstantStudents;
 
 /**
  * Get teachers instantly (<1ms)

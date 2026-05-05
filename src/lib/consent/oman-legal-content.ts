@@ -235,7 +235,12 @@ export function generateRightsList(language: 'ar' | 'en'): string {
     <li>
       <strong>${right.title}:</strong> ${right.description}
     </li>
-  `).join('ar' | 'en'): string {
+  `).join('');
+}
+
+// دالة لتوليد خيارات الموافقة
+// Function to generate consent options
+export function generateConsentOptions(language: 'ar' | 'en'): string {
   const options = OMAN_LEGAL_CONTENT.consentOptions[language];
   return options.map((option, index) => `
     <div class="checkbox-item">

@@ -147,7 +147,12 @@ export function SponsorsClient({ sponsors }: SponsorsClientProps) {
                       </h2>
                       <p className="text-sm text-muted-foreground">
                         {tierSponsors.length} {isRTL ? "شريك" : "partner"}
-                        {tierSponsors.length > 1 ? "s" : "gold" ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"}`}>
+                        {tierSponsors.length > 1 ? "s" : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={`grid gap-6 ${tier === "gold" ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"}`}>
                     {tierSponsors.map((sponsor) => (
                       <Card
                         key={sponsor.id}

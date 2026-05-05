@@ -25,7 +25,7 @@ export function ExcuseForm({
   const prefersReduced = useReducedMotion()
   const [excuseType, setExcuseType] = useState<RequestReason>(prefilledReason)
   const [durationMinutes, setDurationMinutes] = useState<number | null>(null)
-  const [notes, setNotes] = useState('text-red-500' : 'text-zinc-400'
+  const [notes, setNotes] = useState('')
 
   return (
     <motion.div

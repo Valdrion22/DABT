@@ -32,7 +32,19 @@ const InteractiveCard = forwardRef<HTMLDivElement, InteractiveCardProps>(
   ) => {
     const baseStyles = `
       relative rounded-2xl transition-all duration-300
-      ${interactive ? 'cursor-pointer' : 'hover:shadow-xl hover:-translate-y-1' : 'hover:shadow-2xl hover:-translate-y-2' : 'hover:border-purple-500 hover:shadow-lg' : 'hover:bg-white/90 hover:shadow-xl' : 'hover:shadow-xl hover:-translate-y-1' : '',
+      ${interactive ? 'cursor-pointer' : ''}
+    `;
+
+    const variantStyles = {
+      default: 'bg-white shadow-md hover:shadow-xl hover:-translate-y-1',
+      elevated: 'bg-white shadow-lg hover:shadow-2xl hover:-translate-y-2',
+      bordered: 'bg-white border-2 border-gray-200 hover:border-purple-500 hover:shadow-lg',
+      glass: 'bg-white/80 backdrop-blur-md hover:bg-white/90 hover:shadow-xl',
+      gradient: 'bg-gradient-to-br from-purple-50 to-blue-50 hover:shadow-xl hover:-translate-y-1',
+    };
+
+    const paddingStyles = {
+      none: '',
       sm: 'p-3',
       md: 'p-6',
       lg: 'p-8',
@@ -41,6 +53,26 @@ const InteractiveCard = forwardRef<HTMLDivElement, InteractiveCardProps>(
 
     const glowStyles = glow
       ? 'before:absolute before:inset-0 before:rounded-2xl before:bg-gradient-to-r before:from-purple-500 before:to-blue-500 before:opacity-0 hover:before:opacity-20 before:blur-xl before:transition-opacity before:-z-10'
-      : 'InteractiveCard';
+      : '';
+
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          baseStyles,
+          variantStyles[variant],
+          paddingStyles[padding],
+          glowStyles,
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </div>
+    );
+  }
+);
+
+InteractiveCard.displayName = 'InteractiveCard';
 
 export { InteractiveCard };

@@ -20,7 +20,6 @@ interface CardsOverviewClientProps {
 }
 
 export function CardsOverviewClient({
-  const { t, language } = useLanguage();
   schoolId,
   userId,
   userRole,

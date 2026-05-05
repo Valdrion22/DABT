@@ -366,7 +366,9 @@ export async function getAttendanceOverview(
           return {
             id: student.id,
             full_name_ar: student.full_name_ar,
-            full_name_en: student.full_name_en || 'lateStudents'];
+            full_name_en: student.full_name_en || '',
+          };
+        });
 
       return {
         totalStudents,

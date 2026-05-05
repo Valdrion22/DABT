@@ -37,7 +37,8 @@ export function ExitRequestClient() {
   const [isScanning, setIsScanning] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [requests, setRequests] = useState<ExitRequest[]>([]);
-  const [selectedDestination, setSelectedDestination] = useState<string>('create' | 'return'>('create');
+  const [selectedDestination, setSelectedDestination] = useState<string>('');
+  const [mode, setMode] = useState<'create' | 'return'>('create');
 
   // Load destinations
   useEffect(() => {

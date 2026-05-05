@@ -29,7 +29,16 @@ export function parseCardQRData(qrData: string): string | null {
     return null;
   }
   
-  const cardId = normalized.replace(QR_PREFIX, 'L' | 'M' | 'Q' | 'H';
+  const cardId = normalized.replace(QR_PREFIX, '');
+  return cardId || null;
+}
+
+/**
+ * QR Code generation options
+ */
+export interface QRCodeOptions {
+  size?: number;
+  errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
   darkColor?: string;
   lightColor?: string;
 }

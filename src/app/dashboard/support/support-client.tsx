@@ -29,7 +29,8 @@ interface SupportClientProps {
 
 export function SupportClient({ userRole, userName, userNameAr }: SupportClientProps) {
   const { t, language } = useTranslation();
-  const [searchQuery, setSearchQuery] = useState('ar' ? userNameAr : userName;
+  const [searchQuery, setSearchQuery] = useState('');
+  const displayName = language === 'ar' ? userNameAr : userName;
 
   const faqs = [
     {

@@ -26,7 +26,15 @@ export function RequestReasonPanel({
   const { t, isArabic } = useTranslation()
   const prefersReduced = useReducedMotion()
   const [selectedReason, setSelectedReason] = useState<RequestReason | null>(null)
-  const [customReason, setCustomReason] = useState('other' || customReason.trim().length > 0)
+  const [customReason, setCustomReason] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  // Show only the name in the current language
+  const displayName = isArabic ? student.nameAr : student.nameEn
+
+  const canSubmit =
+    selectedReason !== null &&
+    (selectedReason !== 'other' || customReason.trim().length > 0)
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -38,7 +46,22 @@ export function RequestReasonPanel({
       )
       onClose()
       setSelectedReason(null)
-      setCustomReason('auto', opacity: 1 }}
+      setCustomReason('')
+    } catch {
+      // Error shown via toast
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={
+            prefersReduced ? { opacity: 0 } : { height: 0, opacity: 0 }
+          }
+          animate={{ height: 'auto', opacity: 1 }}
           exit={
             prefersReduced ? { opacity: 0 } : { height: 0, opacity: 0 }
           }
@@ -49,11 +72,11 @@ export function RequestReasonPanel({
             {/* Header */}
             <div className="mb-4">
               <h3 className="text-sm font-medium text-zinc-900 mb-0.5">
-                طلب {displayName}
+                ??? {displayName}
               </h3>
               {currentTeacherName && currentClassName && (
                 <p className="text-xs text-zinc-500">
-                  حاليًا مع {currentTeacherName} في {currentClassName}
+                  ?????? ?? {currentTeacherName} ?? {currentClassName}
                 </p>
               )}
             </div>
@@ -61,7 +84,7 @@ export function RequestReasonPanel({
             {/* Reason picker */}
             <div className="mb-4">
               <label className="block text-xs font-medium text-zinc-600 mb-2.5">
-                السبب (مطلوب)
+                ????? (?????)
               </label>
               <ReasonToggleGroup
                 selected={selectedReason}
@@ -85,7 +108,7 @@ export function RequestReasonPanel({
                   transition-all duration-150
                 "
               >
-                إلغاء
+                ?????
               </button>
               <button
                 type="button"
@@ -100,7 +123,7 @@ export function RequestReasonPanel({
                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
                 "
               >
-                {isSubmitting ? 'جارٍ الإرسال...' : 'إرسال الطلب'}
+                {isSubmitting ? '???? ???????...' : '????? ?????'}
               </button>
             </div>
           </div>

@@ -25,7 +25,10 @@ export function CardsClient({ schoolId }: CardsClientProps) {
   const router = useRouter();
   const { t, language } = useTranslation();
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'expiring' | 'expired'>('all');
-  const [searchQuery, setSearchQuery] = useState('cards-summary', schoolId],
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const { data: summary, isLoading: summaryLoading } = useQuery({
+    queryKey: ['cards-summary', schoolId],
     queryFn: async () => {
       const response = await fetch('/api/leadership/cards');
       if (!response.ok) throw new Error('Failed to fetch');

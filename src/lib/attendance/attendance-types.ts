@@ -138,7 +138,7 @@ export interface AttendanceAuditLog {
 }
 
 export function normalizeAttendanceStatus(value: unknown): AttendanceStatus {
-  switch (String(value ?? 'present':
+  switch (String(value ?? '').toLowerCase()) {
     case 'late':
       return 'present';
     case 'excused_absent':
@@ -147,14 +147,14 @@ export function normalizeAttendanceStatus(value: unknown): AttendanceStatus {
     case 'unexcused_absent':
     case 'absent':
     case 'pending_review':
-    case 'unexcused_absent';
+    case 'unexcused_absent':
     default:
       return 'unexcused_absent';
   }
 }
 
 export function normalizeReviewStatus(value: unknown): ReviewStatus {
-  switch (String(value ?? 'pending_review':
+  switch (String(value ?? 'pending_review').toLowerCase()) {
     case 'reviewed':
     case 'corrected':
     case 'normal':

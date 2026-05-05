@@ -57,7 +57,11 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = 's related data using proper data provider
+      document.body.style.overflow = 'auto';
+    };
+  }, []);
+
+  // Fetch student's related data using proper data provider
   useEffect(() => {
     let cancelled = false;
 
@@ -183,7 +187,7 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
     ?.split(' ')
     .slice(0, 2)
     .map((n: string) => n[0])
-    .join('ST';
+    .join('') || 'ST';
 
   // Handle print with A4 optimization
   const handlePrint = () => {

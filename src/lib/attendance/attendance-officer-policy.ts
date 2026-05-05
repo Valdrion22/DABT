@@ -72,7 +72,7 @@ export function computeDailyAttendanceFromPeriods(
       return periodA - periodB;
     }
 
-    return String(a.scanned_at || ''));
+    return String(a.scanned_at || '').localeCompare(String(b.scanned_at || ''));
   });
 
   const statuses = sortedRecords.map((record) => normalizeAttendanceStatus(record.current_status || record.status));

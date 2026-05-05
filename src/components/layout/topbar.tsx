@@ -46,7 +46,14 @@ interface SearchFilter {
 export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
   const { language, t } = useLanguage();
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [searchQuery, setSearchQuery] = useState('free' | 'lesson' | 'break'>('lesson');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [status, setStatus] = useState<'free' | 'lesson' | 'break'>('lesson');
+  const [searchMode, setSearchMode] = useState<SearchMode>(null);
+  const [activeFilter, setActiveFilter] = useState<SearchFilter | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [showResults, setShowResults] = useState(false);
+  const [allStudents, setAllStudents] = useState<Student[]>([]);
+  const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
   
   // User avatar sign-out state
   const [isSignOutMode, setIsSignOutMode] = useState(false);
@@ -144,9 +151,17 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
       if (searchTerm) {
         filtered = filtered.filter(student =>
           student?.full_name_ar.toLowerCase().includes(searchTerm) ||
-          (student.full_name_en || '').toLowerCase().startsWith(searchTerm);
-          const bArStarts = b?.full_name_ar.toLowerCase().startsWith(searchTerm);
-          const bEnStarts = (b.full_name_en || 'attendance ')) {
+          (student.full_name_en || '').toLowerCase().includes(searchTerm)
+        );
+      }
+      
+      setShowResults(true);
+      setFilteredStudents(filtered);
+      return;
+    }
+    
+    // Handle attendance mode with filtering
+    if (query.startsWith('attendance ')) {
       setSearchMode('attendance');
       setShowFilters(true);
       const searchTerm = query.substring(11).trim().toLowerCase();
@@ -165,11 +180,24 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
       if (searchTerm) {
         filtered = filtered.filter(student =>
           student?.full_name_ar.toLowerCase().includes(searchTerm) ||
-          (student.full_name_en || '').toLowerCase().startsWith(searchTerm);
-          const bArStarts = b?.full_name_ar.toLowerCase().startsWith(searchTerm);
-          const bEnStarts = (b.full_name_en || 'student');
-      setShowFilters(false);
-      setShowResults(false);
+          (student.full_name_en || '').toLowerCase().includes(searchTerm)
+        );
+      }
+      
+      setShowResults(true);
+      setFilteredStudents(filtered);
+      return;
+    }
+    
+    // Regular search mode
+    if (query.length > 0) {
+      const filtered = allStudents.filter(student =>
+        student?.full_name_ar.toLowerCase().includes(query) ||
+        (student.full_name_en || '').toLowerCase().includes(query) ||
+        student.student_id?.toLowerCase().includes(query)
+      );
+      setShowResults(true);
+      setFilteredStudents(filtered);
     } else {
       setSearchMode(null);
       setShowFilters(false);
@@ -204,8 +232,15 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
       } else if (action === 'exit') {
         setSearchQuery('exit ');
       } else if (action === 'grade') {
-        setActiveFilter({ type: 'grade', value: 'class') {
-        setActiveFilter({ type: 'class', value: '');
+        setActiveFilter({ type: 'grade', value: '' });
+      } else if (action === 'class') {
+        setActiveFilter({ type: 'class', value: '' });
+      }
+    }
+  };
+  
+  const handleClearSearch = () => {
+    setSearchQuery('');
     setSearchMode(null);
     setActiveFilter(null);
     setShowFilters(false);
@@ -556,7 +591,8 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
               isSignOutMode 
                 ? 'h-10 px-4 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 shadow-lg ring-2 ring-red-100/50' 
                 : 'h-10 px-3 hover:bg-zinc-100/80'
-            } ${isSigningOut ? 'opacity-50 cursor-not-allowed' : 'topbar.signOut') : t('topbar.openUserMenu')}
+            } ${isSigningOut ? 'opacity-50 cursor-not-allowed' : ''}`}
+            aria-label={isSignOutMode ? t('topbar.signOut') : t('topbar.openUserMenu')}
           >
             {isSignOutMode ? (
               // Sign Out Mode
@@ -579,7 +615,7 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
                 <div className="relative w-8 h-8 flex-shrink-0">
                   <div className="w-full h-full rounded-full bg-gradient-to-br from-purple-600 via-purple-500 to-purple-400 shadow-lg ring-2 ring-purple-100/50 flex items-center justify-center">
                     <span className="text-xs font-bold text-white">
-                      {user?.name ? String(user.name).split(' ')[0][0] + (String(user.name).split(' ')[1]?.[0] || 'U'}
+                      {user?.name ? String(user.name).split(' ')[0][0] + (String(user.name).split(' ')[1]?.[0] || '') : 'U'}
                     </span>
                   </div>
                   <div className="absolute bottom-0 end-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white shadow-md" />

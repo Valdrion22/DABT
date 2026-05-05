@@ -80,7 +80,10 @@ export function HistoryClient({ role, schoolId, teacherId, initialStats }: Histo
   const { t, language } = useLanguage();
   const [dateRange, setDateRange] = useState<DateRange>('today');
   const [selectedType, setSelectedType] = useState<EventType | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('history-events', schoolId, dateRange, selectedType, teacherId],
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const { data: events = [], isLoading, refetch, isRefetching } = useQuery({
+    queryKey: ['history-events', schoolId, dateRange, selectedType, teacherId],
     queryFn: async () => {
       const supabase = createClient();
       const allEvents: HistoryEvent[] = [];
@@ -237,6 +240,7 @@ export function HistoryClient({ role, schoolId, teacherId, initialStats }: Histo
 
       return allEvents;
     },
+    enabled: !!schoolId,
     staleTime: PERFORMANCE_BUDGETS.STALE_TIME,
     gcTime: PERFORMANCE_BUDGETS.GC_TIME,
     refetchInterval: false,

@@ -155,7 +155,12 @@ export function AudienceSection() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.08 }}
               className={`relative rounded-3xl p-6 lg:p-7 transition-all ${
-                i === 1 ? 'md:-translate-y-3' : 'linear-gradient(180deg, #C4B5FD 0%, #A78BFA 60%, #8B5CF6 100%)',
+                i === 1 ? 'md:-translate-y-3' : ''
+              }`}
+              style={
+                i === 1
+                  ? {
+                      background: 'linear-gradient(180deg, #C4B5FD 0%, #A78BFA 100%)',
                       boxShadow: '0 20px 50px rgba(124,58,237,0.25)',
                     }
                   : {

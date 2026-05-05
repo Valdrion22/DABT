@@ -396,11 +396,10 @@ const SUCCESS = "#58CC02"; // Parrot Green
 const WARNING = "#FF9600"; // Mango Orange
 
 export default function LoginPage() {
-  const { t, language } = useLanguage();
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [mode, setMode] = useState<"login" | "forgot" | "check-email" | "no-account">("login");
-  const [language, setLanguage] = useState<"ar" | "en">("ar");
+  const [lang, setLang] = useState<"ar" | "en">("ar");
   const [usernameOrEmail, setUsernameOrEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -611,7 +610,7 @@ export default function LoginPage() {
   };
 
   // Translation helper
-  const t = (ar: string, en: string) => (language === "ar" ? ar : en);
+  const t = (ar: string, en: string) => (lang === "ar" ? ar : en);
 
   // Show loading while checking auth
   if (checkingAuth) {
@@ -1540,7 +1539,9 @@ export default function LoginPage() {
                       onChange={(e) => setRememberMe(e.target.checked)}
                       style={{ position: "absolute", opacity: 0, width: 0, height: 0 }}
                     />
-                    <span className={`ck-box ${rememberMe ? "checked" : "ck-check"
+                    <span className={`ck-box ${rememberMe ? "checked" : ""}`}>
+                      <svg
+                        className="ck-check"
                         width="10"
                         height="10"
                         viewBox="0 0 10 10"

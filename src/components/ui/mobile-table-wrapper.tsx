@@ -16,8 +16,11 @@ interface MobileTableWrapperProps {
 }
 
 export function MobileTableWrapper({
+  children,
+  className = '',
+}: MobileTableWrapperProps) {
   const { t, language } = useLanguage();
- children, className = 'ar';
+  const isRTL = language === 'ar';
   const [showHint, setShowHint] = useState(true);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);

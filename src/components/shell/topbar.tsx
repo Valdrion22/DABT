@@ -57,7 +57,14 @@ export function Topbar({
   const panelNotifications = notifications.map(n => ({
     id: n.id,
     title: n.student_name || 'Notification',
-    message: n.status || 'scroll', handleScroll, { passive: true });
+    message: n.status || '',
+    time: getTimeAgo(n.created_at),
+    read: n.is_read || false,
+  }));
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 8);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -86,9 +93,9 @@ export function Topbar({
   }, [toggleLocale, onSettingsOpen]);
 
   const searchPlaceholder = isRTL
-    ? 'ابحث عن الطالب، أو اكتب "خروج" أو "حضور"...'
+    ? '???? ?? ??????? ?? ???? "????" ?? "????"...'
     : 'Search students, type \'exit\' or \'attendance\'...';
-  const inClassText = isRTL ? 'في الحصة' : 'In Class';
+  const inClassText = isRTL ? '?? ?????' : 'In Class';
   const locale = language;
 
   return (
@@ -151,7 +158,7 @@ export function Topbar({
             aria-label="Toggle language"
           >
             <Globe className="w-4 h-4" />
-            <span className="hidden xl:inline">{locale === 'ar' ? 'English' : 'العربية'}</span>
+            <span className="hidden xl:inline">{locale === 'ar' ? 'English' : '???????'}</span>
           </button>
         </div>
 

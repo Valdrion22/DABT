@@ -5,9 +5,8 @@ import { formatScanTime } from '../_utils/formatScanTime'
 // Hook to update "X minutes ago" text every 60 seconds
 export function useLastScanTicker(lastScanAt: string | undefined, locale: 'ar' | 'en' = 'ar'): string {
   const [formattedTime, setFormattedTime] = useState<string>(() => {
-    if (!lastScanAt) return '')
-      return
-    }
+    if (!lastScanAt) return ''
+    return formatScanTime(lastScanAt, locale)
 
     // Update immediately
     setFormattedTime(formatScanTime(lastScanAt, locale))

@@ -40,7 +40,7 @@ export function TeacherCardsClient({ schoolId, teacherId, userId, school, classe
   const { language } = useTranslation();
   const [printMode, setPrintMode] = useState<PrintMode | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('teacher' });
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Fetch students based on mode
   const { data: students, isLoading, refetch } = useQuery({

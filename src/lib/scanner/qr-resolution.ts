@@ -58,7 +58,12 @@ export async function resolveStudentFromCardQR(
 
     // Format 1: DABT:CARD:{uuid} (student_cards table)
     if (normalized.startsWith('DABT:CARD:')) {
-      const cardId = normalized.replace('DABT:CARD:', 'invalid_qr',
+      const cardId = normalized.replace('DABT:CARD:', '');
+      
+      if (!cardId || cardId.length < 10) {
+        return {
+          ok: false,
+          result: 'invalid_qr',
           message: 'Invalid card ID format'
         };
       }
@@ -348,7 +353,9 @@ export function validateQRFormat(rawPayload: string): {
 
   // DABT:CARD format
   if (normalized.startsWith('DABT:CARD:')) {
-    const cardId = normalized.replace('DABT:CARD:', 'DABT:CARD' };
+    const cardId = normalized.replace('DABT:CARD:', '');
+    if (cardId && cardId.length >= 10) {
+      return { valid: true };
     }
     return { valid: false, error: 'Invalid card ID format' };
   }

@@ -72,8 +72,11 @@ export function NotificationCard({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
+      onClick={onClick}
       className={`group relative border-b border-zinc-100 transition-all ${
-        onClick ? 'cursor-pointer' : 'bg-gradient-to-r from-white to-zinc-50/50' : 'rtl' : 'ltr'}
+        onClick ? 'cursor-pointer' : ''
+      } ${config.bgHover} ${!read ? 'bg-gradient-to-r from-white to-zinc-50/50' : ''}`}
+      dir={isRTL ? 'rtl' : 'ltr'}
     >
       <div className="flex items-start gap-4 p-4">
         {/* Icon */}

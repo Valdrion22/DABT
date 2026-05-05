@@ -25,7 +25,6 @@ interface ReferralsClientProps {
 }
 
 export function ReferralsClient({
-  const { t, language } = useLanguage();
   schoolId,
   userId,
   userRole,

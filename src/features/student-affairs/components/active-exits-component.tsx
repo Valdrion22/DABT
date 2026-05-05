@@ -31,8 +31,10 @@ interface ActiveExitsComponentProps {
 }
 
 export function ActiveExitsComponent({
+  schoolId,
+  isRTL = true
+}: ActiveExitsComponentProps) {
   const { t, language } = useLanguage();
- schoolId, isRTL = true }: ActiveExitsComponentProps) {
   const [currentTime, setCurrentTime] = useState(new Date());
 
   // Update current time every second for real-time countdown

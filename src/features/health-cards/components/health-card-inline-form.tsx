@@ -91,9 +91,8 @@ export function HealthCardInlineForm({
   );
   const [internalNote, setInternalNote] = useState('');
   const [emergencyInstruction, setEmergencyInstruction] = useState('');
-  const [endDate, setEndDate] = useState('block' | 'replace'>(
-    'block'
-  );
+  const [endDate, setEndDate] = useState('');
+  const [conflictResolution, setConflictResolution] = useState<'block' | 'replace'>('block');
 
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
 

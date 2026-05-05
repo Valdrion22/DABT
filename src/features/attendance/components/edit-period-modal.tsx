@@ -118,7 +118,26 @@ export function EditPeriodModal({
       return;
     }
 
-    setError('present',
+    setError('');
+
+    mutation.mutate({
+      recordId: data.recordId,
+      studentId: data.studentId,
+      schoolId,
+      date,
+      periodId: data.periodId,
+      periodNumber: data.periodNumber,
+      newStatus,
+      reason: reason.trim(),
+      notes: notes.trim() || undefined,
+    });
+  };
+
+  if (!data) return null;
+
+  const statusOptions = [
+    {
+      value: 'present',
       label: 'حاضر',
       labelEn: 'Present',
       icon: Check,

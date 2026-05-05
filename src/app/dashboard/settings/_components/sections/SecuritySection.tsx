@@ -20,7 +20,13 @@ export function SecuritySection() {
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
-    confirmPassword: "");
+    newPassword: "",
+    confirmPassword: ""
+  });
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
   const [toastType, setToastType] = useState<"success" | "error">("success");
 
   const validatePassword = (password: string): { valid: boolean; message: string } => {
@@ -36,7 +42,12 @@ export function SecuritySection() {
     if (!/[0-9]/.test(password)) {
       return { valid: false, message: "كلمة المرور يجب أن تحتوي على رقم واحد على الأقل" };
     }
-    return { valid: true, message: "يرجى ملء جميع الحقول", "error");
+    return { valid: true, message: "كلمة المرور قوية" };
+  };
+
+  const handleChangePassword = async () => {
+    if (!passwordData.currentPassword || !passwordData.newPassword || !passwordData.confirmPassword) {
+      showToastMessage("يرجى ملء جميع الحقول", "error");
       return;
     }
 
@@ -75,7 +86,10 @@ export function SecuritySection() {
       // Clear form
       setPasswordData({
         currentPassword: "",
-        confirmPassword: "تم تغيير كلمة المرور بنجاح", "success");
+        newPassword: "",
+        confirmPassword: ""
+      });
+      showToastMessage("تم تغيير كلمة المرور بنجاح", "success");
     } catch (error: any) {
       showToastMessage(error.message || "فشل تغيير كلمة المرور", "error");
     } finally {

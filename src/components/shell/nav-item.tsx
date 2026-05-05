@@ -56,7 +56,9 @@ export function NavItem({ item, collapsed = false }: NavItemProps) {
   );
 
   const baseClasses = `group relative flex items-center gap-2.5 h-11 px-2 rounded-xl transition-all duration-200 ${
-    collapsed ? 'justify-center' : 'bg-purple-50/80' : 'hover:bg-zinc-50'
+    collapsed ? 'justify-center' : ''
+  } ${isActive ? 'bg-purple-50/80' : ''} ${
+    !item.disabled && !isActive ? 'hover:bg-zinc-50' : ''
   } ${item.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`;
 
   if (item.disabled) {

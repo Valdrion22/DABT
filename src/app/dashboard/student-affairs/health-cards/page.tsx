@@ -8,11 +8,26 @@ import { QRCodeSVG } from 'qrcode.react';
 
 export default function HealthCardsPage() {
   const [students, setStudents] = useState<any[]>([]);
-  const [search, setSearch] = useState('permanent',
+  const [search, setSearch] = useState('');
+  const [selectedStudent, setSelectedStudent] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({
+    cardType: 'permanent',
     bathroomAnytime: false,
     allowMultipleExitsWithoutMisuseReport: false,
     earlyBuildingEntry: false,
-    publicOperationalNote: 'students')
+    publicOperationalNote: ''
+  });
+  const [result, setResult] = useState<any>(null);
+
+  const supabase = createClient();
+
+  useEffect(() => {
+    if (search.length > 2) {
+      const delay = setTimeout(async () => {
+        setLoading(true);
+        const { data } = await supabase
+          .from('students')
           .select('id, full_name_ar, full_name_en, grade, section')
           .or(`full_name_ar.ilike.%${search}%,full_name_en.ilike.%${search}%`)
           .limit(10);
@@ -141,7 +156,7 @@ export default function HealthCardsPage() {
               <div className="border rounded-xl p-6 bg-gray-50 dark:bg-gray-900 inline-block text-left mb-6">
                 <div className="text-center mb-4">
                   <p className="font-bold">{selectedStudent.full_name_ar}</p>
-                  <p className="text-sm text-blue-600 font-medium">بطاقة صحية / Health Card</p>
+                  <p className="text-sm text-blue-600 font-medium">????? ???? / Health Card</p>
                 </div>
                 <div className="bg-white p-4 rounded-lg shadow-sm mx-auto w-fit mb-4">
                   <QRCodeSVG value={result.credential.qr_payload} size={150} level="H" />

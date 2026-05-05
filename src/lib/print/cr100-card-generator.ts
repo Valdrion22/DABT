@@ -74,7 +74,13 @@ async function generateQRDataURL(data: string, sizePX: number): Promise<string> 
   } catch (error) {
 
     console.error('QR generation error:', error);
-    return 'ar' | 'en' = 'ar'
+    return '';
+  }
+}
+
+export async function generateCR100Card(
+  student: any,
+  language: 'ar' | 'en' = 'ar'
 ): Promise<string> {
   const isRTL = language === 'ar';
   

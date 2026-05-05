@@ -31,7 +31,11 @@ export function BehaviorScannerClient() {
   const [records, setRecords] = useState<BehaviorRecord[]>([]);
   const [behaviorType, setBehaviorType] = useState<'positive' | 'negative'>('positive');
   const [severityLevel, setSeverityLevel] = useState<'minor' | 'moderate' | 'major'>('minor');
-  const [description, setDescription] = useState('Please enter a description');
+  const [description, setDescription] = useState('');
+
+  const handleScan = async (result: ScanResult) => {
+    if (!description.trim()) {
+      alert('Please enter a description');
       return;
     }
 
@@ -67,7 +71,10 @@ export function BehaviorScannerClient() {
         };
 
         setRecords((prev) => [record, ...prev]);
-        setDescription('Behavior recording error:', error);
+        setDescription('');
+      }
+    } catch (error) {
+      console.error('Behavior recording error:', error);
     } finally {
       setIsProcessing(false);
     }

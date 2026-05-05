@@ -7,12 +7,29 @@ import { SettingsSectionShell } from "../SettingsSectionShell";
 
 export function AccountSection() {
   const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const [deleteConfirmText, setDeleteConfirmText] = useState("DELETE") return;
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [isClearing, setIsClearing] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
+  const handleExport = async () => {
+    setIsExporting(true);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    setIsExporting(false);
+  };
+
+  const handleSignOutAll = async () => {
+    setIsSigningOut(true);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    setIsSigningOut(false);
+  };
+
+  const handleClearHistory = async () => {
     setIsClearing(true);
     await new Promise((resolve) => setTimeout(resolve, 2000));
     setShowClearConfirm(false);
-    setDeleteConfirmText("/sign-in";
+    setDeleteConfirmText("");
+    setIsClearing(false);
   };
 
   return (
@@ -190,7 +207,9 @@ export function AccountSection() {
                 <button
                   onClick={() => {
                     setShowClearConfirm(false);
-                    setDeleteConfirmText("px-6 py-4 text-gray-700 bg-gray-100 hover:bg-gray-200 font-semibold rounded-2xl transition-all"
+                    setDeleteConfirmText("");
+                  }}
+                  className="px-6 py-4 text-gray-700 bg-gray-100 hover:bg-gray-200 font-semibold rounded-2xl transition-all"
                 >
                   إلغاء
                 </button>

@@ -29,7 +29,9 @@ export const SearchInput = forwardRef<SearchInputHandle, SearchInputProps>(
     }, [])
 
     const handleClear = () => {
-      onChange('vibrate' in navigator) {
+      onChange('')
+      inputRef.current?.focus()
+      if ('vibrate' in navigator) {
         navigator.vibrate(10)
       }
     }

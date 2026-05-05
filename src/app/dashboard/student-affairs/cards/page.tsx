@@ -1,14 +1,42 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { issueStudentCard, reissueStudentCard, getStudentCards } from '@/features/student-cards/student-card.service.server';
-import { Loader2, Printer, ShieldAlert, CreditCard } from 'lucide-react';
+import { Loader2, Printer, CreditCard } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 
+interface Student {
+  id: number;
+  full_name_ar: string | null;
+  full_name_en: string | null;
+  grade: number | string | null;
+  section: string | null;
+}
+
+interface StudentCard {
+  id: string | number;
+  created_at: string;
+  status: string;
+  qr_credentials?: {
+    qr_payload?: string;
+  } | null;
+}
+
 export default function CardsManagementPage() {
-  const [students, setStudents] = useState<any[]>([]);
-  const [search, setSearch] = useState('students')
+  const [students, setStudents] = useState<Student[]>([]);
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [cards, setCards] = useState<StudentCard[]>([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (search.trim()) {
+      const delay = setTimeout(async () => {
+        setLoading(true);
+        const supabase = createClient();
+        const { data } = await supabase
+          .from('students')
           .select('id, full_name_ar, full_name_en, grade, section')
           .or(`full_name_ar.ilike.%${search}%,full_name_en.ilike.%${search}%`)
           .limit(10);
@@ -28,7 +56,7 @@ export default function CardsManagementPage() {
     setLoading(false);
   };
 
-  const handleSelectStudent = (student: any) => {
+  const handleSelectStudent = (student: Student) => {
     setSelectedStudent(student);
     loadCards(student.id);
   };
@@ -50,7 +78,7 @@ export default function CardsManagementPage() {
     setLoading(false);
   };
 
-  const activeCard = cards.find(c => c.status === 'active');
+  const activeCard = cards.find((c) => c.status === 'active');
 
   return (
     <div className="max-w-4xl mx-auto p-4 space-y-6">
@@ -118,7 +146,7 @@ export default function CardsManagementPage() {
                   <p className="text-sm text-gray-500">Grade {selectedStudent.grade} - Section {selectedStudent.section}</p>
                 </div>
                 <div className="bg-white p-4 rounded-lg shadow-sm">
-                  <QRCodeSVG value={activeCard.qr_credentials?.qr_payload} size={150} level="H" />
+                  <QRCodeSVG value={activeCard.qr_credentials?.qr_payload || ''} size={150} level="H" />
                 </div>
                 <p className="text-xs text-gray-400">بطاقة طالب / Student Card</p>
                 <p className="text-[10px] text-gray-300">by DABT</p>
@@ -146,7 +174,7 @@ export default function CardsManagementPage() {
                 </tr>
               </thead>
               <tbody className="divide-y dark:divide-gray-700">
-                {cards.map(c => (
+                {cards.map((c) => (
                   <tr key={c.id}>
                     <td className="py-2">{new Date(c.created_at).toLocaleDateString()}</td>
                     <td className="py-2">

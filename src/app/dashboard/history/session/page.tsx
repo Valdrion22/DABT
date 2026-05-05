@@ -315,7 +315,11 @@ function SessionDetailsContent() {
               >
                 {/* Avatar */}
                 <div className="w-12 h-12 rounded-full bg-zinc-200 flex items-center justify-center text-zinc-600 font-medium">
-                  {String(student.name).split(" ").map((n: string) => n[0]).join("flex-1">
+                  {String(student.name).split(" ").map((n: string) => n[0]).join("")}
+                </div>
+
+                {/* Student Info */}
+                <div className="flex-1">
                   <div className="font-medium text-zinc-900">{student.name}</div>
                   <div className="text-sm text-zinc-500">ID: {student.studentId}</div>
                 </div>

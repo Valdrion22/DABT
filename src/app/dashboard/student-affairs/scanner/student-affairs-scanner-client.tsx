@@ -8,10 +8,10 @@
 
 import { useState } from 'react';
 import { UniversalScanner, ScanResult } from '@/components/scanner/universal-scanner';
-import { UserCheck, UserPlus, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
+import { UserPlus, UserCheck, CheckCircle2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-interface ReferralRecord {
+interface StudentAffairsRecord {
   studentId: number;
   studentName: string;
   studentNameAr: string;
@@ -19,84 +19,63 @@ interface ReferralRecord {
   photoUrl?: string;
   recordedAt: Date;
   action: 'create' | 'arrival';
+  reason?: string;
+  referralId?: string;
   message: string;
   messageAr: string;
-  referralId?: string;
-  reason?: string;
 }
 
 export function StudentAffairsScannerClient() {
   const router = useRouter();
   const [isScanning, setIsScanning] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [records, setRecords] = useState<ReferralRecord[]>([]);
+  const [records, setRecords] = useState<StudentAffairsRecord[]>([]);
   const [mode, setMode] = useState<'create' | 'arrival'>('create');
-  const [reason, setReason] = useState('create') {
-        if (!reason.trim()) {
-          alert('Please enter a reason for the referral');
-          setIsProcessing(false);
-          return;
-        }
+  const [reason, setReason] = useState('');
 
-        // Create referral
-        const response = await fetch('/api/scanner/referral', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'create',
-            rawPayload: result.qrPayload,
-            reason,
-          }),
-        });
+  const handleScan = async (result: ScanResult) => {
+    if (mode === 'create' && !reason.trim()) {
+      alert('Please enter a reason for the referral');
+      return;
+    }
 
-        const data = await response.json();
+    setIsProcessing(true);
 
-        if (data.ok && data.student && data.referral) {
-          const record: ReferralRecord = {
-            studentId: data.student.id,
-            studentName: data.student.name,
-            studentNameAr: data.student.nameAr,
-            className: data.student.className,
-            photoUrl: data.student.photoUrl,
-            recordedAt: new Date(),
-            action: 'create',
-            message: data.message,
-            messageAr: data.messageAr,
-            referralId: data.referral.id,
-            reason,
-          };
+    try {
+      const response = await fetch('/api/scanner/student-affairs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rawPayload: result.qrPayload,
+          action: mode,
+          reason: mode === 'create' ? reason : undefined,
+        }),
+      });
 
-          setRecords((prev) => [record, ...prev]);
-          setReason('/api/scanner/referral', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'arrival',
-            rawPayload: result.qrPayload,
-          }),
-        });
+      const data = await response.json();
 
-        const data = await response.json();
+      if (data.ok && data.student) {
+        const record: StudentAffairsRecord = {
+          studentId: data.student.id,
+          studentName: data.student.name,
+          studentNameAr: data.student.nameAr,
+          className: data.student.className,
+          photoUrl: data.student.photoUrl,
+          recordedAt: new Date(),
+          action: mode,
+          reason: mode === 'create' ? reason : undefined,
+          referralId: data.referralId,
+          message: data.message,
+          messageAr: data.messageAr,
+        };
 
-        if (data.ok && data.student) {
-          const record: ReferralRecord = {
-            studentId: data.student.id,
-            studentName: data.student.name,
-            studentNameAr: data.student.nameAr,
-            className: data.student.className,
-            photoUrl: data.student.photoUrl,
-            recordedAt: new Date(),
-            action: 'arrival',
-            message: data.message,
-            messageAr: data.messageAr,
-            referralId: data.referral?.id,
-          };
-
-          setRecords((prev) => [record, ...prev]);
+        setRecords((prev) => [record, ...prev]);
+        
+        if (mode === 'create') {
+          setReason('');
         }
       }
     } catch (error) {
-
       console.error('Student affairs scanner error:', error);
     } finally {
       setIsProcessing(false);

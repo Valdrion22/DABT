@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Users, Grid3x3, List, Search, Filter, TrendingUp, TrendingDown, AlertTriangle, Award } from 'lucide-react';
+import { Users, Grid3x3, List, Search, Filter, TrendingUp, AlertTriangle, Award } from 'lucide-react';
 import { StudentCard } from '@/features/students/components/student-card';
 import { StudentListItem } from '@/features/students/components/student-list-item';
 import { StudentProfileModal } from '@/features/students/components/student-profile-modal';
@@ -18,7 +18,9 @@ interface StudentsClientProps {
 export function StudentsClient({ students }: StudentsClientProps) {
   const { t, isRTL } = useTranslation();
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
-  const [searchQuery, setSearchQuery] = useState('all' | 'low' | 'medium' | 'high'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterRisk, setFilterRisk] = useState<'all' | 'low' | 'medium' | 'high'>('all');
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
   // Filter and search students
   const filteredStudents = useMemo(() => {

@@ -34,7 +34,7 @@ function Toggle({ label, description, checked, onChange, disabled }: ToggleProps
         disabled={disabled}
         className={`
           relative w-12 h-7 rounded-full transition-colors duration-200 flex-shrink-0
-          ${disabled ? "opacity-50 cursor-not-allowed" : "bg-[#34c759] dark:bg-purple-600" : "bg-[#e5e5ea] dark:bg-zinc-700"}
+          ${disabled ? "opacity-50 cursor-not-allowed" : checked ? "bg-[#34c759] dark:bg-purple-600" : "bg-[#e5e5ea] dark:bg-zinc-700"}
         `}
       >
         <motion.div
@@ -60,7 +60,15 @@ export function PreferencesSection() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState("users")
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    const loadPreferences = async () => {
+      if (!user?.id) return;
+
+      try {
+        const { data, error } = await supabase
+          .from("users")
           .select("preferred_language, theme")
           .eq("id", user.id)
           .single();
@@ -76,12 +84,11 @@ export function PreferencesSection() {
           });
         }
       } catch (error) {
-
         console.error("Error loading preferences:", error);
       } finally {
         setIsLoading(false);
       }
-    }
+    };
 
     if (!authLoading) {
       loadPreferences();

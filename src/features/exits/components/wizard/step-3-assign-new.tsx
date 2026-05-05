@@ -226,7 +226,7 @@ export function Step3Assign({
                 onDragStart={() => handleDragStart(student.id)}
                 onDragEnd={handleDragEnd}
                 className={`bg-white rounded-xl p-4 cursor-move transition-all ${
-                  isDragging ? 'opacity-50 scale-95' : 'opacity-50' : 'hover:shadow-lg hover:scale-105'}`}
+                  isDraggisDragging ? 'opacity-50 scale-95' : 'hover:shadow-lg hover:scale-105'}`}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center font-bold text-purple-700">

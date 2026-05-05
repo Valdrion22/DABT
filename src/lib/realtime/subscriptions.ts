@@ -85,7 +85,8 @@ export function subscribeToTable(options: SubscriptionOptions): () => void {
   // Subscribe
   channel.subscribe((status, err) => {
     if (status === 'SUBSCRIBED') {
-      console.log(`[Realtime] Subscribed to ${table}`, filter || 'CHANNEL_ERROR') {
+      console.log(`[Realtime] Subscribed to ${table}`, filter || 'all');
+    } else if (status === 'CHANNEL_ERROR') {
       console.error(`[Realtime] Error subscribing to ${table}`, {
         channel: channelName,
         filter: filter || null,

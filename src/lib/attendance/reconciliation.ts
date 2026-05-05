@@ -124,7 +124,8 @@ function exitEndTime(exit: ApprovedExitLike) {
 }
 
 function cardType(card: ActiveCardLike): 'health_card' | 'exit_card' | 'project_card' {
-  const raw = String(card.card_type ?? card.condition_type ?? 'project')) return 'project_card';
+  const raw = String(card.card_type ?? card.condition_type ?? 'project');
+  if (raw.includes('project')) return 'project_card';
   if (raw.includes('exit')) return 'exit_card';
   return 'health_card';
 }

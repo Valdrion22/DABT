@@ -23,7 +23,7 @@ export default async function Image() {
           alignItems: 'center',
           justifyContent: 'center',
           color: 'white',
-          fontFamily: 'system-ui',
+          fontFamily: 'Arial, sans-serif',
         }}
       >
         <div style={{ fontSize: 140, fontWeight: 'bold', marginBottom: 20 }}>
@@ -31,9 +31,6 @@ export default async function Image() {
         </div>
         <div style={{ fontSize: 48, opacity: 0.9 }}>
           School Management System
-        </div>
-        <div style={{ fontSize: 36, opacity: 0.8, marginTop: 20 }}>
-          نظام إدارة المدارس
         </div>
       </div>
     ),

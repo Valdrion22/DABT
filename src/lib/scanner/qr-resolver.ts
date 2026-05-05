@@ -45,7 +45,8 @@ function parseStudentQR(rawPayload: string): ParsedQR {
 
   // Canonical card format: DABT:CARD:{uuid}
   if (trimmed.startsWith('DABT:CARD:')) {
-    const cardId = trimmed.replace('DABT:CARD:', 'card_id', cardId };
+    const cardId = trimmed.replace('DABT:CARD:', '');
+    return { type: 'card', card_id: cardId };
   }
 
   // Token format: STUDENT:{id} or STUDENT:{id}:{token}

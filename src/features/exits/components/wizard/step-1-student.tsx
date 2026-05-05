@@ -352,7 +352,8 @@ export function Step1Student({
               }`}
             >
               {canContinue 
-                ? `Continue with ${selectedIds.length} student${selectedIds.length > 1 ? 's' : 'Select at least one student'
+                ? `Continue with ${selectedIds.length} student${selectedIds.length > 1 ? 's' : ''}`
+                : 'Select at least one student'
               }
             </motion.button>
           </div>

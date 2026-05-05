@@ -26,7 +26,11 @@ interface IncidentListProps {
 export function IncidentList({ incidents, isLoading = false, onIncidentClick }: IncidentListProps) {
   const { t, language } = useLanguage();
   const [filter, setFilter] = useState<'all' | 'positive' | 'negative'>('all');
-  const [search, setSearch] = useState('all' || incident.type === filter;
+  const [search, setSearch] = useState<'all' | 'positive' | 'negative'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredIncidents = incidents.filter((incident) => {
+    const matchesFilter = filter === 'all' || incident.type === filter;
     const matchesSearch = incident.studentName.toLowerCase().includes(search.toLowerCase()) ||
                          incident.incidentType.toLowerCase().includes(search.toLowerCase());
     return matchesFilter && matchesSearch;

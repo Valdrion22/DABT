@@ -33,25 +33,22 @@ const ROLE_DISPLAY_LABELS: Record<AppRole, string> = {
 };
 
 const ROLE_DISPLAY_LABELS_AR: Record<AppRole, string> = {
-  teacher: 'معلم',
-  principal: 'مدير',
-  vice_principal: 'نائب المدير',
-  student_affairs: 'شؤون الطلاب',
-  attendance_officer: 'مسؤول الحضور',
-  activities_specialist: 'أخصائي الأنشطة',
-  yard_supervisor: 'مشرف الساحة',
-  parent: 'ولي أمر',
-  staff: 'موظف',
-  admin: 'مسؤول',
+  teacher: 'Teacher',
+  principal: 'Principal',
+  vice_principal: 'Vice Principal',
+  student_affairs: 'Student Affairs',
+  attendance_officer: 'Attendance Officer',
+  activities_specialist: 'Activities Specialist',
+  yard_supervisor: 'Yard Supervisor',
+  parent: 'Parent',
+  staff: 'Staff',
+  admin: 'Admin',
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isOnline = useOnlineStatus();
   const supabaseAuth = useSupabaseAuth();
-
-  // Remove aggressive redirect - let middleware and page-level auth handle redirects
-  // This was causing premature sign-outs during session refresh
 
   const signOut = useCallback(async () => {
     try {
@@ -72,15 +69,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user = {
       id: supabaseAuth.user.id,
       name: supabaseAuth.user.fullNameEn || supabaseAuth.user.fullNameAr || 'User',
-      nameAr: supabaseAuth.user.fullNameAr || supabaseAuth.user.fullNameEn || 'مستخدم',
+      nameAr: supabaseAuth.user.fullNameAr || supabaseAuth.user.fullNameEn || 'User',
       role: ROLE_DISPLAY_LABELS[userRole],
       roleAr: ROLE_DISPLAY_LABELS_AR[userRole],
-      email: supabaseAuth.user.email || '🔐 Auth Context Session:', {
-      userId: session.userId,
-      personId: session.personId,
-      role: session.role,
-      schoolId: session.schoolId
-    });
+      email: supabaseAuth.user.email || '',
+      avatarUrl: supabaseAuth.user.avatarUrl,
+      isOnline,
+    };
+
+    session = {
+      userId: supabaseAuth.user.id,
+      schoolId: supabaseAuth.user.schoolId,
+      role: userRole,
+      personId: supabaseAuth.user.personId,
+    };
+    isAuthenticated = true;
   }
 
   return (

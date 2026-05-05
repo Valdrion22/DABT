@@ -96,7 +96,9 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
 
   // Calculate countdown for upcoming classes
   const getCountdown = (cls: ScheduleClass): string => {
-    if (cls.status !== 'upcoming') return ':').map(Number);
+    if (cls.status !== 'upcoming') return '';
+    const now = new Date();
+    const [startHour, startMin] = cls.startTime.split(':').map(Number);
     const startMinutes = startHour * 60 + startMin;
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
     const diff = startMinutes - currentMinutes;
@@ -491,7 +493,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                           )}
                         </div>
                         <span className={`text-xs font-bold ${isCurrent ? 'text-white/70' : 'text-slate-400'}`}>
-                          {{(language === 'ar' ? 'ح' : 'P')}{cls.period_number}
+                          {language === 'ar' ? '?' : 'P'}{cls.period_number}
                         </span>
                       </div>
 

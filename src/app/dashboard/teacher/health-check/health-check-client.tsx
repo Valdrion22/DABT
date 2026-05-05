@@ -59,28 +59,43 @@ export function HealthCheckClient() {
           hasHealthCard: !!data.healthCard,
           message: data.message,
           messageAr: data.messageAr,
-          healthCard: data.healthCard ? {
-            conditionType: data.healthCard.conditionType,
-            allowBathroomAnyTime: data.healthCard.privileges?.allowBathroomAnyTime || false,
-            extraTimeMinutes: data.healthCard.timing?.extraTimeMinutes || 0,
-            expiresAt: data.healthCard.expiresAt || 'Error',
-          studentNameAr: 'خطأ',
-          className: 'Failed to check health card',
-          messageAr: data.messageAr || 'فشل في التحقق من البطاقة الصحية',
+          healthCard: data.healthCard
+            ? {
+                conditionType: data.healthCard.conditionType,
+                allowBathroomAnyTime: data.healthCard.privileges?.allowBathroomAnyTime || false,
+                extraTimeMinutes: data.healthCard.timing?.extraTimeMinutes || 0,
+                expiresAt: data.healthCard.expiresAt || '',
+              }
+            : undefined,
+        };
+
+        setChecks((prev) => [check, ...prev]);
+      } else {
+        const errorCheck: HealthCheck = {
+          studentId: 0,
+          studentName: 'Error',
+          studentNameAr: 'Error',
+          className: '',
+          checkedAt: new Date(),
+          hasHealthCard: false,
+          message: data.message || 'Failed to check health card',
+          messageAr: data.messageAr || 'Failed to check health card',
         };
 
         setChecks((prev) => [errorCheck, ...prev]);
       }
     } catch (error) {
-
       console.error('Health check error:', error);
-      
+
       const errorCheck: HealthCheck = {
         studentId: 0,
         studentName: 'Error',
-        studentNameAr: 'خطأ',
-        className: 'Failed to process scan',
-        messageAr: 'فشل في معالجة المسح',
+        studentNameAr: 'Error',
+        className: '',
+        checkedAt: new Date(),
+        hasHealthCard: false,
+        message: 'Failed to process scan',
+        messageAr: 'Failed to process scan',
       };
 
       setChecks((prev) => [errorCheck, ...prev]);

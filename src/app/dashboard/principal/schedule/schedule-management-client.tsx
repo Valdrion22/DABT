@@ -29,7 +29,6 @@ interface ScheduleManagementClientProps {
 }
 
 export function ScheduleManagementClient({
-  const { t, language } = useLanguage();
   schoolId,
   userId,
   userRole,

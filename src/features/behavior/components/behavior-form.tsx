@@ -6,7 +6,6 @@ import type {
   BehaviorFormData,
   BehaviorFormContext,
   ViolationType,
-  SeverityLevel,
   StudentBehaviorSummary
 } from '@/lib/types/behavior';
 import {
@@ -38,13 +37,12 @@ interface BehaviorFormProps {
 
 export function BehaviorForm({
   studentId: initialStudentId,
-  classId,
   mode = 'classroom',
   context: initialContext,
   onSubmit,
   onCancel
 }: BehaviorFormProps) {
-  const { t, language } = useLanguage();
+  const { t } = useTranslation();
   
   // ── State ──────────────────────────────────────────────────────────────────
   
@@ -87,7 +85,6 @@ export function BehaviorForm({
       const monthAgo = now - 30 * 24 * 60 * 60 * 1000;
 
       const mappedIncidents: any[] = incidents.map((i) => {
-        const ts = Date.parse(i.timestamp);
         const severity =
           i.severity_level === 'level_3' ? 3 : i.severity_level === 'level_2' ? 2 : 1;
         return {
@@ -98,6 +95,34 @@ export function BehaviorForm({
           student_name_en: student?.full_name_en || undefined,
           teacher_id: i.teacher_id,
           teacher_name_ar: 'Unknown',
+          teacher_name_en: undefined,
+          violation_type: i.violation_type,
+          severity_level: i.severity_level,
+          severity,
+          timestamp: i.timestamp,
+          description: i.details || '',
+          action_taken: i.action_taken || '',
+          status: i.status || 'pending',
+        };
+      });
+
+      const incidentsThisWeek = mappedIncidents.filter((i) => Date.parse(i.timestamp) >= weekAgo).length;
+      const incidentsThisMonth = mappedIncidents.filter((i) => Date.parse(i.timestamp) >= monthAgo).length;
+      const lastIncident = mappedIncidents.length > 0 ? mappedIncidents[0].timestamp : undefined;
+      
+      const levelCounts = mappedIncidents.reduce(
+        (acc, i) => {
+          if (i.severity === 3) acc.l3++;
+          else if (i.severity === 2) acc.l2++;
+          else acc.l1++;
+          return acc;
+        },
+        { l1: 0, l2: 0, l3: 0 }
+      );
+
+      const summary = {
+        student_id: studentId,
+        student_name_ar: student?.full_name_ar || 'Unknown',
         student_name_en: student?.full_name_en || undefined,
         class_name: undefined,
         total_incidents: mappedIncidents.length,
@@ -115,7 +140,6 @@ export function BehaviorForm({
 
       setStudentHistory(summary);
     } catch (error) {
-
       console.error('Failed to load student history:', error);
     } finally {
       setIsLoadingHistory(false);
@@ -125,6 +149,11 @@ export function BehaviorForm({
   function handleViolationChange(type: ViolationType) {
     setFormData(prev => ({ ...prev, violation_type: type }));
     setErrors(prev => ({ ...prev, violation_type: '' }));
+  }
+
+  function handleSeverityChange(level: number) {
+    setFormData(prev => ({ ...prev, severity_level: level }));
+    setErrors(prev => ({ ...prev, severity_level: '' }));
   }
 
   function validateForm(): boolean {

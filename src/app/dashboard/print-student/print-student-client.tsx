@@ -38,7 +38,10 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
   const isRTL = language === 'ar';
   const Back = isRTL ? ArrowRight : ArrowLeft;
 
-  const [search, setSearch] = useState('print-student-search', schoolId, search],
+  const [search, setSearch] = useState('');
+
+  const { data: students, isLoading } = useQuery({
+    queryKey: ['print-student-search', schoolId, search],
     queryFn: async (): Promise<Student[]> => {
       const supabase = createClient();
       let q = supabase

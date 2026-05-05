@@ -33,7 +33,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { session, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [currentClass, setCurrentClass] = useState<CurrentClass | null>(null);
 
   // Get role-based navigation - memoized with proper deps to prevent race condition
@@ -166,13 +166,17 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           .maybeSingle()) as any;
         
         const template = current.schedule_templates;
-        setCurrentClass({
+        const classData: CurrentClass = {
           id: String(current.id),
           title: `Grade ${current.grade}${current.section}`,
           titleAr: `الصف ${current.grade}${current.section}`,
           startTime: template.start_time.slice(0, 5),
           endTime: template.end_time.slice(0, 5),
-          room: current.room || 'Error fetching current class:', error);
+          room: current.room || '',
+        };
+        setCurrentClass(classData);
+      } catch (error) {
+        console.error('Error fetching current class:', error);
         setCurrentClass(null);
       }
     };
