@@ -138,7 +138,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
         period: cls.period_number.toString(),
       });
       if (cls.session_id) params.set('sessionId', cls.session_id);
-      const url = `/dashboard/attendance?${params.toString()}`;
+      const url = `/attendance/scanner?${params.toString()}`;
       
       return (
         <Link
@@ -547,7 +547,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                           </div>
                         ) : (isCurrent || isPast) ? (
                           <Link
-                            href={`/dashboard/attendance?${new URLSearchParams({
+                            href={`/attendance/scanner?${new URLSearchParams({
                               grade: cls.grade,
                               section: cls.section,
                               subject: cls.subject,

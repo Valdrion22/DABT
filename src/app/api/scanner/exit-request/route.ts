@@ -39,19 +39,20 @@ export async function POST(request: NextRequest) {
     
     // Parse request body
     const body = await request.json();
-    const { action, qrPayload, exitRequestId, destinationId, reason, expectedDurationMinutes } = body;
+    const { action, qrPayload, rawPayload, exitRequestId, destinationId, reason, expectedDurationMinutes } = body;
+    const scanPayload = qrPayload || rawPayload;
     
     // Handle different actions
     if (action === 'create') {
       // Create exit request
-      if (!qrPayload || !destinationId) {
+      if (!scanPayload || !destinationId) {
         return NextResponse.json(
           { error: 'QR payload and destination ID are required' },
           { status: 400 }
         );
       }
       
-      const result = await createExitRequest(qrPayload, {
+      const result = await createExitRequest(scanPayload, {
         teacherId: user.id,
         schoolId: userDetails.school_id,
         destinationId,
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
       
     } else if (action === 'return') {
       // Record student return
-      if (!qrPayload) {
+      if (!scanPayload) {
         return NextResponse.json(
           { error: 'QR payload is required' },
           { status: 400 }
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
       }
       
       const result = await recordExitReturn(
-        qrPayload,
+        scanPayload,
         user.id,
         userDetails.school_id
       );

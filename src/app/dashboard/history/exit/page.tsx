@@ -1,4 +1,6 @@
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
 import { getExitRequests } from '@/lib/queries/exits';
 import { getCurrentUserSchoolId } from '@/lib/queries/students';
 import { Clock, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
@@ -6,6 +8,14 @@ import { Clock, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
 export const dynamic = 'force-dynamic';
 
 async function ExitHistoryData() {
+  // Check authentication first
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  
+  if (authError || !user) {
+    redirect('/auth/login');
+  }
+
   const schoolId = await getCurrentUserSchoolId();
   const exits = await getExitRequests(schoolId);
 

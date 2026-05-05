@@ -1,4 +1,6 @@
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
 import { getTodaysSessions } from '@/lib/queries/attendance';
 import { getCurrentUserSchoolId } from '@/lib/queries/students';
 import AttendanceHistoryLoading from './loading';
@@ -6,6 +8,14 @@ import AttendanceHistoryLoading from './loading';
 export const dynamic = 'force-dynamic';
 
 async function AttendanceHistoryData() {
+  // Check authentication first
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  
+  if (authError || !user) {
+    redirect('/auth/login');
+  }
+
   const schoolId = await getCurrentUserSchoolId();
   const sessions = await getTodaysSessions(schoolId);
 

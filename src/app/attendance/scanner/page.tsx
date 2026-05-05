@@ -52,7 +52,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
   {
     const { data } = await supabase
       .from('users')
-      .select('id, school_id, role, active_role, roles, full_name, full_name_ar')
+      .select('id, school_id, role, active_role, roles, full_name_en, full_name_ar')
       .eq('id', user.id)
       .maybeSingle();
     userRow = data;
@@ -60,7 +60,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
   if (!userRow && user.email) {
     const { data } = await supabase
       .from('users')
-      .select('id, school_id, role, active_role, roles, full_name, full_name_ar')
+      .select('id, school_id, role, active_role, roles, full_name_en, full_name_ar')
       .eq('email', user.email.toLowerCase())
       .maybeSingle();
     userRow = data;
@@ -248,7 +248,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
     <AttendanceScannerClient
         sessionId={currentSessionId}
         teacherId={user.id}
-        teacherName={userRow.full_name_ar || userRow.full_name || 'المعلم'}
+        teacherName={userRow.full_name_ar || userRow.full_name_en || 'المعلم'}
         schoolId={userRow.school_id}
         grade={grade}
         section={section}

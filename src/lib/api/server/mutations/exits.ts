@@ -303,7 +303,7 @@ export async function createExitRequest(
       .select('*', { count: 'exact', head: true })
       .eq('student_id', studentId)
       .eq('school_id', teacher.school_id)
-      .in('status', ['approved', 'overdue']);
+      .in('status', ['pending', 'approved', 'outside', 'overdue']);
 
     if (activeExits && activeExits > 0) {
       // Log audit event

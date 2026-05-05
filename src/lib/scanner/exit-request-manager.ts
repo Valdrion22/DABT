@@ -84,7 +84,7 @@ export async function createExitRequest(
       .select('id, status')
       .eq('student_id', student.id)
       .eq('school_id', context.schoolId)
-      .in('status', ['pending', 'approved', 'outside'])
+      .in('status', ['pending', 'approved', 'outside', 'overdue'])
       .single();
     
     if (existingExit) {
@@ -360,7 +360,7 @@ export async function recordExitReturn(
       `)
       .eq('student_id', student.id)
       .eq('school_id', schoolId)
-      .eq('status', 'outside')
+      .in('status', ['outside', 'approved', 'overdue'])
       .order('requested_at', { ascending: false })
       .limit(1)
       .single();
