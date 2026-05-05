@@ -128,6 +128,7 @@ export async function POST(request: NextRequest) {
       message: 'Consent submitted successfully',
     }, { status: 201 });
   } catch (error) {
+
     console.error('Unexpected error in POST /api/consent/submit:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

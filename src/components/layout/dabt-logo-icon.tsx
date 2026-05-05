@@ -14,10 +14,7 @@ export function DabtLogoIcon({ className, size = 22 }: DabtLogoIconProps) {
   return (
     <img
       src="/logo.svg"
-      alt=""
-      width={size}
-      height={h}
-      decoding="async"
+      alt="async"
       draggable={false}
       className={cn('block max-h-full w-auto shrink-0 object-contain opacity-95', className)}
       style={{ filter: 'drop-shadow(0 2px 6px rgba(109, 40, 217, 0.18))' }}

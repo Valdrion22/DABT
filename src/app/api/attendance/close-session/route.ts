@@ -56,6 +56,8 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
+
+
     console.error('Close session error:', error);
     return NextResponse.json({
       success: false,

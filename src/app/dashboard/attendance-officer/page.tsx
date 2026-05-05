@@ -27,14 +27,19 @@ export default async function AttendanceOfficerPage() {
     redirect('/dashboard');
   }
 
-  // Pass minimal data, let client fetch via React Query with caching
+  const [dashboardResult, teacherScansResult, gradeRatesResult] = await Promise.all([
+    getAttendanceOfficerDashboard(),
+    getTeacherScanStatus(),
+    getGradeAttendanceRates(),
+  ]);
+
   return (
     <AttendanceOfficerDashboard
       schoolId={userData.school_id}
       userName={userData.full_name_ar || userData.full_name_en || 'Attendance Officer'}
-      initialStats={null}
-      teacherScans={null}
-      gradeRates={null}
+      initialStats={dashboardResult.data}
+      teacherScans={teacherScansResult.data}
+      gradeRates={gradeRatesResult.data}
     />
   );
 }

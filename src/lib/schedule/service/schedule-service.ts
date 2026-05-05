@@ -42,6 +42,7 @@ async function getTeacherSchoolId(teacherId: string): Promise<string | undefined
       return data.school_id;
     }
   } catch (error) {
+
     console.error('Error fetching school_id:', error);
   }
   

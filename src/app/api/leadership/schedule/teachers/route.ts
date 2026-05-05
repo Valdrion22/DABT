@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
     const schedules = await getMultipleTeacherSchedules(teacherIds, date, dayOfWeek);
     return NextResponse.json(schedules);
   } catch (error) {
+
     console.error('Error fetching teacher schedules:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
@@ -91,6 +92,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data);
   } catch (error) {
+
     console.error('Error creating teacher schedule override:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },

@@ -71,6 +71,8 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
+
+
     console.error('API Error:', error);
     return internalServerError(error instanceof Error ? error.message : undefined);
   }
@@ -145,6 +147,8 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
+
+
     console.error('API Error:', error);
     return internalServerError(error instanceof Error ? error.message : undefined);
   }

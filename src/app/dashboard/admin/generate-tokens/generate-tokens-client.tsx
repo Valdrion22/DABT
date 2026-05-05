@@ -49,6 +49,7 @@ export function GenerateTokensClient() {
         errors: data.errors,
       });
     } catch (error) {
+
       console.error('Error:', error);
       alert('Failed to generate tokens');
     } finally {

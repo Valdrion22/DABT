@@ -28,7 +28,7 @@ const detectBrowserLanguage = (): Language => {
 export const useLanguage = create<LanguageStore>()(
   persist(
     (set, get) => ({
-      language: 'ar', // Will be overridden by persist or browser detection
+language: 'ar', // Will be overridden by persist or browser detection
       setLanguage: (lang: Language) => {
         set({ language: lang, t: translations[lang] });
         

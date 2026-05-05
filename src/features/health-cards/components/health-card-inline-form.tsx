@@ -90,11 +90,8 @@ export function HealthCardInlineForm({
     defaultPracticalPermissions
   );
   const [internalNote, setInternalNote] = useState('');
-  const [teacherVisibleNote, setTeacherVisibleNote] = useState('');
   const [emergencyInstruction, setEmergencyInstruction] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [existingHandling, setExistingHandling] = useState<'block' | 'replace'>(
+  const [endDate, setEndDate] = useState('block' | 'replace'>(
     'block'
   );
 

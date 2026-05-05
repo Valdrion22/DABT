@@ -61,7 +61,6 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
 
   useUnifiedRealtime({
     schoolId: session?.schoolId ?? '',
-    userId: session?.userId ?? '',
     role: session?.role ?? 'teacher',
   });
 

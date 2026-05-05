@@ -1,0 +1,66 @@
+/**
+ * Arabic Text Breaking Fix
+ * Prevents Arabic text from breaking incorrectly
+ */
+
+/* Status badges - no wrapping */
+.status-badge,
+[class*="badge"],
+[class*="status"] {
+  white-space: nowrap;
+  min-width: fit-content;
+}
+
+/* Table cells with Arabic text */
+.table-cell-arabic,
+[dir="rtl"] td,
+[dir="rtl"] th {
+  white-space: nowrap;
+  min-width: fit-content;
+  direction: rtl;
+  unicode-bidi: embed;
+}
+
+/* Allow wrapping only for long content */
+.table-cell-arabic.allow-wrap {
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* Specific fix for status labels */
+.attendance-status,
+.behavior-status,
+.exit-status {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+/* Prevent letter-by-letter breaking in Arabic */
+[lang="ar"],
+[dir="rtl"] {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* Only break on spaces for Arabic text */
+[lang="ar"] p,
+[lang="ar"] span,
+[dir="rtl"] p,
+[dir="rtl"] span {
+  word-break: keep-all;
+  hyphens: none;
+}
+
+/* Allow breaking only for very long notes/descriptions */
+.description-text,
+.notes-text,
+[class*="description"],
+[class*="notes"] {
+  word-break: break-word;
+  overflow-wrap: break-word;
+}

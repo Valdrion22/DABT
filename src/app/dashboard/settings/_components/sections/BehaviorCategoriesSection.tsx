@@ -13,7 +13,6 @@ export function BehaviorCategoriesSection() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [newCategory, setNewCategory] = useState({
     nameAr: "",
-    nameEn: "",
     severity: "low" as "low" | "medium" | "high",
   });
 
@@ -35,7 +34,7 @@ export function BehaviorCategoriesSection() {
     });
 
     setCategories([...categories, added]);
-    setNewCategory({ nameAr: "", nameEn: "", severity: "low" });
+    setNewCategory({ nameAr: "", severity: "low" });
     setShowAddForm(false);
   };
 
@@ -251,7 +250,7 @@ export function BehaviorCategoriesSection() {
                   <button
                     onClick={() => {
                       setShowAddForm(false);
-                      setNewCategory({ nameAr: "", nameEn: "", severity: "low" });
+                      setNewCategory({ nameAr: "", severity: "low" });
                     }}
                     className="px-4 py-2.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                   >

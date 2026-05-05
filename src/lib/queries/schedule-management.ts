@@ -298,7 +298,6 @@ export const getMultipleTeacherSchedules = cache(async (
       return {
         teacher_id: teacherId,
         teacher_name_ar: teacher?.full_name_ar || '',
-        teacher_name_en: teacher?.full_name_en || '',
         periods,
       };
     })

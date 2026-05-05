@@ -175,6 +175,7 @@ export async function GET(
       stats,
     });
   } catch (error) {
+
     console.error('Error fetching student timeline:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

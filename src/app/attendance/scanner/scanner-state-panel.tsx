@@ -38,14 +38,14 @@ export function ScannerStatePanel({
             <Icon className={`w-10 h-10 ${iconColor}`} strokeWidth={2} />
           </div>
           
-          <h2 className={`text-2xl font-bold ${textColor} mb-2`} style={{ fontFamily: 'Cairo, system-ui, sans-serif' }}>
+          <h2 className={`text-2xl font-bold ${textColor} mb-2`} style={{ fontFamily: 'Thmanyah, system-ui, sans-serif' }}>
             {title}
           </h2>
           <p className={`text-sm font-semibold ${textColor} opacity-70 mb-4`}>
             {titleEn}
           </p>
           
-          <p className={`text-base ${textColor} mb-6`} style={{ fontFamily: 'Cairo, system-ui, sans-serif' }}>
+          <p className={`text-base ${textColor} mb-6`} style={{ fontFamily: 'Thmanyah, system-ui, sans-serif' }}>
             {message}
           </p>
           <p className={`text-sm ${textColor} opacity-70 mb-8`}>

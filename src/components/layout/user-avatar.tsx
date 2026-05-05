@@ -32,7 +32,7 @@ interface UserAvatarProps {
  * getUserInitials('محمد أحمد') // 'مأ'
  * getUserInitials('John Doe') // 'JD'
  * getUserInitials('John') // 'JO'
- * getUserInitials('') // '??'
+ * getUserInitials('??'
  * getUserInitials('   ') // '??'
  */
 function getUserInitials(name: string): string {

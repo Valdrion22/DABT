@@ -1,0 +1,31 @@
+import { createClient } from '@/lib/supabase/server';
+import { redirect } from 'next/navigation';
+import { NotificationsPageClient } from './notifications-client';
+
+export default async function NotificationsPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user) redirect('/login');
+  
+  const { data: userData } = await supabase
+    .from('users')
+    .select('school_id, role, full_name_ar, full_name_en')
+    .eq('id', user.id)
+    .single();
+  
+  if (!userData) redirect('/login');
+  
+  // Check if user has student affairs access
+  const allowedRoles = ['student_affairs', 'principal', 'admin'];
+  if (!allowedRoles.includes(userData.role)) {
+    redirect('/dashboard');
+  }
+  
+  return (
+    <NotificationsPageClient
+      schoolId={userData.school_id}
+      userId={user.id}
+    />
+  );
+}

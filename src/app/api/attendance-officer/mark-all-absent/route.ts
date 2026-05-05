@@ -101,6 +101,7 @@ export async function POST(request: NextRequest) {
       message: `Marked ${students.length} students as absent` 
     });
   } catch (error) {
+
     console.error('Mark all absent API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

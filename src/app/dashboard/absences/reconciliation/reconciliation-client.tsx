@@ -29,6 +29,7 @@ export function ReconciliationClient({ schoolId }: ReconciliationClientProps) {
       const data = await getAbsenceExitOverlaps(schoolId, date);
       setResults(data);
     } catch (error) {
+
       console.error('Load reconciliation error:', error);
     } finally {
       setLoading(false);

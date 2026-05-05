@@ -92,6 +92,42 @@ Configure HTTPS in your development environment for camera/QR scanner features.
 
 ---
 
+## 🌍 Internationalization (i18n)
+
+**Status:** ✅ **Fully Migrated** (May 2026)
+
+DABT Edu supports **Arabic (AR)** and **English (EN)** with a centralized translation system.
+
+### Quick Facts
+- **1,090 translations** across 11 sections
+- **98 files migrated** to use translation catalog
+- **93.3% automation** rate
+- **Type-safe** with TypeScript autocomplete
+- **RTL/LTR** layout support
+
+### Usage
+```tsx
+import { useTranslation } from '@/lib/i18n';
+
+export function MyComponent() {
+  const { t, isRTL } = useTranslation();
+  
+  return (
+    <div dir={isRTL ? 'rtl' : 'ltr'}>
+      <h1>{t.dashboard.title}</h1>
+      <p>{t.common.welcome}</p>
+    </div>
+  );
+}
+```
+
+### Documentation
+- **Migration Guide:** [`I18N_MIGRATION_GUIDE.md`](./I18N_MIGRATION_GUIDE.md)
+- **Complete Report:** [`I18N_COMPLETE.md`](./I18N_COMPLETE.md)
+- **Quick Reference:** [`I18N_MIGRATION_SUMMARY.md`](./I18N_MIGRATION_SUMMARY.md)
+
+---
+
 ## 📁 Project Structure
 
 ```

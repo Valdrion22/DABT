@@ -40,6 +40,7 @@ export async function GET(
 
     return NextResponse.json({ form });
   } catch (error) {
+
     console.error('Error in GET consent form:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
@@ -107,6 +108,7 @@ export async function PATCH(
 
     return NextResponse.json({ form });
   } catch (error) {
+
     console.error('Error in PATCH consent form:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
@@ -161,6 +163,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
+
     console.error('Error in DELETE consent form:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

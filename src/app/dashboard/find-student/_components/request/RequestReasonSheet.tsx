@@ -28,15 +28,7 @@ export function RequestReasonSheet({
   const { isArabic } = useTranslation()
   const prefersReduced = useReducedMotion()
   const [selectedReason, setSelectedReason] = useState<RequestReason | null>(null)
-  const [customReason, setCustomReason] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  // Show only the name in the current language
-  const displayName = isArabic ? student.nameAr : student.nameEn
-
-  const canSubmit =
-    selectedReason !== null &&
-    (selectedReason !== 'other' || customReason.trim().length > 0)
+  const [customReason, setCustomReason] = useState('other' || customReason.trim().length > 0)
 
   const handleSubmit = async () => {
     if (!canSubmit) return

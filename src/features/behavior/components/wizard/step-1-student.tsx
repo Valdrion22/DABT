@@ -21,9 +21,8 @@ export function Step1Student({
   onSelectStudent,
   onContinue,
 }: Step1StudentProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentTeacherClass, setCurrentTeacherClass] = useState<{ grade: number; section: string } | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<number | 'all'>('all');
   const [selectedSection, setSelectedSection] = useState<string | 'all'>('all');

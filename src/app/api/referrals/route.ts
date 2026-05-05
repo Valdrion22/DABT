@@ -159,6 +159,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data });
   } catch (error) {
+
     console.error('Error creating referral:', error);
     return internalServerError(error instanceof Error ? error.message : undefined);
   }

@@ -28,21 +28,13 @@ export function ProfileSection() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState("");
-  const [toastType, setToastType] = useState<"success" | "error">("success");
+  const [toastMessage, setToastMessage] = useState("success" | "error">("success");
 
   const [formData, setFormData] = useState<ProfileData>({
     fullNameAr: "",
-    fullNameEn: "",
     username: "",
-    email: "",
     phone: "",
-    schoolNameAr: "",
-    role: "",
-  });
-
-  // Email-change flow state.
-  const [emailDraft, setEmailDraft] = useState("");
+    role: "");
   const [isSubmittingEmail, setIsSubmittingEmail] = useState(false);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
@@ -80,15 +72,8 @@ export function ProfileSection() {
           setFormData({
             fullNameAr: typed?.full_name_ar || "",
             fullNameEn: typed.full_name_en || "",
-            username: typed.username || "",
             email: typed.email || "",
-            phone: typed.phone || "",
-            schoolNameAr: typed.schools?.name_ar || "",
-            role: getRoleLabel(typed.role),
-          });
-        }
-      } catch (error) {
-        console.error("Error loading user data:", error);
+            schoolNameAr: typed.schools?.name_ar || "Error loading user data:", error);
         showToastMessage("فشل تحميل البيانات", "error");
       } finally {
         setIsLoading(false);
@@ -185,8 +170,7 @@ export function ProfileSection() {
       if (error) throw error;
 
       setPendingEmail(next);
-      setEmailDraft("");
-      showToastMessage("أُرسل رابط التأكيد إلى البريد الجديد", "success");
+      setEmailDraft("أُرسل رابط التأكيد إلى البريد الجديد", "success");
     } catch (error: any) {
       console.error("Error submitting email:", error);
       showToastMessage(error.message || "فشل إرسال رابط التأكيد", "error");

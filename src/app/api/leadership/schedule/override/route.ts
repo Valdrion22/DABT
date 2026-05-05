@@ -39,6 +39,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(override);
   } catch (error) {
+
     console.error('Error creating schedule override:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },
@@ -80,6 +81,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ overrides: overrides || [] });
   } catch (error) {
+
     console.error('Error fetching schedule overrides:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

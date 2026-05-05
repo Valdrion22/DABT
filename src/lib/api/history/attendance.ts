@@ -80,6 +80,7 @@ export async function getAttendanceEvents(filters: HistoryFilters): Promise<Hist
       }
     }
   } catch (error) {
+
     console.error('Error fetching attendance events:', error);
   }
 

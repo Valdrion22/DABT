@@ -139,6 +139,7 @@ async function updateMetadata(key: string, ttl: number): Promise<void> {
       ttl,
     });
   } catch (error) {
+
     console.error('Failed to update metadata:', error);
   }
 }
@@ -163,6 +164,7 @@ export async function getFromCache<T>(
     
     return data || null;
   } catch (error) {
+
     console.error(`Failed to get from cache (${store}):`, error);
     return null;
   }
@@ -189,6 +191,7 @@ export async function getAllFromCache<T>(
     
     return (data as T[]) || null;
   } catch (error) {
+
     console.error(`Failed to get all from cache (${store}):`, error);
     return null;
   }
@@ -210,6 +213,7 @@ export async function putToCache<T>(
     const key = (data as any).id;
     await updateMetadata(`${store}-${key}`, ttl);
   } catch (error) {
+
     console.error(`Failed to put to cache (${store}):`, error);
   }
 }
@@ -236,6 +240,7 @@ export async function putManyToCache<T>(
     // Update metadata for the collection
     await updateMetadata(`${store}-${indexName}-${indexValue}`, ttl);
   } catch (error) {
+
     console.error(`Failed to put many to cache (${store}):`, error);
   }
 }
@@ -254,6 +259,7 @@ export async function deleteFromCache(
     // Delete metadata
     await db.delete('metadata', `${store}-${key}`);
   } catch (error) {
+
     console.error(`Failed to delete from cache (${store}):`, error);
   }
 }
@@ -274,6 +280,7 @@ export async function clearStore(store: keyof CacheDBSchema): Promise<void> {
       metadataToDelete.map(m => db.delete('metadata', m.key))
     );
   } catch (error) {
+
     console.error(`Failed to clear store (${store}):`, error);
   }
 }
@@ -289,6 +296,7 @@ export async function clearAllCaches(): Promise<void> {
     await Promise.all(stores.map(store => db.clear(store as any)));
     await db.clear('metadata');
   } catch (error) {
+
     console.error('Failed to clear all caches:', error);
   }
 }
@@ -310,6 +318,7 @@ export async function getCacheStats() {
     
     return stats;
   } catch (error) {
+
     console.error('Failed to get cache stats:', error);
     return [];
   }

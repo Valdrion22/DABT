@@ -197,6 +197,7 @@ export const getSmartContext = cache(async (
       },
     };
   } catch (error) {
+
     console.error('Error computing smart context:', error);
     
     // Return safe default

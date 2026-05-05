@@ -33,6 +33,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(data);
   } catch (error) {
+
     console.error('Error fetching live movement:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

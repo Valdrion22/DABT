@@ -77,14 +77,10 @@ const EVENT_ICONS = {
 } as const;
 
 export function HistoryClient({ role, schoolId, teacherId, initialStats }: HistoryClientProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [dateRange, setDateRange] = useState<DateRange>('today');
   const [selectedType, setSelectedType] = useState<EventType | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-
-  // Fetch events from Supabase
-  const { data: events = [], isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ['history-events', schoolId, dateRange, selectedType, teacherId],
+  const [searchQuery, setSearchQuery] = useState('history-events', schoolId, dateRange, selectedType, teacherId],
     queryFn: async () => {
       const supabase = createClient();
       const allEvents: HistoryEvent[] = [];
@@ -207,8 +203,7 @@ export function HistoryClient({ role, schoolId, teacherId, initialStats }: Histo
 
             for (const i of (data || []) as any[]) {
               const name = i.students?.full_name_en || i.students?.full_name_ar || 'Student';
-              const classInfo = i.students?.grade && i.students?.section ? `Grade ${i.students.grade}${i.students.section}` : '';
-              const violation = i.custom_violation || i.violation_type || i.violation_category || 'Behavior Incident';
+              const classInfo = i.students?.grade && i.students?.section ? `Grade ${i.students.grade}${i.students.section}` : 'Behavior Incident';
               allEvents.push({
                 id: i.id,
                 type: 'behavior',

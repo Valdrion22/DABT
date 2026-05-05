@@ -148,6 +148,7 @@ export async function escalateLateReturns(): Promise<{
       alertsCreated
     };
   } catch (error) {
+
     console.error('Unexpected error in escalateLateReturns:', error);
     return {
       success: false,
@@ -167,6 +168,7 @@ export async function checkAndEscalateOverdueExits(): Promise<void> {
   try {
     await escalateLateReturns();
   } catch (error) {
+
     console.error('Error checking overdue exits:', error);
   }
 }

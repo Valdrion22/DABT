@@ -48,7 +48,7 @@ interface ClassReview {
 export default function ClassReviewPage() {
   const searchParams = useSearchParams();
   const classId = searchParams.get('classId');
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [classReview, setClassReview] = useState<ClassReview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -174,6 +174,7 @@ export default function ClassReviewPage() {
 
       setClassReview(review);
     } catch (error) {
+
       console.error('Error loading class review:', error);
       setError(t.messages?.loadError);
     } finally {

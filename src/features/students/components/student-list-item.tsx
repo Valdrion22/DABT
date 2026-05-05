@@ -45,8 +45,7 @@ export function StudentListItem({ student, onClick }: StudentListItemProps) {
     ?.split(' ')
     .slice(0, 2)
     .map((n) => n[0])
-    .join('')
-    .toUpperCase() || 'ST';
+    .join('ST';
 
   return (
     <button

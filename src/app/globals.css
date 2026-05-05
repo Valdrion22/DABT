@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=IBM+Plex+Arabic:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+@import '../styles/fonts.css';
 
 @tailwind base;
 @tailwind components;
@@ -138,8 +139,8 @@
   --bottom-nav-height: 64px;
 
   /* Typography */
-  --font-latin: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-arabic: 'IBM Plex Sans Arabic', sans-serif;
+  --font-latin: 'Thmanyah', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-arabic: 'Thmanyah', 'IBM Plex Sans Arabic', sans-serif;
   
   --text-xs: 12px;
   --text-sm: 13px;
@@ -288,8 +289,8 @@
   --radius-pill: 999px;
   
   /* === TYPOGRAPHY === */
-  --font-display: 'DM Sans', sans-serif;
-  --font-arabic:  'IBM Plex Arabic', 'Noto Sans Arabic', sans-serif;
+  --font-display: 'Thmanyah', 'DM Sans', sans-serif;
+  --font-arabic:  'Thmanyah', 'IBM Plex Arabic', 'Noto Sans Arabic', sans-serif;
   --font-mono:    'JetBrains Mono', monospace;
   
   /* === LIGHT MODE SHADOWS === */
@@ -570,6 +571,10 @@ img, video, canvas, svg, picture {
   direction: rtl;
   text-align: right;
   unicode-bidi: embed;
+}
+
+html:lang(ar) body {
+  font-family: var(--font-arabic);
 }
 
 /* ============================================

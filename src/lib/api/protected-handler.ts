@@ -151,6 +151,8 @@ export function createProtectedHandler(
       return await handler(request, context);
       
     } catch (error) {
+
+      
       console.error('Protected handler error:', error);
       return NextResponse.json(
         {

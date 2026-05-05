@@ -78,9 +78,6 @@ export async function getTodaysSessions(schoolId?: string) {
  */
 export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
   const supabase = await createClient()
-  // #region agent log
-  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H3',location:'src/lib/queries/attendance.ts:getTeacherScheduleToday',message:'Teacher schedule flow entered',data:{path:'attendance_schedule_today'},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
   
   const { data: { user }, error: userError } = await supabase.auth.getUser()
   if (userError || !user) {

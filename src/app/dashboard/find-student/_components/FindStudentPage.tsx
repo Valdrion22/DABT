@@ -14,14 +14,7 @@ import type { StudentSearchResult } from '../_types'
 
 export function FindStudentPage() {
   const prefersReduced = useReducedMotion()
-  const [query, setQuery] = useState('')
-  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
-
-  const { data: students, isLoading } = useStudentSearch(query)
-  const studentList: StudentSearchResult[] = students ?? []
-
-  const breakpoint = useBreakpoint()
-  const isMobile = breakpoint === 'mobile'
+  const [query, setQuery] = useState('mobile'
   const isTablet = breakpoint === 'tablet'
   const isDesktop = breakpoint === 'desktop'
 
@@ -50,22 +43,7 @@ export function FindStudentPage() {
         if (selectedStudentId) {
           setSelectedStudentId(null)
         } else {
-          setQuery('')
-        }
-      }
-    },
-    [studentList, focusedIndex, selectedStudentId]
-  )
-
-  // Reset focused index when results change
-  useEffect(() => {
-    setFocusedIndex(-1)
-  }, [studentList])
-
-  const handleSelectStudent = useCallback((id: string) => {
-    setSelectedStudentId(id)
-    // Haptic feedback on mobile
-    if ('vibrate' in navigator) {
+          setQuery('vibrate' in navigator) {
       navigator.vibrate(10)
     }
   }, [])

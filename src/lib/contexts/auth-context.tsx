@@ -75,21 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       nameAr: supabaseAuth.user.fullNameAr || supabaseAuth.user.fullNameEn || 'مستخدم',
       role: ROLE_DISPLAY_LABELS[userRole],
       roleAr: ROLE_DISPLAY_LABELS_AR[userRole],
-      email: supabaseAuth.user.email || '',
-      avatarUrl: supabaseAuth.user.avatarUrl,
-      isOnline,
-    };
-
-    session = {
-      userId: supabaseAuth.user.id,
-      schoolId: supabaseAuth.user.schoolId,
-      role: userRole,
-      personId: supabaseAuth.user.personId,
-    };
-    isAuthenticated = true;
-    
-    // Debug log to verify session data
-    console.log('🔐 Auth Context Session:', {
+      email: supabaseAuth.user.email || '🔐 Auth Context Session:', {
       userId: session.userId,
       personId: session.personId,
       role: session.role,

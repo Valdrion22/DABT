@@ -42,7 +42,6 @@ export function ShellProvider({ children, initialLocale = 'ar' }: ShellProviderP
       document.body.style.paddingRight = `${scrollbarWidth}px`;
     } else {
       document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
     }
   }, []);
 

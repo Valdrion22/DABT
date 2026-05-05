@@ -23,6 +23,7 @@ export async function GET(
 
     return NextResponse.json({ success: true, data: detail });
   } catch (error) {
+
     console.error('History detail API error:', error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch event detail' },

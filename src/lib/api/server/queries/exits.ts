@@ -55,6 +55,7 @@ export const getExitRequests = cache(async (filters?: {
     
     return { data, error: null };
   } catch (error) {
+
     console.error('Unexpected error:', error);
     return {
       data: null,

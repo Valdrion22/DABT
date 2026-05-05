@@ -20,7 +20,11 @@ type ExitCardRow = {
 type ScheduleRow = {
   id: string;
   teacher_id: string;
+  school_id: string;
+  grade: string;
+  section: string;
   day_of_week: number;
+  is_active: boolean;
   created_at: string;
 };
 

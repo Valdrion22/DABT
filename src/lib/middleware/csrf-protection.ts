@@ -104,6 +104,7 @@ export async function withCSRFProtection(
       token: cookieToken,
     };
   } catch (error) {
+
     console.error('CSRF protection error:', error);
     return {
       valid: false,

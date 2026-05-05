@@ -180,23 +180,7 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
               'bg-yellow-100 text-yellow-700'
             }`}>
               {language === 'ar'
-                ? `مستوى ${String(event.data.severity_level).split('_')[1] || ''}`
-                : event.data.severity_level}
-            </span>
-          )}
-        </div>
-      );
-
-    default:
-      return null;
-  }
-}
-
-function getEventConfig(eventType: string) {
-  const configs: Record<string, any> = {
-    attendance: {
-      icon: UserCheck,
-      bgColor: 'bg-green-100',
+                ? `مستوى ${String(event.data.severity_level).split('_')[1] || 'bg-green-100',
       iconColor: 'text-green-600',
       borderColor: 'border-green-200',
       textColor: 'text-green-700',

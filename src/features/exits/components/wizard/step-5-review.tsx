@@ -47,7 +47,7 @@ export function Step5Review({
   isSubmitting,
   onSubmit 
 }: Step5ReviewProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 

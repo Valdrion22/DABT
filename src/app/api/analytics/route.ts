@@ -107,6 +107,7 @@ export async function GET(request: NextRequest) {
       riskIndicators,
     });
   } catch (error) {
+
     console.error('Analytics API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

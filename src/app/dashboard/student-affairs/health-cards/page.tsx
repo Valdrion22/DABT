@@ -8,26 +8,11 @@ import { QRCodeSVG } from 'qrcode.react';
 
 export default function HealthCardsPage() {
   const [students, setStudents] = useState<any[]>([]);
-  const [search, setSearch] = useState('');
-  const [selectedStudent, setSelectedStudent] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
-    cardType: 'permanent',
+  const [search, setSearch] = useState('permanent',
     bathroomAnytime: false,
     allowMultipleExitsWithoutMisuseReport: false,
     earlyBuildingEntry: false,
-    publicOperationalNote: ''
-  });
-  const [result, setResult] = useState<any>(null);
-
-  const supabase = createClient();
-
-  useEffect(() => {
-    if (search.length > 2) {
-      const delay = setTimeout(async () => {
-        setLoading(true);
-        const { data } = await supabase
-          .from('students')
+    publicOperationalNote: 'students')
           .select('id, full_name_ar, full_name_en, grade, section')
           .or(`full_name_ar.ilike.%${search}%,full_name_en.ilike.%${search}%`)
           .limit(10);

@@ -38,6 +38,7 @@ export function SyncStatus() {
           setStatus('synced');
         }
       } catch (error) {
+
         console.error('Failed to check sync status:', error);
       }
     };

@@ -75,32 +75,7 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isLive, setIsLive] = useState(true);
-  const [schoolId, setSchoolId] = useState<string>('');
-
-  // Check overdue exits on mount + poll every 30 seconds (replaces Vercel cron)
-  useEffect(() => {
-    // Initial check
-    checkOverdueExitsClient();
-    escalateLateReturns();
-    
-    // Poll every 30 seconds while page is open
-    const interval = setInterval(() => {
-      checkOverdueExitsClient();
-      escalateLateReturns();
-    }, 30000); // 30 seconds
-    
-    return () => clearInterval(interval);
-  }, []);
-
-  // Get school ID for scanner modal
-  useEffect(() => {
-    const getSchoolId = async () => {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      
-      const { data: userData } = await supabase
-        .from('users')
+  const [schoolId, setSchoolId] = useState<string>('users')
         .select('school_id')
         .eq('id', user.id)
         .single();
@@ -268,8 +243,7 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
           time: timeStr,
           status,
           grade: student?.grade || 0,
-          section: student?.section || '',
-          overdueLevel: (req as any).overdue_level || 'none',
+          section: student?.section || 'none',
           requiresScanReturn: (req as any).requires_scan_return ?? true,
         };
       });

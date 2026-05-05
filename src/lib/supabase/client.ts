@@ -48,9 +48,6 @@ let clientInstance: TypedSupabaseClient | null = null
 export function createClient(): TypedSupabaseClient {
   // Return existing instance if available
   if (clientInstance) {
-    // #region agent log
-    fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H10',location:'src/lib/supabase/client.ts:createClient:reuse',message:'Browser supabase client reused',data:{reused:true},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
     return clientInstance
   }
 
@@ -78,9 +75,6 @@ export function createClient(): TypedSupabaseClient {
       },
     },
   })
-  // #region agent log
-  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H10',location:'src/lib/supabase/client.ts:createClient:new',message:'Browser supabase client created',data:{reused:false},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
   
   return clientInstance
 }
@@ -102,9 +96,6 @@ export async function getStudents(
   schoolId: number,
   filters?: { grade?: number; section?: string; active?: boolean }
 ) {
-  // #region agent log
-  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H11',location:'src/lib/supabase/client.ts:getStudents',message:'Browser-side getStudents helper called',data:{hasGrade:Boolean(filters?.grade),hasSection:Boolean(filters?.section)},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
   let query = client
     .from('students')
     .select('*')

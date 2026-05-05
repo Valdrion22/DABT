@@ -100,6 +100,7 @@ export async function withRateLimit(
     
     return data as RateLimitResult;
   } catch (error) {
+
     console.error('Rate limit middleware error:', error);
     // Fail open - allow request if middleware fails
     return {

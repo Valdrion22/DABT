@@ -111,7 +111,7 @@ export function Step2Destination({
   onContinue,
   mode = 'single'
 }: Step2DestinationProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [expandedCategories, setExpandedCategories] = useState<string[]>(['learning']);
   const [selectedForTimeAdjust, setSelectedForTimeAdjust] = useState<string | null>(null);
 

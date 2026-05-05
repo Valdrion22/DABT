@@ -38,13 +38,7 @@ export function UniversalScanner({
   subtitle,
   subtitleAr,
   showCloseButton = true,
-  className = '',
-}: UniversalScannerProps) {
-  const [isScanning, setIsScanning] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [lastScan, setLastScan] = useState<string | null>(null);
-  const [cameraPermission, setCameraPermission] = useState<'granted' | 'denied' | 'prompt'>('prompt');
+  className = 'granted' | 'denied' | 'prompt'>('prompt');
   
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const scannerElementId = useRef(`qr-scanner-${Math.random().toString(36).substr(2, 9)}`);

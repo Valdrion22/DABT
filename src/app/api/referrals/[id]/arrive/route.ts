@@ -102,6 +102,7 @@ export async function POST(
 
     return NextResponse.json({ success: true, data, travelTimeMinutes });
   } catch (error) {
+
     console.error('Error marking arrival:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

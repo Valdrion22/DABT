@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '@/contexts/language-context';
+import { useTranslation } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/client';
 import { FileText, Calendar, User, Clock, Filter } from 'lucide-react';
 
@@ -43,9 +44,7 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
       .split('T')[0],
     endDate: new Date().toISOString().split('T')[0],
     studentSearch: '',
-    changedBy: '',
     oldStatus: '',
-    newStatus: '',
   });
   const [page, setPage] = useState(1);
   const pageSize = 20;
@@ -123,6 +122,7 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
         }))
       );
     } catch (error) {
+
       console.error('Load audit log error:', error);
     } finally {
       setLoading(false);

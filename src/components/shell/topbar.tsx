@@ -57,14 +57,7 @@ export function Topbar({
   const panelNotifications = notifications.map(n => ({
     id: n.id,
     title: n.student_name || 'Notification',
-    message: n.status || '',
-    time: getTimeAgo(n.created_at),
-    read: n.is_read || false,
-  }));
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 8);
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    message: n.status || 'scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 

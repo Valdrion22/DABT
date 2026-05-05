@@ -38,6 +38,7 @@ export function useSupabaseAuth(): AuthHook {
           sessionResult = await supabase.auth.getSession();
           console.log('✅ useSupabaseAuth: getSession succeeded');
         } catch (error) {
+
           console.error('❌ useSupabaseAuth: getSession failed:', error);
           // Don't fallback to localStorage - let auth fail properly
           sessionResult = { data: { session: null }, error };
@@ -63,6 +64,7 @@ export function useSupabaseAuth(): AuthHook {
         
         console.log('✅ useSupabaseAuth: Initialization complete');
       } catch (error) {
+
         console.error('❌ useSupabaseAuth: Initialization error:', error);
         if (mounted) {
           // Even on error, stop loading to prevent infinite spinner
@@ -118,6 +120,7 @@ export function useSupabaseAuth(): AuthHook {
       await supabase.auth.signOut();
       router.push('/login');
     } catch (error) {
+
       console.error('Error signing out:', error);
     }
   };
@@ -129,6 +132,7 @@ export function useSupabaseAuth(): AuthHook {
       const parsedUser = await parseUser(supabase, newSession?.user || null, newSession);
       setUser(parsedUser);
     } catch (error) {
+
       console.error('Error refreshing session:', error);
     }
   };
@@ -150,6 +154,7 @@ export function useSupabaseAuth(): AuthHook {
       await refreshSession();
       return true;
     } catch (error) {
+
       console.error('Error switching role:', error);
       return false;
     }

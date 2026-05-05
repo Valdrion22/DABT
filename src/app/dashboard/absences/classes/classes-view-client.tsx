@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useLanguage } from '@/hooks/use-language';
+import { useTranslation } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/client';
 import { Calendar, Users, AlertCircle, Clock, BookOpen } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -134,6 +135,7 @@ export function ClassesViewClient({ schoolId }: ClassesViewClientProps) {
 
       setClasses(classesWithStats);
     } catch (error) {
+
       console.error('Load classes error:', error);
     } finally {
       setLoading(false);

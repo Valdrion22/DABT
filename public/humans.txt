@@ -1,0 +1,29 @@
+# humanstxt.org/
+# The humans responsible & technology colophon
+
+# TEAM
+
+    Developer & Designer -- Scientific Innovation and Research Department
+    Site: https://github.com/bitreonx
+    Location: Muscat, Oman
+
+# THANKS
+
+    All the teachers and administrators who provided feedback
+
+# TECHNOLOGY COLOPHON
+
+    Next.js 15
+    React 19
+    TypeScript
+    Tailwind CSS
+    Supabase
+    Vercel
+    
+# SITE
+
+    Last update: 2026/05/05
+    Standards: HTML5, CSS3, ES2024
+    Components: shadcn/ui
+    Software: VS Code, Kiro AI
+    Language: TypeScript, Arabic, English

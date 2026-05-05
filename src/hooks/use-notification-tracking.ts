@@ -87,6 +87,7 @@ export function useNotificationTracking(schoolId: string | null): UseNotificatio
 
         setNotifications(items);
       } catch (error) {
+
         console.error('Failed to fetch notifications:', error);
       } finally {
         setIsLoading(false);

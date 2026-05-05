@@ -139,7 +139,7 @@ export function Step2BehaviorCategory({
   onSelectBehavior,
   onContinue,
 }: Step2BehaviorCategoryProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const categories = behaviorType === 'positive' ? POSITIVE_CATEGORIES : NEGATIVE_CATEGORIES;
   const [expandedCategories, setExpandedCategories] = useState<string[]>([categories[0]?.id]);
 

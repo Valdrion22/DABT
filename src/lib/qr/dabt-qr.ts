@@ -29,30 +29,7 @@ export function parseCardQRData(qrData: string): string | null {
     return null;
   }
   
-  const cardId = normalized.replace(QR_PREFIX, '');
-  
-  // Validate UUID format
-  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (!uuidRegex.test(cardId)) {
-    return null;
-  }
-  
-  return cardId;
-}
-
-/**
- * Validate QR data format
- */
-export function isValidCardQR(qrData: string): boolean {
-  return parseCardQRData(qrData) !== null;
-}
-
-// ─── QR Code Generation ─────────────────────────────────────────────────────
-
-export interface QRCodeOptions {
-  size?: number;
-  margin?: number;
-  errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
+  const cardId = normalized.replace(QR_PREFIX, 'L' | 'M' | 'Q' | 'H';
   darkColor?: string;
   lightColor?: string;
 }
@@ -85,6 +62,7 @@ export async function generateQRDataURL(
       }
     });
   } catch (error) {
+
     console.error('QR generation error:', error);
     throw new Error('Failed to generate QR code');
   }
@@ -117,6 +95,7 @@ export async function generateQRSVG(
       }
     });
   } catch (error) {
+
     console.error('QR SVG generation error:', error);
     throw new Error('Failed to generate QR SVG');
   }
@@ -144,6 +123,7 @@ export async function generateQRBuffer(
       errorCorrectionLevel
     });
   } catch (error) {
+
     console.error('QR buffer generation error:', error);
     throw new Error('Failed to generate QR buffer');
   }

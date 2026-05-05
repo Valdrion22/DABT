@@ -219,6 +219,8 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
+
+
     console.error('[scan-card] Unexpected error:', error);
     return NextResponse.json(
       { ok: false, result: 'error', message: 'Internal server error' },

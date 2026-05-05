@@ -47,6 +47,7 @@ async function generateQRDataURL(data: string, size: number): Promise<string> {
       errorCorrectionLevel: 'M',
     });
   } catch (error) {
+
     console.error('QR generation error:', error);
     return '';
   }

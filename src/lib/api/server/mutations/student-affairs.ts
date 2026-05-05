@@ -136,6 +136,8 @@ export async function generateStudentCards(studentIds: number[]) {
       });
 
     } catch (error) {
+
+
       console.error(`Error processing student ${studentId}:`, error);
     }
   }

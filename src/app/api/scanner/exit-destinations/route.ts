@@ -53,6 +53,7 @@ export async function GET(request: NextRequest) {
       destinations: destinations || [],
     });
   } catch (error) {
+
     console.error('Exit destinations fetch error:', error);
     return NextResponse.json(
       {

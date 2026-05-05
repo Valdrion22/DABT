@@ -70,9 +70,7 @@ export function EditPeriodModal({
   date,
 }: EditPeriodModalProps) {
   const [newStatus, setNewStatus] = useState<string>('');
-  const [reason, setReason] = useState('');
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState('');
 
   const queryClient = useQueryClient();
 
@@ -90,9 +88,7 @@ export function EditPeriodModal({
 
   const resetForm = () => {
     setNewStatus('');
-    setReason('');
     setNotes('');
-    setError('');
   };
 
   const handleClose = () => {
@@ -122,26 +118,7 @@ export function EditPeriodModal({
       return;
     }
 
-    setError('');
-
-    mutation.mutate({
-      recordId: data.recordId,
-      studentId: data.studentId,
-      schoolId,
-      date,
-      periodId: data.periodId,
-      periodNumber: data.periodNumber,
-      newStatus,
-      reason: reason.trim(),
-      notes: notes.trim() || undefined,
-    });
-  };
-
-  if (!data) return null;
-
-  const statusOptions = [
-    {
-      value: 'present',
+    setError('present',
       label: 'حاضر',
       labelEn: 'Present',
       icon: Check,

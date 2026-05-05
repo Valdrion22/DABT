@@ -57,6 +57,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ forms });
   } catch (error) {
+
     console.error('Unexpected error in GET /api/student-affairs/consent-forms:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
@@ -172,6 +173,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ form }, { status: 201 });
   } catch (error) {
+
     console.error('Unexpected error in POST /api/student-affairs/consent-forms:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

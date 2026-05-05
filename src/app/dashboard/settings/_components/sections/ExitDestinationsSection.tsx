@@ -25,7 +25,6 @@ export function ExitDestinationsSection() {
 
   const [newDestination, setNewDestination] = useState({
     nameAr: "",
-    nameEn: "",
     duration: 10,
     icon: "📍",
   });
@@ -52,7 +51,7 @@ export function ExitDestinationsSection() {
       ...newDestination,
       isCustom: true,
     }]);
-    setNewDestination({ nameAr: "", nameEn: "", duration: 10, icon: "📍" });
+    setNewDestination({ nameAr: "", duration: 10, icon: "📍" });
     setShowAddForm(false);
   };
 
@@ -82,12 +81,12 @@ export function ExitDestinationsSection() {
     );
 
     setEditingId(null);
-    setNewDestination({ nameAr: "", nameEn: "", duration: 10, icon: "📍" });
+    setNewDestination({ nameAr: "", duration: 10, icon: "📍" });
   };
 
   const handleCancelEdit = () => {
     setEditingId(null);
-    setNewDestination({ nameAr: "", nameEn: "", duration: 10, icon: "📍" });
+    setNewDestination({ nameAr: "", duration: 10, icon: "📍" });
   };
 
   if (isLoading) {
@@ -317,7 +316,7 @@ export function ExitDestinationsSection() {
                       <button
                         onClick={() => {
                           setShowAddForm(false);
-                          setNewDestination({ nameAr: "", nameEn: "", duration: 10, icon: "📍" });
+                          setNewDestination({ nameAr: "", duration: 10, icon: "📍" });
                         }}
                         className="px-4 py-2.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                       >

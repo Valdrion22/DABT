@@ -58,14 +58,7 @@ export async function resolveStudentFromCardQR(
 
     // Format 1: DABT:CARD:{uuid} (student_cards table)
     if (normalized.startsWith('DABT:CARD:')) {
-      const cardId = normalized.replace('DABT:CARD:', '');
-      
-      // Validate UUID format
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (!uuidRegex.test(cardId)) {
-        return {
-          ok: false,
-          result: 'invalid_qr',
+      const cardId = normalized.replace('DABT:CARD:', 'invalid_qr',
           message: 'Invalid card ID format'
         };
       }
@@ -136,7 +129,7 @@ export async function resolveStudentFromCardQR(
 
     // Format 2: STUDENT:{id} format (direct student ID lookup)
     if (normalized.startsWith('STUDENT:')) {
-      const idStr = normalized.replace('STUDENT:', '').split(':')[0];
+      const idStr = normalized.replace('STUDENT:', ':')[0];
       const studentId = parseInt(idStr, 10);
       
       if (!isNaN(studentId) && studentId > 0) {
@@ -328,6 +321,8 @@ export async function resolveStudentFromCardQR(
     };
 
   } catch (error) {
+
+
     console.error('QR resolution error:', error);
     return {
       ok: false,
@@ -353,10 +348,7 @@ export function validateQRFormat(rawPayload: string): {
 
   // DABT:CARD format
   if (normalized.startsWith('DABT:CARD:')) {
-    const cardId = normalized.replace('DABT:CARD:', '');
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (uuidRegex.test(cardId)) {
-      return { valid: true, format: 'DABT:CARD' };
+    const cardId = normalized.replace('DABT:CARD:', 'DABT:CARD' };
     }
     return { valid: false, error: 'Invalid card ID format' };
   }
@@ -379,7 +371,7 @@ export function validateQRFormat(rawPayload: string): {
 
   // STUDENT:{id} format
   if (normalized.startsWith('STUDENT:')) {
-    const idStr = normalized.replace('STUDENT:', '').split(':')[0];
+    const idStr = normalized.replace('STUDENT:', ':')[0];
     const studentId = parseInt(idStr, 10);
     if (!isNaN(studentId) && studentId > 0) {
       return { valid: true, format: 'STUDENT:id' };

@@ -72,18 +72,9 @@ async function generateQRDataURL(data: string, sizePX: number): Promise<string> 
       errorCorrectionLevel: 'H', // Highest error correction for print
     });
   } catch (error) {
-    console.error('QR generation error:', error);
-    return '';
-  }
-}
 
-/**
- * Generate premium CR100 card HTML (language-aware layout)
- * MODERN REDESIGN: Minimalist, grayscale-friendly, mathematical spacing
- */
-export async function generateCR100CardHTML(
-  student: CR100CardData,
-  language: 'ar' | 'en' = 'ar'
+    console.error('QR generation error:', error);
+    return 'ar' | 'en' = 'ar'
 ): Promise<string> {
   const isRTL = language === 'ar';
   

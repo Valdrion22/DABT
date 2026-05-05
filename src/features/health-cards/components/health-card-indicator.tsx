@@ -22,6 +22,7 @@ export function HealthCardIndicator({ studentId, isRTL = true, compact = false }
         const card = await getActiveHealthCard(studentId);
         setHealthCard(card);
       } catch (error) {
+
         console.error('Error fetching health card:', error);
       } finally {
         setLoading(false);

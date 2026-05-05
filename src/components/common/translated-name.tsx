@@ -31,8 +31,7 @@ interface TranslatedNameProps {
  */
 export function TranslatedName({ 
   arabicName, 
-  className = '', 
-  fallback = 'Unknown' 
+  className = 'Unknown' 
 }: TranslatedNameProps) {
   const { isArabic } = useTranslation();
   

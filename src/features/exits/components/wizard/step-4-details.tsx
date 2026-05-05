@@ -11,7 +11,7 @@ interface Step4DetailsProps {
 }
 
 export function Step4Details({ reason, onReasonChange, onContinue }: Step4DetailsProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   return (
     <div className="space-y-6 flex-1 flex flex-col">
       {/* Header */}

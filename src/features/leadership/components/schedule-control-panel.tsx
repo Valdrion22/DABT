@@ -15,16 +15,7 @@ export function ScheduleControlPanel({ schoolId, onScheduleChange }: ScheduleCon
   const [showModal, setShowModal] = useState(false);
   const [selectedType, setSelectedType] = useState<'holiday' | 'short_day' | 'custom_end' | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
-  const [customEndTime, setCustomEndTime] = useState('');
-  const [reason, setReason] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubmit = async () => {
-    if (!selectedType || !selectedDate) return;
-
-    setIsSubmitting(true);
-    try {
-      const response = await fetch('/api/leadership/schedule/override', {
+  const [reason, setReason] = useState('/api/leadership/schedule/override', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -40,11 +31,7 @@ export function ScheduleControlPanel({ schoolId, onScheduleChange }: ScheduleCon
       setShowModal(false);
       setSelectedType(null);
       setSelectedDate('');
-      setCustomEndTime('');
-      setReason('');
-      onScheduleChange?.();
-    } catch (error) {
-      console.error('Error creating schedule override:', error);
+      setReason('Error creating schedule override:', error);
       alert(language === 'ar' ? 'فشل في إنشاء التجاوز' : 'Failed to create override');
     } finally {
       setIsSubmitting(false);

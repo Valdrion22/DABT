@@ -64,6 +64,7 @@ export function ContextBanner({ teacherId, onFiltersChange }: ContextBannerProps
           }
         }
       } catch (error) {
+
         console.error('Failed to load context:', error);
       } finally {
         setLoading(false);

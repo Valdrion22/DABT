@@ -32,26 +32,6 @@ function createInstantStore<T>(cacheKey: string) {
 export function useInstantStudents(schoolId?: string) {
   const cacheKey = schoolId ? CACHE_KEYS.STUDENTS(schoolId) : '';
   
-  const store = createInstantStore<any[]>(cacheKey);
-  const data = useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    store.getServerSnapshot
-  );
-  
-  return {
-    data: data || [],
-    isLoading: false,
-    fromCache: !!data,
-  };
-}
-
-/**
- * Get single student instantly (<1ms)
- */
-export function useInstantStudent(studentId?: number) {
-  const cacheKey = studentId ? CACHE_KEYS.STUDENT(studentId) : '';
-  
   const store = createInstantStore<any>(cacheKey);
   const data = useSyncExternalStore(
     store.subscribe,
@@ -92,50 +72,10 @@ export function useInstantTeachers(schoolId?: string) {
 }
 
 /**
- * Get schedules instantly (<1ms)
- */
-export function useInstantSchedules(teacherId?: number) {
-  const cacheKey = teacherId ? CACHE_KEYS.SCHEDULES(teacherId) : '';
-  
-  const store = createInstantStore<any[]>(cacheKey);
-  const data = useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    store.getServerSnapshot
-  );
-  
-  return {
-    data: data || [],
-    isLoading: false,
-    fromCache: !!data,
-  };
-}
-
-/**
  * Get dashboard stats instantly (<1ms)
  */
 export function useInstantDashboardStats(schoolId?: string) {
   const cacheKey = schoolId ? CACHE_KEYS.DASHBOARD_STATS(schoolId) : '';
-  
-  const store = createInstantStore<any>(cacheKey);
-  const data = useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    store.getServerSnapshot
-  );
-  
-  return {
-    data: data || { todayBehavior: 0, todayExits: 0, pendingExits: 0 },
-    isLoading: false,
-    fromCache: !!data,
-  };
-}
-
-/**
- * Get behavior categories instantly (<1ms)
- */
-export function useInstantBehaviorCategories(schoolId?: string) {
-  const cacheKey = schoolId ? CACHE_KEYS.BEHAVIOR_CATEGORIES(schoolId) : '';
   
   const store = createInstantStore<any[]>(cacheKey);
   const data = useSyncExternalStore(

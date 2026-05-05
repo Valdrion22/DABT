@@ -170,6 +170,7 @@ export async function recordBehaviorFromQr(
       },
     };
   } catch (error) {
+
     console.error('Behavior recording error:', error);
     return {
       ok: false,
@@ -304,6 +305,7 @@ export async function recordBehaviorManual(
       },
     };
   } catch (error) {
+
     console.error('Manual behavior recording error:', error);
     return {
       ok: false,

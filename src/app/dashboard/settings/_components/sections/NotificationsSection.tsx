@@ -58,33 +58,11 @@ export function NotificationsSection() {
   });
 
   const [isSaving, setIsSaving] = useState(false);
-  const [validationError, setValidationError] = useState("");
-
-  const validateThresholds = () => {
-    if (
-      settings.thresholdWarn >= settings.thresholdCritical ||
-      settings.thresholdCritical >= settings.thresholdEscalate
-    ) {
-      setValidationError(
-        "يجب أن تكون العتبات بترتيب تصاعدي: تحذير < حرج < تصعيد"
+  const [validationError, setValidationError] = useState("يجب أن تكون العتبات بترتيب تصاعدي: تحذير < حرج < تصعيد"
       );
       return false;
     }
-    setValidationError("");
-    return true;
-  };
-
-  const handleSave = async () => {
-    if (!validateThresholds()) return;
-
-    setIsSaving(true);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsSaving(false);
-  };
-
-  return (
-    <SettingsSectionShell
-      icon={<Bell className="w-5 h-5" />}
+    setValidationError("w-5 h-5" />}
       title="التنبيهات والإشعارات"
       description="إدارة التنبيهات والعتبات والإشعارات"
     >
@@ -177,9 +155,7 @@ export function NotificationsSection() {
                       ...settings,
                       thresholdWarn: parseInt(e.target.value) || 1,
                     });
-                    setValidationError("");
-                  }}
-                  className="flex-1 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    setValidationError("flex-1 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                 />
                 <span className="text-sm text-zinc-500 dark:text-zinc-400">
                   دقيقة
@@ -202,9 +178,7 @@ export function NotificationsSection() {
                       ...settings,
                       thresholdCritical: parseInt(e.target.value) || 1,
                     });
-                    setValidationError("");
-                  }}
-                  className="flex-1 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    setValidationError("flex-1 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                 />
                 <span className="text-sm text-zinc-500 dark:text-zinc-400">
                   دقيقة
@@ -227,9 +201,7 @@ export function NotificationsSection() {
                       ...settings,
                       thresholdEscalate: parseInt(e.target.value) || 1,
                     });
-                    setValidationError("");
-                  }}
-                  className="flex-1 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    setValidationError("flex-1 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                 />
                 <span className="text-sm text-zinc-500 dark:text-zinc-400">
                   دقيقة

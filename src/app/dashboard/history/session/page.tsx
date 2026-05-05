@@ -51,7 +51,7 @@ const getStatusIcon = (status: StudentStatus["status"]) => {
 function SessionDetailsContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get('sessionId');
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const supabase = createClient();
@@ -184,6 +184,7 @@ function SessionDetailsContent() {
 
       setSession(sessionDetail);
     } catch (error) {
+
       console.error('Error loading session detail:', error);
     } finally {
       setIsLoading(false);
@@ -314,11 +315,7 @@ function SessionDetailsContent() {
               >
                 {/* Avatar */}
                 <div className="w-12 h-12 rounded-full bg-zinc-200 flex items-center justify-center text-zinc-600 font-medium">
-                  {String(student.name).split(" ").map((n: string) => n[0]).join("")}
-                </div>
-
-                {/* Info */}
-                <div className="flex-1">
+                  {String(student.name).split(" ").map((n: string) => n[0]).join("flex-1">
                   <div className="font-medium text-zinc-900">{student.name}</div>
                   <div className="text-sm text-zinc-500">ID: {student.studentId}</div>
                 </div>
@@ -410,7 +407,7 @@ function SessionDetailsContent() {
 }
 
 export default function SessionDetailsPage() {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   
   return (
     <Suspense fallback={

@@ -36,7 +36,7 @@ interface RecentEvent {
 export default function StudentHistoryPage() {
   const searchParams = useSearchParams();
   const studentId = searchParams.get('studentId');
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [student, setStudent] = useState<StudentInfo | null>(null);
   const [attendanceHistory, setAttendanceHistory] = useState<AttendanceDay[]>([]);
   const [recentEvents, setRecentEvents] = useState<RecentEvent[]>([]);
@@ -176,6 +176,7 @@ export default function StudentHistoryPage() {
       setAttendanceHistory(history.reverse());
       setRecentEvents(events);
     } catch (error) {
+
       console.error('Error loading student history:', error);
       setError(t.messages?.loadError);
     } finally {

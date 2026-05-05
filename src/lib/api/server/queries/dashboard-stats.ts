@@ -131,6 +131,7 @@ export const getTeacherDashboardStats = cache(async (schoolId?: string) => {
       300 // 5 min cache
     );
   } catch (error) {
+
     console.error('Error fetching teacher dashboard stats:', error);
     return {
       data: null,
@@ -284,6 +285,7 @@ export const getPrincipalDashboardStats = cache(async (schoolId?: string) => {
       300 // 5 min cache
     );
   } catch (error) {
+
     console.error('Error fetching principal dashboard stats:', error);
     return {
       data: null,

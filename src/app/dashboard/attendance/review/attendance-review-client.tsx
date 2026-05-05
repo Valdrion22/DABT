@@ -51,7 +51,6 @@ export function AttendanceReviewClient({
   
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedGrade, setSelectedGrade] = useState('');
-  const [selectedSection, setSelectedSection] = useState('');
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editData, setEditData] = useState<EditPeriodData | null>(null);
 

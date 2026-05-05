@@ -38,8 +38,7 @@ export function AttendanceOfficerDashboard({
   const [selectedGrade, setSelectedGrade] = useState<number | null>(null);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const debouncedSearch = useDebounce(searchQuery, 500);
-  
+  const debouncedSearch = useDebounce(searchQuery, 300);
   const today = new Date().toISOString().split('T')[0];
   
   // Use server-provided data
@@ -80,7 +79,7 @@ export function AttendanceOfficerDashboard({
   
   const stats = {
     totalTeachers: teacherScans?.length || 0,
-    scannedClasses: teacherScans?.length || 0,
+    scannedClasses: teacherScans?.length || initialStats?.summaries?.length || 0,
     missingClasses: missingClasses?.length || 0,
     avgAttendanceRate: gradeRates?.length > 0 
       ? Math.round(gradeRates.reduce((sum: number, g: any) => sum + g.rate, 0) / gradeRates.length)

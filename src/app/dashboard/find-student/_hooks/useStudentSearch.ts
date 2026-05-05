@@ -95,6 +95,7 @@ async function searchStudents(query: string): Promise<StudentSearchResult[]> {
       currentStatus: 'no_session' as const,
     }))
   } catch (error) {
+
     console.error('Unexpected error searching students:', error)
     return []
   }

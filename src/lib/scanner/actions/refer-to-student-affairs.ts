@@ -126,6 +126,8 @@ export async function referStudentToStudentAffairs(
     };
 
   } catch (error) {
+
+
     console.error('Referral error:', error);
     return {
       ok: false,

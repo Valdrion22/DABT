@@ -77,12 +77,6 @@ export function DashboardClient({
   const queryClient = useQueryClient();
   const { t, language } = useTranslation();
   const [isRefreshing, setIsRefreshing] = useState(false);
-
-  useEffect(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H6',location:'src/app/dashboard/dashboard-client.tsx:mount',message:'Dashboard client mounted',data:{role,schoolId,hasSession:Boolean(session)},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
-  }, [role, schoolId, session]);
   
   // Enable unified realtime updates across ALL dashboards
   useUnifiedRealtime({
@@ -195,9 +189,6 @@ export function DashboardClient({
     queryKey: ['dashboard-pending-counts', schoolId],
     queryFn: async () => {
       if (!schoolId) return { pendingExits: 0, pendingIncidents: 0 };
-      // #region agent log
-      fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H12',location:'src/app/dashboard/dashboard-client.tsx:pendingCounts',message:'Direct browser Supabase pending counts query',data:{schoolId},timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
 
       const supabase = createClient();
 
@@ -265,10 +256,7 @@ export function DashboardClient({
     queryKey: ['dashboard-activity', schoolId],
     queryFn: async () => {
       if (!schoolId) return initialActivity;
-      // #region agent log
-      fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H12',location:'src/app/dashboard/dashboard-client.tsx:activity',message:'Direct browser Supabase activity query',data:{schoolId},timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
-      
+
       const supabase = createClient();
       const today = new Date().toISOString().split('T')[0];
       
@@ -345,9 +333,18 @@ export function DashboardClient({
     }
   }, [role, router]);
 
-  // Student Affairs - render inline at /dashboard
-  if (role === 'student_affairs') {
-    return (
+  const subtitleEn =
+    role === 'principal' || role === 'vice_principal'
+      ? `${stats?.totalStudents || 0} students, ${stats?.attendanceRate || 0}% attendance rate`
+      : `${stats?.classesToday || 0} classes today, ${stats?.totalStudents || 0} students registered`;
+
+  const subtitleAr =
+    role === 'principal' || role === 'vice_principal'
+      ? `${stats?.totalStudents || 0} Ø·Ø§Ù„Ø¨ØŒ ${stats?.attendanceRate || 0}Ùª Ù†Ø³Ø¨Ø© Ø§Ù„Ø­Ø¶ÙˆØ±`
+      : `${stats?.classesToday || 0} Ø­ØµØµ Ø§Ù„ÙŠÙˆÙ…ØŒ ${stats?.totalStudents || 0} Ø·Ø§Ù„Ø¨ Ù…Ø³Ø¬Ù„`;
+
+  const studentAffairsContent =
+    role === 'student_affairs' ? (
       <StudentAffairsDashboard
         userName={userName}
         userNameAr={userNameAr}
@@ -355,8 +352,7 @@ export function DashboardClient({
         userId={userId}
         role={role}
       />
-    );
-  }
+    ) : null;
 
   // All roles use unified dashboard now
   // Teachers use the unified dashboard (not a separate component)
@@ -673,28 +669,17 @@ export function DashboardClient({
     </div>
   );
 
-  // Subtitle based on role — always provide both languages
-  const getSubtitleEn = useMemo(() => {
-    if (role === 'principal' || role === 'vice_principal') {
-      return `${stats?.totalStudents || 0} students, ${stats?.attendanceRate || 0}% attendance rate`;
-    }
-    return `${stats?.classesToday || 0} classes today, ${stats?.totalStudents || 0} students registered`;
-  }, [role, stats]);
-
-  const getSubtitleAr = useMemo(() => {
-    if (role === 'principal' || role === 'vice_principal') {
-      return `${stats?.totalStudents || 0} طالب، ${stats?.attendanceRate || 0}٪ نسبة الحضور`;
-    }
-    return `${stats?.classesToday || 0} حصص اليوم، ${stats?.totalStudents || 0} طالب مسجل`;
-  }, [role, stats]);
+  if (studentAffairsContent) {
+    return studentAffairsContent;
+  }
 
   return (
     <ErrorBoundary>
       <UnifiedDashboardShell
         greeting={`${greetingEn}, ${userName}!`}
         greetingAr={`${greetingAr}، ${displayNameAr}!`}
-        subtitle={getSubtitleEn}
-        subtitleAr={getSubtitleAr}
+        subtitle={subtitleEn}
+        subtitleAr={subtitleAr}
         heroMetrics={heroMetrics}
         quickActions={quickActions}
         onRefresh={handleRefresh}
@@ -705,4 +690,3 @@ export function DashboardClient({
     </ErrorBoundary>
   );
 }
-

@@ -31,13 +31,7 @@ export function StudentAffairsScannerClient() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [records, setRecords] = useState<ReferralRecord[]>([]);
   const [mode, setMode] = useState<'create' | 'arrival'>('create');
-  const [reason, setReason] = useState('');
-
-  const handleScan = async (result: ScanResult) => {
-    setIsProcessing(true);
-
-    try {
-      if (mode === 'create') {
+  const [reason, setReason] = useState('create') {
         if (!reason.trim()) {
           alert('Please enter a reason for the referral');
           setIsProcessing(false);
@@ -73,11 +67,7 @@ export function StudentAffairsScannerClient() {
           };
 
           setRecords((prev) => [record, ...prev]);
-          setReason(''); // Clear reason after successful scan
-        }
-      } else {
-        // Record arrival
-        const response = await fetch('/api/scanner/referral', {
+          setReason('/api/scanner/referral', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -106,6 +96,7 @@ export function StudentAffairsScannerClient() {
         }
       }
     } catch (error) {
+
       console.error('Student affairs scanner error:', error);
     } finally {
       setIsProcessing(false);

@@ -55,3 +55,7 @@ export type {
   GuardianConsentsTable,
   ConsentAuditLogTable
 } from './types/consent';
+
+export type {
+  SchedulesTable
+} from './types/schedules';

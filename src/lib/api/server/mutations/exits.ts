@@ -144,6 +144,7 @@ export async function approveExit(exitId: number) {
 
     return { success: true };
   } catch (error) {
+
     console.error('Unexpected error:', error);
     return { success: false, error: 'Internal server error' };
   }
@@ -215,6 +216,7 @@ export async function rejectExit(exitId: number) {
 
     return { success: true };
   } catch (error) {
+
     console.error('Unexpected error:', error);
     return { success: false, error: 'Internal server error' };
   }
@@ -419,6 +421,7 @@ export async function createExitRequest(
 
     return { success: true, data };
   } catch (error) {
+
     console.error('Unexpected error:', error);
     return { success: false, error: 'Internal server error' };
   }
@@ -536,6 +539,7 @@ export async function markExitReturned(
 
     return { success: true, actualDurationMinutes };
   } catch (error) {
+
     console.error('Unexpected error:', error);
     return { success: false, error: 'Internal server error' };
   }
@@ -608,6 +612,7 @@ export async function markExitReturnedByQR(studentQRData: string, expectedExitId
     // Mark as returned via QR scan
     return await markExitReturned(exitRequest.id, 'qr_scan');
   } catch (error) {
+
     console.error('Unexpected error:', error);
     return { success: false, error: 'Internal server error' };
   }

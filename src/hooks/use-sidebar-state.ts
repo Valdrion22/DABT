@@ -28,6 +28,7 @@ export function useSidebarState() {
       const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY);
       return stored ? JSON.parse(stored) : true;
     } catch (error) {
+
       console.error('Failed to read sidebar state from localStorage:', error);
       return true;
     }
@@ -38,6 +39,7 @@ export function useSidebarState() {
     try {
       localStorage.setItem(SIDEBAR_STORAGE_KEY, JSON.stringify(isExpanded));
     } catch (error) {
+
       console.error('Failed to save sidebar state to localStorage:', error);
     }
   }, [isExpanded]);

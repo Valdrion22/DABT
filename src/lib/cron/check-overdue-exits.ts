@@ -169,6 +169,7 @@ export async function checkOverdueExits() {
       notifications,
     };
   } catch (error) {
+
     console.error('Unexpected error in checkOverdueExits:', error);
     return {
       success: false,

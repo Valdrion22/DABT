@@ -79,6 +79,7 @@ export async function createBehaviorFromLateReturn(
     
     return { success: true, incidentId: data.id };
   } catch (error) {
+
     console.error('Unexpected error creating behavior from late return:', error);
     return { success: false, error: 'Internal server error' };
   }
@@ -143,6 +144,7 @@ export async function checkRepeatedLateReturns(
     
     return { shouldEscalate: false, lateReturnCount };
   } catch (error) {
+
     console.error('Error checking repeated late returns:', error);
     return { shouldEscalate: false, lateReturnCount: 0 };
   }

@@ -118,10 +118,11 @@ const config: Config = {
       },
       // Typography (Apple-inspired)
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Cairo', 'system-ui', 'sans-serif'],
-        display: ['SF Pro Display', 'Inter', 'Cairo', 'system-ui', 'sans-serif'],
-        body: ['Inter', 'Cairo', 'system-ui', 'sans-serif'],
-        arabic: ['IBM Plex Arabic', 'Cairo', 'system-ui', 'sans-serif'],
+        sans: ['Thmanyah', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Cairo', 'system-ui', 'sans-serif'],
+        display: ['Thmanyah', 'SF Pro Display', 'Inter', 'Cairo', 'system-ui', 'sans-serif'],
+        body: ['Thmanyah', 'Inter', 'Cairo', 'system-ui', 'sans-serif'],
+        arabic: ['Thmanyah', 'IBM Plex Arabic', 'Cairo', 'system-ui', 'sans-serif'],
+        thmanyah: ['Thmanyah', 'IBM Plex Arabic', 'sans-serif'],
       },
       fontSize: {
         'xs': ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.02em' }],

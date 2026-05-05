@@ -9,7 +9,7 @@ interface Step0ModeProps {
 }
 
 export function Step0Mode({ onSelect }: Step0ModeProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   
   return (
     <div className="space-y-6 flex-1 flex flex-col">

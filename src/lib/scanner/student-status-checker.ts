@@ -131,7 +131,6 @@ export async function checkStudentStatus(
     let currentStatus: 'in_class' | 'on_exit' | 'with_health_card' | 'unauthorized';
     let shouldBeInClass = true;
     let message = '';
-    let messageAr = '';
     
     if (hasActiveExit) {
       currentStatus = 'on_exit';
@@ -197,6 +196,7 @@ export async function checkStudentStatus(
       },
     };
   } catch (error) {
+
     console.error('Student status check error:', error);
     return {
       ok: false,

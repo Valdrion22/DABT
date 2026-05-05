@@ -212,8 +212,7 @@ export default function ExitDetailsPage() {
               href="/dashboard/exits"
               className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-br from-purple-600 to-indigo-600 text-white rounded-2xl font-bold hover:shadow-lg hover:shadow-purple-500/30 transition-all hover:scale-105 active:scale-95"
             >
-              <ArrowLeft className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
-              {isRTL ? 'العودة إلى طلبات الخروج' : 'Back to Exit Requests'}
+              <ArrowLeft className={`w-5 h-5 ${isRTL ? 'rotate-180' : 'العودة إلى طلبات الخروج' : 'Back to Exit Requests'}
             </Link>
           </div>
         </div>
@@ -237,8 +236,7 @@ export default function ExitDetailsPage() {
           href="/dashboard/exits"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border-2 border-slate-200 hover:border-purple-300 text-slate-700 hover:text-purple-600 font-semibold transition-all hover:shadow-md"
         >
-          <ArrowLeft className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-          {isRTL ? 'العودة إلى الخروج' : 'Back to Exits'}
+          <ArrowLeft className={`w-4 h-4 ${isRTL ? 'rotate-180' : 'العودة إلى الخروج' : 'Back to Exits'}
         </Link>
 
         {/* Hero Header */}

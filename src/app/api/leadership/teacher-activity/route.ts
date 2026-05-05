@@ -55,12 +55,7 @@ export async function GET(request: NextRequest) {
     const teacherMap = new Map(teachers.map(t => [t.id, {
       teacher_id: t.id,
       teacher_name_ar: t.full_name_ar,
-      teacher_name_en: t.full_name_en || '',
-      classes_count: 0,
-      scans_today: 0,
-      sessions_today: 0,
-      completed_sessions: 0,
-      status: 'not_started' as 'not_started' | 'in_progress' | 'completed',
+      teacher_name_en: t.full_name_en || 'not_started' as 'not_started' | 'in_progress' | 'completed',
     }]));
 
     // Count classes per teacher
@@ -112,6 +107,7 @@ export async function GET(request: NextRequest) {
       stats,
     });
   } catch (error) {
+
     console.error('Error fetching teacher activity:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

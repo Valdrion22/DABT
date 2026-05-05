@@ -164,6 +164,8 @@ export async function createExitRequest(
     };
 
   } catch (error) {
+
+
     console.error('Create exit request error:', error);
     return {
       ok: false,
@@ -267,6 +269,8 @@ export async function releaseStudentFromTeacher(
     };
 
   } catch (error) {
+
+
     console.error('Release student error:', error);
     return {
       ok: false,
@@ -358,6 +362,8 @@ export async function markStudentReturned(
     };
 
   } catch (error) {
+
+
     console.error('Mark returned error:', error);
     return {
       ok: false,
@@ -405,6 +411,8 @@ export async function cancelExitRequest(
     };
 
   } catch (error) {
+
+
     console.error('Cancel exit error:', error);
     return {
       ok: false,

@@ -57,6 +57,7 @@ export default function ConsentFormsClient() {
       const data = await response.json();
       setForms(data.forms || []);
     } catch (error) {
+
       console.error('Error fetching forms:', error);
       toast({
         title: 'Error',
@@ -86,7 +87,7 @@ export default function ConsentFormsClient() {
       const data = await response.json();
 
       // Open PDF in new window for printing
-      const printWindow = window.open('', '_blank');
+      const printWindow = window.open('_blank');
       if (printWindow) {
         printWindow.document.write(data.html);
         printWindow.document.close();
@@ -97,6 +98,7 @@ export default function ConsentFormsClient() {
         });
       }
     } catch (error) {
+
       console.error('Error generating PDF:', error);
       toast({
         title: 'Error',
@@ -125,6 +127,7 @@ export default function ConsentFormsClient() {
 
       fetchForms();
     } catch (error) {
+
       console.error('Error setting current form:', error);
       toast({
         title: 'Error',
@@ -155,6 +158,7 @@ export default function ConsentFormsClient() {
 
       fetchForms();
     } catch (error) {
+
       console.error('Error deleting form:', error);
       toast({
         title: 'Error',

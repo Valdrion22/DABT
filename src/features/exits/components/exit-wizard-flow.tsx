@@ -172,6 +172,7 @@ export function ExitWizardFlow({
             
             return result;
           } catch (error) {
+
             console.error('Exit request error:', error);
             return {
               success: false,
@@ -191,6 +192,7 @@ export function ExitWizardFlow({
 
       onComplete();
     } catch (error) {
+
       console.error('Failed to submit exit request:', error);
       const errorMsg = error instanceof Error ? error.message : 'Unknown error';
       setErrorMessage(errorMsg);

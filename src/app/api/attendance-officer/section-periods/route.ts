@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
     
     return NextResponse.json({ data: result.data, error: null });
   } catch (error) {
+
     console.error('Section periods API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

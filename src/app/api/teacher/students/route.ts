@@ -86,6 +86,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ data: students || [] });
   } catch (error) {
+
     console.error('Teacher students API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

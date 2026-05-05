@@ -43,31 +43,7 @@ export function useSchedule(teacherId: string, date?: Date) {
     }
     
     try {
-      const dateParam = date ? `&date=${date.toISOString()}` : '';
-      const response = await fetch(`/api/teacher/schedule?teacherId=${teacherId}${dateParam}`);
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      
-      const data = await response.json();
-      
-      setState({
-        schedule: {
-          date: new Date(String(data.date)),
-          dayOfWeek: data.dayOfWeek,
-          classes: data.schedule.map((cls: any) => ({
-            session: {
-              id: cls.id,
-              period: {
-                id: cls.id,
-                number: cls.period_number,
-                name: cls.period_name,
-                time: {
-                  start: cls.start_time,
-                  end: cls.end_time,
-                },
-                type: 'regular',
+      const dateParam = date ? `&date=${date.toISOString()}` : 'regular',
               },
               subject: cls.subject,
               grade: cls.grade,
@@ -94,6 +70,7 @@ export function useSchedule(teacherId: string, date?: Date) {
         error: null,
       });
     } catch (error) {
+
       console.error('❌ Error fetching schedule:', error);
       setState({
         schedule: null,

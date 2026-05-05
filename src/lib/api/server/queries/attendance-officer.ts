@@ -96,6 +96,7 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
       error: null,
     };
   } catch (error) {
+
     console.error('Dashboard query error:', error);
     return {
       data: null,
@@ -529,7 +530,7 @@ export const getSectionPeriodAttendance = cache(async (
     const sessionPeriodMap = new Map((sessions || []).map((s: any) => [s.id, s.period_number]));
     
     // Build student attendance map
-    const studentAttendanceMap = new Map<number, Set<number>>();
+    const studentAttendanceMap = new Map<string | number, Set<number>>();
     
     // Get scan events for these sessions
     const sessionIds = (sessions || []).map((s: any) => s.id);
@@ -556,11 +557,11 @@ export const getSectionPeriodAttendance = cache(async (
       full_name_ar: student.full_name_ar,
       full_name_en: student.full_name_en,
       periods: {
-        1: studentAttendanceMap.get(student.id)?.has(1) ? 'present' : 'absent',
-        2: studentAttendanceMap.get(student.id)?.has(2) ? 'present' : 'absent',
-        3: studentAttendanceMap.get(student.id)?.has(3) ? 'present' : 'absent',
-        4: studentAttendanceMap.get(student.id)?.has(4) ? 'present' : 'absent',
-        5: studentAttendanceMap.get(student.id)?.has(5) ? 'present' : 'absent',
+        1: studentAttendanceMap.get(student.person_id)?.has(1) ? 'present' : 'absent',
+        2: studentAttendanceMap.get(student.person_id)?.has(2) ? 'present' : 'absent',
+        3: studentAttendanceMap.get(student.person_id)?.has(3) ? 'present' : 'absent',
+        4: studentAttendanceMap.get(student.person_id)?.has(4) ? 'present' : 'absent',
+        5: studentAttendanceMap.get(student.person_id)?.has(5) ? 'present' : 'absent',
       },
     }));
     

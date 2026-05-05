@@ -29,34 +29,24 @@ interface SupportClientProps {
 
 export function SupportClient({ userRole, userName, userNameAr }: SupportClientProps) {
   const { t, language } = useTranslation();
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const displayName = language === 'ar' ? userNameAr : userName;
+  const [searchQuery, setSearchQuery] = useState('ar' ? userNameAr : userName;
 
   const faqs = [
     {
       question: language === 'ar' ? 'كيف أبدأ جلسة حضور؟' : 'How do I start an attendance session?',
-      answer: language === 'ar' 
-        ? 'انتقل إلى صفحة الماسح الضوئي، اختر الفصل والحصة، ثم اضغط على "بدء الحضور". امسح بطاقات الطلاب باستخدام الكاميرا.'
-        : 'Navigate to the Scanner page, select your class and period, then click "Start Attendance". Scan student cards using the camera.',
+      answer: language === 'ar' ? 'انتقل إلى صفحة الماسح، اختر الفصل والحصة، ثم انقر "بدء الحضور". امسح بطاقات الطلاب باستخدام الكاميرا.' : 'Navigate to the Scanner page, select your class and period, then click "Start Attendance". Scan student cards using the camera.',
     },
     {
       question: language === 'ar' ? 'كيف أنشئ طلب خروج؟' : 'How do I create an exit request?',
-      answer: language === 'ar'
-        ? 'انتقل إلى صفحة إدارة الخروج، اضغط على "طلب خروج جديد"، اختر الطالب والوجهة، ثم أكمل التفاصيل.'
-        : 'Go to Exit Management page, click "New Exit Request", select the student and destination, then complete the details.',
+      answer: language === 'ar' ? 'انتقل إلى صفحة إدارة الخروج، انقر "طلب خروج جديد"، اختر الطالب والوجهة، ثم أكمل التفاصيل.' : 'Go to Exit Management page, click "New Exit Request", select the student and destination, then complete the details.',
     },
     {
       question: language === 'ar' ? 'كيف أسجل حادثة سلوكية؟' : 'How do I log a behavior incident?',
-      answer: language === 'ar'
-        ? 'انتقل إلى صفحة السلوك، اضغط على "ملاحظة جديدة"، اختر الطالب ونوع الحادثة، ثم أضف التفاصيل.'
-        : 'Go to Behavior page, click "New Observation", select the student and incident type, then add details.',
+      answer: language === 'ar' ? 'انتقل إلى صفحة السلوك، انقر "ملاحظة جديدة"، اختر الطالب ونوع الحادثة، ثم أضف التفاصيل.' : 'Go to Behavior page, click "New Observation", select the student and incident type, then add details.',
     },
     {
       question: language === 'ar' ? 'كيف أطبع بطاقات الطلاب؟' : 'How do I print student cards?',
-      answer: language === 'ar'
-        ? 'انتقل إلى صفحة البطاقات، اختر الطلاب أو الفصل، ثم اضغط على "طباعة". تأكد من إعدادات الطابعة الصحيحة.'
-        : 'Go to Cards page, select students or class, then click "Print". Ensure correct printer settings.',
+      answer: language === 'ar' ? 'انتقل إلى صفحة البطاقات، اختر الطلاب أو الفصل، ثم انقر "طباعة". تأكد من إعدادات الطابعة الصحيحة.' : 'Go to Cards page, select students or class, then click "Print". Ensure correct printer settings.',
     },
     {
       question: language === 'ar' ? 'ماذا أفعل إذا لم يعمل الماسح الضوئي؟' : 'What if the scanner is not working?',

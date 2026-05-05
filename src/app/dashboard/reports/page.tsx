@@ -4,7 +4,7 @@ import { Construction } from "lucide-react";
 import { useTranslation } from '@/lib/i18n';
 
 export default function ReportsPage() {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] p-8">

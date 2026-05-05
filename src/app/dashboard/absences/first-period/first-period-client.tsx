@@ -40,7 +40,6 @@ export function FirstPeriodClient({
   useUnifiedRealtime({ schoolId, userId, role: 'attendance_officer' });
   const [date, setDate] = useState(initialDate);
   const [gradeFilter, setGradeFilter] = useState('');
-  const [sectionFilter, setSectionFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   
   // Fetch first period data

@@ -132,6 +132,7 @@ export function StudentTimeline({
       setHasMore(result.hasMore);
       setOffset(prev => append ? prev + limit : limit);
     } catch (error) {
+
       console.error('Failed to load timeline:', error);
       setEvents([]);
     } finally {

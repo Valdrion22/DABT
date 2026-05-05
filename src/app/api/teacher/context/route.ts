@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
     
     return NextResponse.json(context);
   } catch (error) {
+
     console.error('Error getting teacher context:', error);
     return NextResponse.json(
       { error: 'Failed to get context' },

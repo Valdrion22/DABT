@@ -87,6 +87,7 @@ export async function updateStudent(studentId: number, updates: unknown) {
     
     return { success: true, data };
   } catch (error) {
+
     console.error('Student update error:', error);
     return {
       error: error instanceof Error ? error.message : 'Unknown error',

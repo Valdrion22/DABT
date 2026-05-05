@@ -18,6 +18,7 @@ export async function getStudentHealthCards(studentId: number): Promise<HealthCa
     }
     return (data || []) as unknown as HealthCard[];
   } catch (error) {
+
     console.error('Error fetching health cards:', error);
     return [];
   }

@@ -47,7 +47,7 @@ export function TeacherDashboardClient({
   role,
 }: TeacherDashboardClientProps) {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   
   // Use real-time hook for live stats updates
   const stats = useRealtimeStats(initialStats);

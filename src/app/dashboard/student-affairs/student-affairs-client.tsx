@@ -52,7 +52,6 @@ export function StudentAffairsDashboard({
   userName = 'User',
   userNameAr = 'المستخدم',
   schoolId = '',
-  userId = '',
   role = 'student_affairs',
 }: StudentAffairsDashboardProps) {
   const router = useRouter();
@@ -61,7 +60,6 @@ export function StudentAffairsDashboard({
   // Enable unified realtime for Student Affairs
   useUnifiedRealtime({
     schoolId: schoolId || '',
-    userId: userId || '',
     role: role || 'student_affairs',
   });
 

@@ -54,8 +54,7 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
     ?.split(' ')
     .slice(0, 2)
     .map((n) => n[0])
-    .join('')
-    .toUpperCase() || 'ST';
+    .join('ST';
 
   // Gender display
   const genderDisplay = {

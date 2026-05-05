@@ -104,6 +104,8 @@ export async function POST(request: NextRequest) {
     }
     
   } catch (error) {
+
+    
     console.error('Exit request API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

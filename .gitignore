@@ -2,6 +2,7 @@
 
 # MCP config (contains access tokens)
 .mcp.json
+.codex/
 
 # dependencies
 /node_modules
@@ -23,6 +24,7 @@ docs/.next/
 
 # Local build directory override (machine-specific)
 .next-local
+/c/
 
 # production
 /build
@@ -53,6 +55,7 @@ next-env.d.ts
 # backup and old files (local only - not pushed to git)
 *.backup
 *.backup.*
+*.i18n-backup
 *.old
 *.old.*
 

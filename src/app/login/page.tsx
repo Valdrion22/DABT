@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useTranslation } from '@/lib/i18n';
 import { isEmailLike, isPlaceholderEmail, normalizeUsername } from "@/lib/auth/identity";
 import {
   Eye,
@@ -395,18 +396,17 @@ const SUCCESS = "#58CC02"; // Parrot Green
 const WARNING = "#FF9600"; // Mango Orange
 
 export default function LoginPage() {
+  const { t, language } = useLanguage();
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [mode, setMode] = useState<"login" | "forgot" | "check-email" | "no-account">("login");
   const [language, setLanguage] = useState<"ar" | "en">("ar");
   const [usernameOrEmail, setUsernameOrEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [showTestAccounts, setShowTestAccounts] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   // Load rememberMe preference on mount
@@ -500,7 +500,6 @@ export default function LoginPage() {
         // eslint-disable-next-line no-console
         console.error('[login] signIn failed', { code: signInError.code, status: signInError.status, message: signInError.message });
         const code = signInError.code ?? '';
-        const msg = signInError.message ?? '';
         let userMsg: string;
         if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) {
           userMsg = language === 'ar'
@@ -639,7 +638,7 @@ export default function LoginPage() {
 
   return (
     <div
-      dir={language === "ar" ? "rtl" : "ltr"}
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
       style={{
         width: "100%",
         height: "100vh",
@@ -1288,7 +1287,7 @@ export default function LoginPage() {
                 paddingTop: "2px",
               }}
             >
-              {t("ضبط", "DABT")}
+              {language === 'ar' ? "ضبط" : "DABT"}
             </div>
           </div>
 
@@ -1373,7 +1372,7 @@ export default function LoginPage() {
                     fontWeight: 500,
                   }}
                 >
-                  {t("مرحباً بعودتك", "Welcome Back")}
+                  {language === 'ar' ? "مرحباً بعودتك" : "Welcome Back"}
                 </span>
               </div>
 
@@ -1391,7 +1390,7 @@ export default function LoginPage() {
                   paddingTop: "4px",
                 }}
               >
-                {t("تسجيل الدخول", "Login")}
+                {language === 'ar' ? "تسجيل الدخول" : "Login"}
               </h1>
 
               <p
@@ -1417,7 +1416,7 @@ export default function LoginPage() {
                     htmlFor="usernameOrEmail"
                     style={{
                       display: "block",
-                      fontFamily: language === "ar" ? "'IBM Plex Sans Arabic', sans-serif" : "'JetBrains Mono', monospace",
+                      fontFamily: "'IBM Plex Sans Arabic', 'JetBrains Mono', monospace",
                       fontSize: language === "ar" ? "12px" : "10px",
                       letterSpacing: language === "ar" ? "0" : "0.28em",
                       color: INK_SOFT,
@@ -1426,7 +1425,7 @@ export default function LoginPage() {
                       fontWeight: 600,
                     }}
                   >
-                    {t("اسم المستخدم", "USERNAME")}
+                    {language === 'ar' ? "اسم المستخدم" : "USERNAME"}
                   </label>
                   <div style={{ position: "relative" }}>
                     <UserIcon
@@ -1462,7 +1461,7 @@ export default function LoginPage() {
                     htmlFor="password"
                     style={{
                       display: "block",
-                      fontFamily: language === "ar" ? "'IBM Plex Sans Arabic', sans-serif" : "'JetBrains Mono', monospace",
+                      fontFamily: "'IBM Plex Sans Arabic', 'JetBrains Mono', monospace",
                       fontSize: language === "ar" ? "12px" : "10px",
                       letterSpacing: language === "ar" ? "0" : "0.28em",
                       color: INK_SOFT,
@@ -1471,7 +1470,7 @@ export default function LoginPage() {
                       fontWeight: 600,
                     }}
                   >
-                    {t("كلمة المرور", "PASSWORD")}
+                    {language === 'ar' ? "كلمة المرور" : "PASSWORD"}
                   </label>
                   <div style={{ position: "relative" }}>
                     <Lock
@@ -1541,9 +1540,7 @@ export default function LoginPage() {
                       onChange={(e) => setRememberMe(e.target.checked)}
                       style={{ position: "absolute", opacity: 0, width: 0, height: 0 }}
                     />
-                    <span className={`ck-box ${rememberMe ? "checked" : ""}`}>
-                      <svg
-                        className="ck-check"
+                    <span className={`ck-box ${rememberMe ? "checked" : "ck-check"
                         width="10"
                         height="10"
                         viewBox="0 0 10 10"
@@ -1556,11 +1553,11 @@ export default function LoginPage() {
                         <polyline points="1.5,5 4,7.5 8.5,2.5" />
                       </svg>
                     </span>
-                    <span style={{ fontSize: "14px", color: INK_SOFT }}>{t("تذكرني", "Remember me")}</span>
+                    <span style={{ fontSize: "14px", color: INK_SOFT }}>{language === 'ar' ? "تذكرني" : "Remember me"}</span>
                   </label>
 
                   <button type="button" onClick={() => setMode("forgot")} className="link-primary">
-                    {t("نسيت كلمة المرور؟", "Forgot password?")}
+                    {language === 'ar' ? "نسيت كلمة المرور؟" : "Forgot password?"}
                   </button>
                 </div>
 
@@ -1621,11 +1618,11 @@ export default function LoginPage() {
                           animation: "hc-spin 700ms linear infinite",
                         }}
                       />
-                      <span>{t("جارٍ الدخول...", "Logging in...")}</span>
+                      <span>{language === 'ar' ? "جارٍ الدخول..." : "Logging in..."}</span>
                     </>
                   ) : (
                     <>
-                      <span>{t("تسجيل الدخول", "Login")}</span>
+                      <span>{language === 'ar' ? "تسجيل الدخول" : "Login"}</span>
                       <ArrowLeft size={16} />
                     </>
                   )}
@@ -1641,14 +1638,14 @@ export default function LoginPage() {
                     color: INK_SOFT,
                   }}
                 >
-                  <span>{t("ليس لديك حساب؟ ", "Don't have an account? ")}</span>
+                  <span>{language === 'ar' ? "ليس لديك حساب؟ " : "Don't have an account? "}</span>
                   <button
                     type="button"
                     onClick={() => setMode("no-account")}
                     className="link-primary"
                     style={{ fontWeight: 600 }}
                   >
-                    {t("اعرف المزيد", "Learn more")}
+                    {language === 'ar' ? "اعرف المزيد" : "Learn more"}
                   </button>
                 </div>
               </form>
@@ -1678,7 +1675,7 @@ export default function LoginPage() {
                 onMouseLeave={(e) => (e.currentTarget.style.color = INK_SOFT)}
               >
                 <ArrowLeft size={14} style={{ transform: "scaleX(-1)" }} />
-                {t("العودة لتسجيل الدخول", "Back to login")}
+                {language === 'ar' ? "العودة لتسجيل الدخول" : "Back to login"}
               </button>
 
               <div
@@ -1700,7 +1697,7 @@ export default function LoginPage() {
                     fontWeight: 600,
                   }}
                 >
-                  {t("استعادة الحساب", "RECOVER ACCESS")}
+                  {language === 'ar' ? "استعادة الحساب" : "RECOVER ACCESS"}
                 </span>
               </div>
 
@@ -1716,7 +1713,7 @@ export default function LoginPage() {
                   paddingTop: "4px",
                 }}
               >
-                {t("استعادة الحساب", "Recover Account")}
+                {language === 'ar' ? "استعادة الحساب" : "Recover Account"}
               </h1>
 
               <p
@@ -1738,7 +1735,7 @@ export default function LoginPage() {
                   <label
                     style={{
                       display: "block",
-                      fontFamily: language === "ar" ? "'IBM Plex Sans Arabic', sans-serif" : "'JetBrains Mono', monospace",
+                      fontFamily: "'IBM Plex Sans Arabic', 'JetBrains Mono', monospace",
                       fontSize: language === "ar" ? "12px" : "10px",
                       letterSpacing: language === "ar" ? "0" : "0.28em",
                       color: INK_SOFT,
@@ -1747,7 +1744,7 @@ export default function LoginPage() {
                       fontWeight: 600,
                     }}
                   >
-                    {t("اسم المستخدم أو البريد الإلكتروني", "USERNAME OR EMAIL")}
+                    {language === 'ar' ? "اسم المستخدم أو البريد الإلكتروني" : "USERNAME OR EMAIL"}
                   </label>
                   <div style={{ position: "relative" }}>
                     <Mail
@@ -1788,7 +1785,7 @@ export default function LoginPage() {
                     />
                   ) : (
                     <>
-                      <span>{t("إرسال رابط الاستعادة", "Send recovery link")}</span>
+                      <span>{language === 'ar' ? "إرسال رابط الاستعادة" : "Send recovery link"}</span>
                       <ArrowLeft size={16} />
                     </>
                   )}
@@ -1828,7 +1825,7 @@ export default function LoginPage() {
                   paddingTop: "4px",
                 }}
               >
-                {t("راجع بريدك", "Check your email")}
+                {language === 'ar' ? "راجع بريدك" : "Check your email"}
               </h1>
               <p
                 style={{
@@ -1838,7 +1835,7 @@ export default function LoginPage() {
                   margin: "0 0 8px 0",
                 }}
               >
-                {t("أرسلنا رابط استعادة الحساب إلى", "We sent a recovery link to")}
+                {language === 'ar' ? "أرسلنا رابط استعادة الحساب إلى" : "We sent a recovery link to"}
               </p>
               <p
                 style={{
@@ -1867,7 +1864,7 @@ export default function LoginPage() {
               </p>
 
               <button onClick={() => setMode("login")} className="link-primary">
-                {t("← العودة لتسجيل الدخول", "← Back to login")}
+                {language === 'ar' ? "← العودة لتسجيل الدخول" : "← Back to login"}
               </button>
             </div>
           )}
@@ -1892,7 +1889,7 @@ export default function LoginPage() {
                 }}
               >
                 <ArrowLeft size={14} style={{ transform: "scaleX(-1)" }} />
-                {t("العودة", "Back")}
+                {language === 'ar' ? "العودة" : "Back"}
               </button>
 
               {/* Elegant SVG illustration with brand colors */}
@@ -1944,7 +1941,7 @@ export default function LoginPage() {
                     fontWeight: 600,
                   }}
                 >
-                  {t("للمدارس فقط", "INSTITUTIONAL ONLY")}
+                  {language === 'ar' ? "للمدارس فقط" : "INSTITUTIONAL ONLY"}
                 </span>
               </div>
 
@@ -1960,7 +1957,7 @@ export default function LoginPage() {
                   paddingTop: "4px",
                 }}
               >
-                {t("ضبط للمدارس المشتركة", "Dabt for Partner Schools")}
+                {language === 'ar' ? "ضبط للمدارس المشتركة" : "Dabt for Partner Schools"}
               </h1>
 
               <p
@@ -1989,7 +1986,7 @@ export default function LoginPage() {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "13px", color: INK_MUTED }}>{t("الدعم", "Support")}</span>
+                  <span style={{ fontSize: "13px", color: INK_MUTED }}>{language === 'ar' ? "الدعم" : "Support"}</span>
                   <span
                     style={{
                       fontFamily: "'JetBrains Mono', monospace",
@@ -2002,7 +1999,7 @@ export default function LoginPage() {
                   </span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "13px", color: INK_MUTED }}>{t("للاشتراك", "Subscribe")}</span>
+                  <span style={{ fontSize: "13px", color: INK_MUTED }}>{language === 'ar' ? "للاشتراك" : "Subscribe"}</span>
                   <span
                     style={{
                       fontFamily: "'JetBrains Mono', monospace",
@@ -2017,7 +2014,7 @@ export default function LoginPage() {
               </div>
 
               <button onClick={() => setMode("login")} className="cta-btn">
-                <span>{t("فهمت", "Got it")}</span>
+                <span>{language === 'ar' ? "فهمت" : "Got it"}</span>
               </button>
             </div>
           )}
@@ -2132,7 +2129,7 @@ export default function LoginPage() {
                 textTransform: "uppercase",
               }}
             >
-              <span>© 2026 · {t("ضبط", "DABT")} · </span>
+              <span>© 2026 · {language === 'ar' ? "ضبط" : "DABT"} · </span>
               <span
                 className="muscat-hover"
                 style={{
@@ -2145,11 +2142,11 @@ export default function LoginPage() {
             </div>
             <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
               <a href="/privacy" className="link-subtle" style={{ color: INK_SOFT, fontSize: "13px" }}>
-                {t("الخصوصية", "Privacy")}
+                {language === 'ar' ? "الخصوصية" : "Privacy"}
               </a>
               <span style={{ color: HAIRLINE_HOVER }}>·</span>
               <a href="/terms" className="link-subtle" style={{ color: INK_SOFT, fontSize: "13px" }}>
-                {t("الشروط", "Terms")}
+                {language === 'ar' ? "الشروط" : "Terms"}
               </a>
             </div>
           </div>

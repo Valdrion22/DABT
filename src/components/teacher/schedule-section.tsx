@@ -55,6 +55,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
           console.error('Schedule API error:', response.status);
         }
       } catch (error) {
+
         console.error('Error fetching schedule:', error);
       } finally {
         setIsLoading(false);
@@ -95,16 +96,12 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
 
   // Calculate countdown for upcoming classes
   const getCountdown = (cls: ScheduleClass): string => {
-    if (cls.status !== 'upcoming') return '';
-    
-    const now = currentTime;
-    const [startHour, startMin] = cls.start_time.split(':').map(Number);
+    if (cls.status !== 'upcoming') return ':').map(Number);
     const startMinutes = startHour * 60 + startMin;
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
     const diff = startMinutes - currentMinutes;
     
-    if (diff < 0) return '';
-    if (diff < 60) return language === 'ar' ? `يبدأ خلال ${diff} دقيقة` : `Starts in ${diff} min`;
+    if (diff < 0) return 'ar' ? `يبدأ خلال ${diff} دقيقة` : `Starts in ${diff} min`;
     const hours = Math.floor(diff / 60);
     const mins = diff % 60;
     return language === 'ar' ? `يبدأ خلال ${hours}س ${mins}د` : `Starts in ${hours}h ${mins}m`;
@@ -245,7 +242,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                 
                 <h2 
                   className="text-2xl font-black text-white tracking-tight leading-tight mb-2" 
-                  style={{ fontFamily: 'Cairo, Almarai, system-ui, sans-serif' }}
+                  style={{ fontFamily: 'Thmanyah, Almarai, system-ui, sans-serif' }}
                   lang={isRTL ? 'ar' : 'en'}
                 >
                   {currentClass.subject}
@@ -340,7 +337,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
               </div>
               <h3 
                 className="text-xl font-black text-slate-900 mb-1 tracking-tight" 
-                style={{ fontFamily: 'Cairo, Almarai, system-ui, sans-serif' }}
+                style={{ fontFamily: 'Thmanyah, Almarai, system-ui, sans-serif' }}
                 lang={isRTL ? 'ar' : 'en'}
               >
                 {nextClass.subject}
@@ -406,7 +403,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                   {/* Main Message */}
                   <h3 
                     className="text-2xl font-black text-slate-900 mb-2 text-center"
-                    style={{ fontFamily: 'Cairo, Almarai, system-ui, sans-serif' }}
+                    style={{ fontFamily: 'Thmanyah, Almarai, system-ui, sans-serif' }}
                     lang={isRTL ? 'ar' : 'en'}
                   >
                     {language === 'ar' ? 'استمتع بإجازتك! 🎉' : 'Enjoy Your Day Off! 🎉'}
@@ -436,7 +433,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                   
                   <h3 
                     className="text-xl font-bold text-slate-900 mb-2 text-center"
-                    style={{ fontFamily: 'Cairo, Almarai, system-ui, sans-serif' }}
+                    style={{ fontFamily: 'Thmanyah, Almarai, system-ui, sans-serif' }}
                     lang={isRTL ? 'ar' : 'en'}
                   >
                     {language === 'ar' ? 'ليس لديك حصص اليوم' : 'No Classes Today'}
@@ -494,7 +491,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                           )}
                         </div>
                         <span className={`text-xs font-bold ${isCurrent ? 'text-white/70' : 'text-slate-400'}`}>
-                          {language === 'ar' ? 'ح' : 'P'}{cls.period_number}
+                          {{(language === 'ar' ? 'ح' : 'P')}{cls.period_number}
                         </span>
                       </div>
 
@@ -513,7 +510,7 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
                       {/* Subject */}
                       <h3 
                         className={`text-lg font-black tracking-tight mb-2 line-clamp-1 ${isCurrent ? 'text-white' : 'text-slate-900'}`}
-                        style={{ fontFamily: 'Cairo, Almarai, system-ui, sans-serif' }}
+                        style={{ fontFamily: 'Thmanyah, Almarai, system-ui, sans-serif' }}
                         lang={isRTL ? 'ar' : 'en'}
                         title={cls.subject}
                       >

@@ -57,11 +57,7 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = '';
-    };
-  }, []);
-
-  // Fetch student's related data using proper data provider
+      document.body.style.overflow = 's related data using proper data provider
   useEffect(() => {
     let cancelled = false;
 
@@ -124,6 +120,7 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
           setExitCards(exitCardsData as any);
         }
       } catch (error) {
+
         console.error('Failed to fetch student profile data:', error);
         if (!cancelled) {
           setIncidents([]);
@@ -186,15 +183,14 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
     ?.split(' ')
     .slice(0, 2)
     .map((n: string) => n[0])
-    .join('')
-    .toUpperCase() || 'ST';
+    .join('ST';
 
   // Handle print with A4 optimization
   const handlePrint = () => {
     const printContent = printRef.current;
     if (!printContent) return;
 
-    const printWindow = window.open('', '_blank');
+    const printWindow = window.open('_blank');
     if (!printWindow) return;
 
     printWindow.document.write(`

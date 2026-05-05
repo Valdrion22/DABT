@@ -292,7 +292,6 @@ export function hasPermission(
   if (permission.conditions && context) {
     const fullContext: PermissionContext = {
       userId: context.userId || '',
-      schoolId: context.schoolId || '',
       role,
       resourceOwnerId: context.resourceOwnerId,
       resourceSchoolId: context.resourceSchoolId,

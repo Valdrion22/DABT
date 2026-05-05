@@ -96,6 +96,7 @@ export async function GET(
       counts: counts || [],
     });
   } catch (error) {
+
     console.error('Timeline API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

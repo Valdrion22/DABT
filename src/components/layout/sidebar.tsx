@@ -40,7 +40,7 @@ import { useLanguage } from '@/contexts/language-context';
 export const Sidebar = memo(function Sidebar() {
   const pathname = usePathname() ?? '/';
   const { language  } = useLanguage();
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   
   // Sidebar state with localStorage persistence
   const { isExpanded, toggleSidebar } = useSidebarState();

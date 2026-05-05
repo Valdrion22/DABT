@@ -334,6 +334,7 @@ export async function backgroundSync(queryClient: QueryClient, schoolId: string)
       });
     }
   } catch (error) {
+
     console.error('Background sync failed:', error);
   }
 }

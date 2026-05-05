@@ -16,8 +16,7 @@ interface StudentsListClientProps {
 export function StudentsListClient({ schoolId }: StudentsListClientProps) {
   const { language } = useTranslation();
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [gradeFilter, setGradeFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('all');
   const [sectionFilter, setSectionFilter] = useState<string>('all');
 
   const { data: students, isLoading } = useQuery({

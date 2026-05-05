@@ -42,6 +42,7 @@ export function ReturnButton({ exitId, studentName, requiresScan = true, overdue
         }, 3000);
       }
     } catch (error) {
+
       console.error('Failed to mark return:', error);
       alert(isRTL ? 'فشل تسجيل العودة' : 'Failed to mark return');
     } finally {

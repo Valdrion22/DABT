@@ -1,67 +1,43 @@
 /**
  * Environment Variable Validation
  *
- * Validates all environment variables at startup using runtime checks.
- * Since zod is not in the web package dependencies, this uses plain TypeScript
- * validation that is equally strict.
- *
- * IMPORTANT: This module is imported early in the app lifecycle.
- * It will throw on missing CRITICAL variables in production.
+ * Validates runtime configuration used across the app.
  */
 
-// =====================================================
-// SCHEMA DEFINITIONS
-// =====================================================
-
 interface EnvConfig {
-  // App mode
   NODE_ENV: 'development' | 'production' | 'test';
   NEXT_PUBLIC_DEV_MODE: boolean;
 
-  // Supabase
   NEXT_PUBLIC_SUPABASE_URL: string;
   NEXT_PUBLIC_SUPABASE_ANON_KEY: string;
 
-  // Turso (optional)
-  NEXT_PUBLIC_TURSO_DATABASE_URL: string;
-  NEXT_PUBLIC_TURSO_AUTH_TOKEN: string;
+  // Server-only cache/backing services
+  TURSO_URL: string;
+  TURSO_TOKEN: string;
+  UPSTASH_REDIS_REST_URL: string;
+  UPSTASH_REDIS_REST_TOKEN: string;
 
-  // Firebase (optional)
+  // Optional public config
   NEXT_PUBLIC_FIREBASE_CONFIG: string;
-
-  // Upstash (optional)
-  NEXT_PUBLIC_UPSTASH_REDIS_REST_URL: string;
-  NEXT_PUBLIC_UPSTASH_REDIS_REST_TOKEN: string;
-
-  // API
   NEXT_PUBLIC_API_URL: string;
-
-  // Vercel
   NEXT_PUBLIC_VERCEL_ENV: string;
 }
-
-// =====================================================
-// VALIDATION
-// =====================================================
 
 function parseBoolean(value: string | undefined): boolean {
   return value === 'true';
 }
 
-function requireInProduction(name: string, value: string | undefined): string {
-  if (process.env.NODE_ENV === 'production') {
-    if (!value || value.includes('placeholder')) {
-      throw new Error(
-        `CRITICAL: ${name} is required in production.`
-      );
-    }
-  }
-  return value || '';
-}
-
 function validateNodeEnv(value: string | undefined): 'development' | 'production' | 'test' {
   if (value === 'production' || value === 'test') return value;
   return 'development';
+}
+
+function requireInProduction(name: string, value: string | undefined): string {
+  if (process.env.NODE_ENV === 'production' && (!value || value.includes('placeholder'))) {
+    throw new Error(`CRITICAL: ${name} is required in production.`);
+  }
+
+  return value || '';
 }
 
 function buildEnvConfig(): EnvConfig {
@@ -78,16 +54,16 @@ function buildEnvConfig(): EnvConfig {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     ),
 
-    NEXT_PUBLIC_TURSO_DATABASE_URL: process.env.NEXT_PUBLIC_TURSO_DATABASE_URL || '',
-    NEXT_PUBLIC_TURSO_AUTH_TOKEN: process.env.NEXT_PUBLIC_TURSO_AUTH_TOKEN || '',
+    TURSO_URL: process.env.TURSO_URL || '',
+    TURSO_TOKEN: process.env.TURSO_TOKEN || '',
+    UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL || '',
+    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN || '',
+
     NEXT_PUBLIC_FIREBASE_CONFIG: process.env.NEXT_PUBLIC_FIREBASE_CONFIG || '{}',
-    NEXT_PUBLIC_UPSTASH_REDIS_REST_URL: process.env.NEXT_PUBLIC_UPSTASH_REDIS_REST_URL || '',
-    NEXT_PUBLIC_UPSTASH_REDIS_REST_TOKEN: process.env.NEXT_PUBLIC_UPSTASH_REDIS_REST_TOKEN || '',
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
     NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV || '',
   };
 
-  // CRITICAL: Block dev mode in production
   if (env.NODE_ENV === 'production' && env.NEXT_PUBLIC_DEV_MODE) {
     throw new Error(
       'CRITICAL: NEXT_PUBLIC_DEV_MODE=true is forbidden in production. ' +
@@ -98,14 +74,8 @@ function buildEnvConfig(): EnvConfig {
   return env;
 }
 
-// =====================================================
-// EXPORTS
-// =====================================================
-
-/** Validated environment configuration. Throws on invalid state. */
 export const env = buildEnvConfig();
 
-/** Convenience helpers */
 export const isDevelopment = env.NODE_ENV === 'development';
 export const isProduction = env.NODE_ENV === 'production';
 export const isTest = env.NODE_ENV === 'test';

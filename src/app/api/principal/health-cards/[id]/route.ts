@@ -98,6 +98,8 @@ export async function PUT(
     });
 
   } catch (error) {
+
+
     console.error('API Error:', error);
     return NextResponse.json(
       {
@@ -190,6 +192,8 @@ export async function DELETE(
     });
 
   } catch (error) {
+
+
     console.error('API Error:', error);
     return NextResponse.json(
       {

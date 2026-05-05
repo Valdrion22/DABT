@@ -20,14 +20,7 @@ export function SecuritySection() {
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [isSigningOut, setIsSigningOut] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState("");
+    confirmPassword: "");
   const [toastType, setToastType] = useState<"success" | "error">("success");
 
   const validatePassword = (password: string): { valid: boolean; message: string } => {
@@ -43,18 +36,7 @@ export function SecuritySection() {
     if (!/[0-9]/.test(password)) {
       return { valid: false, message: "كلمة المرور يجب أن تحتوي على رقم واحد على الأقل" };
     }
-    return { valid: true, message: "" };
-  };
-
-  const handleChangePassword = async (e?: React.MouseEvent<HTMLButtonElement>) => {
-    e?.preventDefault();
-    e?.stopPropagation();
-    
-    if (!user?.id) return;
-
-    // Validate inputs
-    if (!passwordData.currentPassword || !passwordData.newPassword || !passwordData.confirmPassword) {
-      showToastMessage("يرجى ملء جميع الحقول", "error");
+    return { valid: true, message: "يرجى ملء جميع الحقول", "error");
       return;
     }
 
@@ -93,11 +75,7 @@ export function SecuritySection() {
       // Clear form
       setPasswordData({
         currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
-
-      showToastMessage("تم تغيير كلمة المرور بنجاح", "success");
+        confirmPassword: "تم تغيير كلمة المرور بنجاح", "success");
     } catch (error: any) {
       showToastMessage(error.message || "فشل تغيير كلمة المرور", "error");
     } finally {

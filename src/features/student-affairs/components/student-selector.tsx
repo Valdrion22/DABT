@@ -34,14 +34,7 @@ export function StudentSelector({
   onStudentsLoaded,
 }: StudentSelectorProps) {
   const [search, setSearch] = useState('');
-  const [gradeFilter, setGradeFilter] = useState('');
-  const [sectionFilter, setSectionFilter] = useState('');
-  const [page, setPage] = useState(1);
-  
-  const debouncedSearch = useDebounce(search, 300);
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['student-affairs-students', debouncedSearch, gradeFilter, sectionFilter, page],
+  const [sectionFilter, setSectionFilter] = useState('student-affairs-students', debouncedSearch, gradeFilter, sectionFilter, page],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: page.toString(),

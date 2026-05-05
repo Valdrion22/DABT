@@ -94,7 +94,6 @@ export async function getReferralOverview(schoolId: string): Promise<ReferralOve
         section: r.students.section,
         teacher_id: r.teacher_id,
         teacher_name_ar: r.teachers?.full_name_ar || '',
-        teacher_name_en: r.teachers?.full_name_en || '',
         referred_at: r.referred_at,
         expected_arrival_at: r.expected_arrival_at,
         arrived_at: r.arrived_at,
@@ -367,15 +366,7 @@ export async function getAttendanceOverview(
           return {
             id: student.id,
             full_name_ar: student.full_name_ar,
-            full_name_en: student.full_name_en || '',
-            grade: student.grade,
-            section: student.section,
-            late_count_today: lateCountToday,
-            close_to_threshold: lateCountToday >= lateThreshold - 1,
-          };
-        })
-        .filter(Boolean)
-        .sort((a: any, b: any) => b.late_count_today - a.late_count_today) as AttendanceOverview['lateStudents'];
+            full_name_en: student.full_name_en || 'lateStudents'];
 
       return {
         totalStudents,
@@ -466,9 +457,7 @@ export async function getCardPermissionSummary(schoolId: string): Promise<CardPe
           id: card.id,
           student_id: card.student_id,
           student_name_ar: card.students?.full_name_ar || '',
-          student_name_en: card.students?.full_name_en || '',
           grade: card.students?.grade || '',
-          section: card.students?.section || '',
           condition_type: card.condition_type || 'other',
           is_active: Boolean(card.is_active),
           allow_early_dismissal: Boolean(card.allow_early_dismissal),

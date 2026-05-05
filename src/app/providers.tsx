@@ -1,14 +1,34 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/lib/contexts/auth-context";
 import { UserProvider } from "@/lib/contexts/user-context";
 import { DevRoleSwitcher } from "@/components/dev/role-switcher";
+import { useCSRFToken } from "@/lib/hooks/use-csrf-token";
 
 type ProvidersProps = {
   children: ReactNode;
 };
+
+function CSRFMirror() {
+  const { data: csrfToken } = useCSRFToken();
+
+  useEffect(() => {
+    if (!csrfToken) return;
+
+    let meta = document.querySelector('meta[name="csrf-token"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'csrf-token');
+      document.head.appendChild(meta);
+    }
+
+    meta.setAttribute('content', csrfToken);
+  }, [csrfToken]);
+
+  return null;
+}
 
 /**
  * Root providers wrapper
@@ -42,6 +62,7 @@ export function Providers({ children }: ProvidersProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <CSRFMirror />
       <AuthProvider>
         <UserProvider>
           {children}

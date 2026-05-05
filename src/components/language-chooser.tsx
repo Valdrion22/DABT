@@ -8,6 +8,7 @@
 'use client';
 
 import { useLanguage } from '@/hooks/use-language';
+import { useTranslation } from '@/lib/i18n';
 import { Languages, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -18,6 +19,7 @@ interface LanguageChooserProps {
 }
 
 export function LanguageChooser({ 
+  const { t, language } = useLanguage();
   variant = 'default', 
   className,
   showIcon = true 

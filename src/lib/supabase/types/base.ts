@@ -42,6 +42,11 @@ export interface StudentCardsTable { Row: any; Insert: any; Update: any; Relatio
 export interface ConsentFormsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
 export interface GuardianConsentsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
 export interface ConsentAuditLogTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface SchedulesTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ExitCardsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ClassesTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface SubjectsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface BehaviorCategoriesTable { Row: any; Insert: any; Update: any; Relationships: any[] }
 
 export type Database = {
   __InternalSupabase: {
@@ -68,6 +73,11 @@ export type Database = {
       consent_forms: ConsentFormsTable
       guardian_consents: GuardianConsentsTable
       consent_audit_log: ConsentAuditLogTable
+      schedules: SchedulesTable
+      exit_cards: ExitCardsTable
+      classes: ClassesTable
+      subjects: SubjectsTable
+      behavior_categories: BehaviorCategoriesTable
     }
     Views: {
       mv_student_risk_assessment: StudentRiskAssessmentView

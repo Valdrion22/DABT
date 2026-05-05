@@ -52,6 +52,7 @@ export function PolicyViewClient({ schoolId }: PolicyViewClientProps) {
         }
       );
     } catch (error) {
+
       console.error('Load policy error:', error);
       // Set default policy on error
       setPolicy({

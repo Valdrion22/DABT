@@ -127,6 +127,7 @@ export async function POST(request: NextRequest) {
       message: 'Certificate generated successfully'
     });
   } catch (error) {
+
     console.error('Error in certificate API:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
@@ -201,6 +202,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ certificates });
   } catch (error) {
+
     console.error('Error in certificate GET API:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
@@ -261,6 +263,7 @@ export async function PATCH(request: NextRequest) {
       message: is_active ? 'Certificate activated' : 'Certificate deactivated'
     });
   } catch (error) {
+
     console.error('Error in certificate PATCH API:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

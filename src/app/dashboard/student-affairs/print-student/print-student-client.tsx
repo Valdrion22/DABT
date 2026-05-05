@@ -24,12 +24,7 @@ export function PrintStudentClient({ schoolId, school }: PrintStudentClientProps
   const { language } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStudents, setSelectedStudents] = useState<Set<number>>(new Set());
-  const [isPrinting, setIsPrinting] = useState(false);
-
-  const { data: students, isLoading } = useQuery({
-    queryKey: ['students-for-print', schoolId, searchQuery],
+  const [searchQuery, setSearchQuery] = useState('students-for-print', schoolId, searchQuery],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (searchQuery) params.append('search', searchQuery);
@@ -98,13 +93,14 @@ export function PrintStudentClient({ schoolId, school }: PrintStudentClientProps
       );
 
       // Open print window
-      const printWindow = window.open('', '_blank');
+      const printWindow = window.open('_blank');
       if (printWindow) {
         printWindow.document.open();
         printWindow.document.write(printHTML);
         printWindow.document.close();
       }
     } catch (error) {
+
       console.error('Print error:', error);
     } finally {
       setIsPrinting(false);

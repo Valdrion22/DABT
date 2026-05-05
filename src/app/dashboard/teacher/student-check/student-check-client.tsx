@@ -77,9 +77,7 @@ export function StudentCheckClient() {
           studentId: 0,
           studentName: 'Error',
           studentNameAr: 'خطأ',
-          className: '',
-          checkedAt: new Date(),
-          currentStatus: 'unauthorized',
+          className: 'unauthorized',
           shouldBeInClass: true,
           message: data.message || 'Failed to check status',
           messageAr: data.messageAr || 'فشل في التحقق من الحالة',
@@ -88,15 +86,14 @@ export function StudentCheckClient() {
         setChecks((prev) => [errorCheck, ...prev]);
       }
     } catch (error) {
+
       console.error('Status check error:', error);
       
       const errorCheck: StatusCheck = {
         studentId: 0,
         studentName: 'Error',
         studentNameAr: 'خطأ',
-        className: '',
-        checkedAt: new Date(),
-        currentStatus: 'unauthorized',
+        className: 'unauthorized',
         shouldBeInClass: true,
         message: 'Failed to process scan',
         messageAr: 'فشل في معالجة المسح',

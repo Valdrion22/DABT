@@ -9,22 +9,7 @@ async function sha1Hex(input: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-1', buf);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
-    .toUpperCase();
-}
-
-export interface PwnedResult {
-  pwned: boolean;
-  count: number;
-}
-
-export async function isPasswordPwned(password: string): Promise<PwnedResult> {
-  const hash = await sha1Hex(password);
-  const prefix = hash.slice(0, 5);
-  const suffix = hash.slice(5);
-
-  const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
-    headers: { 'Add-Padding': 'true' },
+    .join('Add-Padding': 'true' },
     cache: 'no-store',
   });
 

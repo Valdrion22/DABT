@@ -86,6 +86,8 @@ export async function createOrGetSession(classData: ClassSessionData): Promise<s
     return newSession.id as string;
 
   } catch (error) {
+
+
     console.error('❌ Session creation error:', error);
     throw error;
   }
@@ -157,11 +159,12 @@ export async function saveAttendance(
     };
 
   } catch (error) {
+
+
     console.error('❌ Save attendance error:', error);
     return {
       success: false,
-      sessionId: sessionId || '',
-      message: error instanceof Error ? error.message : 'Failed to save attendance'
+      sessionId: sessionId || 'Failed to save attendance'
     };
   }
 }
@@ -198,6 +201,8 @@ export async function getAttendanceSummary(sessionId: string) {
     return summary;
 
   } catch (error) {
+
+
     console.error('Error getting attendance summary:', error);
     return null;
   }
@@ -227,6 +232,8 @@ export async function isAttendanceTaken(sessionId: string): Promise<boolean> {
     return (data as any)?.attendance_taken || false;
 
   } catch (error) {
+
+
     console.error('Error checking attendance:', error);
     return false;
   }

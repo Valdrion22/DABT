@@ -35,6 +35,7 @@ export function useAttendanceSession() {
         const count = await offlineQueue.getCount();
         setPendingCount(count);
       } catch (error) {
+
         console.error('Failed to load pending count:', error);
       }
     };
@@ -137,6 +138,7 @@ export function useAttendanceSession() {
 
       return result;
     } catch (error) {
+
       console.error('Sync failed:', error);
       throw error;
     } finally {

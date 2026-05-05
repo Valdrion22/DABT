@@ -121,6 +121,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
+
     console.error('Referral API error:', error);
     
     if (error instanceof z.ZodError) {
@@ -220,6 +221,7 @@ export async function PATCH(request: NextRequest) {
       arrivedAt: now.toISOString(),
     });
   } catch (error) {
+
     console.error('Confirm arrival API error:', error);
     
     if (error instanceof z.ZodError) {

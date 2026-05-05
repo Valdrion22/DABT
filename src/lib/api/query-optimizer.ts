@@ -39,6 +39,7 @@ export async function executeBatchQueries(queries: QueryBatch[]): Promise<Map<st
         queryCache.set(key, { data, timestamp: now });
         results.set(key, data);
       } catch (error) {
+
         console.error(`Query failed for key ${key}:`, error);
         results.set(key, null);
       }

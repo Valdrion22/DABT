@@ -72,9 +72,7 @@ export function NotificationBadge({
   max = 99,
   showZero = false,
   pulse = true,
-  className = '',
-}: NotificationBadgeProps) {
-  // Don't render if count is 0 and showZero is false
+  className = 't render if count is 0 and showZero is false
   if (count === 0 && !showZero) {
     return null;
   }
@@ -188,17 +186,7 @@ export function IconBadge({
   icon,
   variant = 'alert',
   size = 'md',
-  className = '',
-}: IconBadgeProps) {
-  const style = variantStyles[variant];
-  const sizeStyle = sizeStyles[size];
-
-  return (
-    <motion.span
-      initial={{ scale: 0, rotate: -180 }}
-      animate={{ scale: 1, rotate: 0 }}
-      transition={{
-        type: 'spring',
+  className = 'spring',
         stiffness: 500,
         damping: 15,
       }}

@@ -72,6 +72,7 @@ export async function getExitEvents(filters: HistoryFilters): Promise<HistoryEve
       }
     }
   } catch (error) {
+
     console.error('Error fetching exit events:', error);
   }
 

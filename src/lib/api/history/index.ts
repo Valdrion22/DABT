@@ -33,6 +33,7 @@ export async function getHistoryEvents(filters: HistoryFilters): Promise<History
 
     return filteredEvents;
   } catch (error) {
+
     console.error('Error fetching history events:', error);
     return [];
   }

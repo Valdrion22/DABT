@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
       roles: userData.roles
     });
   } catch (error) {
+
     console.error('Switch role error:', error);
     return NextResponse.json({ 
       error: 'Internal server error' 

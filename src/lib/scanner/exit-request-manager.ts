@@ -185,6 +185,7 @@ export async function createExitRequest(
       },
     };
   } catch (error) {
+
     console.error('Exit request creation error:', error);
     return {
       ok: false,
@@ -310,6 +311,7 @@ export async function startExitTimer(
       },
     };
   } catch (error) {
+
     console.error('Exit timer start error:', error);
     return {
       ok: false,
@@ -435,6 +437,7 @@ export async function recordExitReturn(
       },
     };
   } catch (error) {
+
     console.error('Exit return recording error:', error);
     return {
       ok: false,

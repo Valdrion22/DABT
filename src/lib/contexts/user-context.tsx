@@ -35,20 +35,7 @@ export function UserProvider({ children }: UserProviderProps) {
         nameAr: supabaseAuth.user.fullNameAr || supabaseAuth.user.fullNameEn || 'مستخدم',
         role: getRoleLabel(supabaseAuth.user.role),
         roleAr: getRoleLabelAr(supabaseAuth.user.role),
-        email: supabaseAuth.user.email || '',
-        avatarUrl: supabaseAuth.user.avatarUrl,
-        isOnline: true,
-      });
-    } else {
-      setUser(null);
-    }
-  }, [supabaseAuth.user]);
-
-  const logout = async () => {
-    try {
-      await supabaseAuth.signOut();
-      setUser(null);
-      router.push('/login');
+        email: supabaseAuth.user.email || '/login');
     } catch (error) {
       logger.error('Error logging out:', error);
       throw error;

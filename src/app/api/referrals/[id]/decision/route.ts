@@ -92,6 +92,7 @@ export async function POST(
 
     return NextResponse.json({ success: true, data });
   } catch (error) {
+
     console.error('Error recording decision:', error);
     return internalServerError(error instanceof Error ? error.message : undefined);
   }

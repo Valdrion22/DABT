@@ -145,6 +145,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
+
     console.error('Batch submit error:', error);
     return NextResponse.json(
       {

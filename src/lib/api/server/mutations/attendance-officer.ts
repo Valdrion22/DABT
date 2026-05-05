@@ -130,6 +130,7 @@ export async function updateAttendanceStatus(input: unknown) {
       data: updatedRecord,
     };
   } catch (error) {
+
     console.error('Update attendance error:', error);
     return {
       error: error instanceof Error ? error.message : 'Unknown error',
@@ -252,6 +253,7 @@ export async function recalculateDailyAttendance(
     
     return { success: true, computed_status: computedStatus };
   } catch (error) {
+
     console.error('Recalculate daily attendance error:', error);
     return {
       success: false,

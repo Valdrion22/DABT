@@ -217,6 +217,7 @@ export async function checkHealthCard(
       },
     };
   } catch (error) {
+
     console.error('Health card check error:', error);
     return {
       ok: false,

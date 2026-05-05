@@ -21,61 +21,16 @@ export function IssueHealthCardModal({
   const isEdit = !!healthCard;
 
   // Form state
-  const [studentId, setStudentId] = useState(healthCard?.student_id || '');
-  const [conditionType, setConditionType] = useState(healthCard?.condition_type || 'diabetes');
-  const [conditionDetails, setConditionDetails] = useState(healthCard?.condition_details || '');
-  
-  // Privileges
-  const [earlyDismissalEnabled, setEarlyDismissalEnabled] = useState(healthCard?.early_dismissal_enabled || false);
-  const [earlyDismissalMinutes, setEarlyDismissalMinutes] = useState(healthCard?.early_dismissal_minutes_before || 15);
-  const [assemblyQueuePriority, setAssemblyQueuePriority] = useState(healthCard?.assembly_queue_priority || false);
-  const [assemblyQueuePosition, setAssemblyQueuePosition] = useState(healthCard?.assembly_queue_position || 'second_row');
+  const [studentId, setStudentId] = useState(healthCard?.student_id || 'diabetes');
+  const [conditionDetails, setConditionDetails] = useState(healthCard?.condition_details || 'second_row');
   const [lastPeriodBathroom, setLastPeriodBathroom] = useState(healthCard?.last_period_bathroom_enabled || false);
   
   // Exit rules
   const [defaultDurationOverride, setDefaultDurationOverride] = useState(healthCard?.default_exit_duration_override || '');
-  const [securityFloor, setSecurityFloor] = useState(healthCard?.exit_duration_security_floor || '');
-  const [maxExitsPerDay, setMaxExitsPerDay] = useState(healthCard?.max_exits_per_day || '');
-  const [requiresScanReturn, setRequiresScanReturn] = useState(healthCard?.requires_scan_return ?? true);
-  
-  // Dates
-  const [expiresAt, setExpiresAt] = useState(
-    healthCard?.expires_at ? new Date(healthCard.expires_at).toISOString().split('T')[0] : ''
-  );
-  const [notes, setNotes] = useState(healthCard?.notes || '');
+  const [maxExitsPerDay, setMaxExitsPerDay] = useState(healthCard?.max_exits_per_day || 'T')[0] : '');
 
   // Student search
-  const [studentSearch, setStudentSearch] = useState('');
-  const [students, setStudents] = useState<any[]>([]);
-  const [selectedStudent, setSelectedStudent] = useState<any>(null);
-
-  // Load students
-  useEffect(() => {
-    if (!isEdit) {
-      fetch(`/api/principal/students?schoolId=${schoolId}`)
-        .then(res => res.json())
-        .then(data => setStudents(data.students || []))
-        .catch(console.error);
-    }
-  }, [schoolId, isEdit]);
-
-  // Filter students
-  const filteredStudents = students.filter(s => {
-    if (!studentSearch) return true;
-    const query = studentSearch.toLowerCase();
-    return (
-      s.full_name_en?.toLowerCase().includes(query) ||
-      s.full_name_ar?.includes(query) ||
-      s.student_id_number?.toLowerCase().includes(query)
-    );
-  });
-
-  // Submit mutation
-  const submitMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const url = isEdit 
-        ? `/api/principal/health-cards/${healthCard.id}`
-        : '/api/principal/health-cards';
+  const [studentSearch, setStudentSearch] = useState('/api/principal/health-cards';
       
       const res = await fetch(url, {
         method: isEdit ? 'PUT' : 'POST',

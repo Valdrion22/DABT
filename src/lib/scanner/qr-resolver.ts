@@ -45,16 +45,12 @@ function parseStudentQR(rawPayload: string): ParsedQR {
 
   // Canonical card format: DABT:CARD:{uuid}
   if (trimmed.startsWith('DABT:CARD:')) {
-    const cardId = trimmed.replace('DABT:CARD:', '');
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(cardId)) return null;
-    return { type: 'card_id', cardId };
+    const cardId = trimmed.replace('DABT:CARD:', 'card_id', cardId };
   }
 
   // Token format: STUDENT:{id} or STUDENT:{id}:{token}
   if (trimmed.startsWith('STUDENT:')) {
-    const idStr = trimmed.replace('STUDENT:', '').split(':')[0];
+    const idStr = trimmed.replace('STUDENT:', ':')[0];
     const id = parseInt(idStr, 10);
     return !isNaN(id) && id > 0 ? { type: 'student_id', studentId: id } : null;
   }
@@ -204,6 +200,7 @@ export async function resolveStudentFromCardQr(
       qrFormat: parsed.type === 'card_id' ? 'DABT:CARD:{uuid}' : 'STUDENT:{id}',
     };
   } catch (error) {
+
     console.error('QR resolution error:', error);
     return {
       ok: false,

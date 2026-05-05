@@ -617,6 +617,7 @@ export function debugNavigationConfig(): void {
   try {
     validateNavigationConfig(navigationConfig);
   } catch (error) {
+
     console.error('❌ Validation: Failed', error);
   }
   

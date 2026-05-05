@@ -66,6 +66,7 @@ export async function GET() {
       firstPeriodAbsences: firstPeriodResult.data,
     });
   } catch (error) {
+
     console.error('Attendance officer dashboard API error:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },

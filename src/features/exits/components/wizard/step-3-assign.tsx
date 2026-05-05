@@ -45,7 +45,7 @@ export function Step3Assign({
   onUpdateAssignment,
   onContinue 
 }: Step3AssignProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [draggedStudent, setDraggedStudent] = useState<number | null>(null);

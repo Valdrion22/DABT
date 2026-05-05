@@ -29,10 +29,7 @@ export const SearchInput = forwardRef<SearchInputHandle, SearchInputProps>(
     }, [])
 
     const handleClear = () => {
-      onChange('')
-      inputRef.current?.focus()
-      // Haptic feedback
-      if ('vibrate' in navigator) {
+      onChange('vibrate' in navigator) {
         navigator.vibrate(10)
       }
     }

@@ -113,6 +113,7 @@ export async function getStudentExitContext(
       warnings
     };
   } catch (error) {
+
     console.error('Error fetching student exit context:', error);
     throw error;
   }

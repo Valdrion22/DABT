@@ -23,9 +23,8 @@ export function Step1Student({
   onToggle, 
   onContinue
 }: Step1StudentProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentTeacherClass, setCurrentTeacherClass] = useState<{ grade: number; section: string } | null>(null);
   const [teacherId, setTeacherId] = useState<string | undefined>();
   
@@ -353,8 +352,7 @@ export function Step1Student({
               }`}
             >
               {canContinue 
-                ? `Continue with ${selectedIds.length} student${selectedIds.length > 1 ? 's' : ''}`
-                : 'Select at least one student'
+                ? `Continue with ${selectedIds.length} student${selectedIds.length > 1 ? 's' : 'Select at least one student'
               }
             </motion.button>
           </div>

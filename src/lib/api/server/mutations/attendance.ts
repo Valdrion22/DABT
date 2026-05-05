@@ -103,6 +103,7 @@ export async function submitAttendanceBulk(scans: unknown[]) {
       processed: data.length,
     };
   } catch (error) {
+
     console.error('Attendance submission error:', error);
     return {
       error: error instanceof Error ? error.message : 'Unknown error',

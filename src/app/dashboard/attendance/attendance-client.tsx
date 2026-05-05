@@ -451,7 +451,7 @@ export function AttendancePageClient({ initialSchedule, initialError }: Attendan
                             </td>
                             <td className="px-6 py-4">
                               <div className="flex items-center gap-2">
-                                <span className={`font-semibold text-sm ${isPast && !cls.attendance_taken ? 'text-slate-500' : 'text-slate-900'}`} style={{ fontFamily: 'Cairo, system-ui, sans-serif' }}>
+                                <span className={`font-semibold text-sm ${isPast && !cls.attendance_taken ? 'text-slate-500' : 'text-slate-900'}`} style={{ fontFamily: 'Thmanyah, system-ui, sans-serif' }}>
                                   {cls.subject}
                                 </span>
                                 {isCurrent && (

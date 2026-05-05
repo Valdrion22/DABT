@@ -274,6 +274,8 @@ export async function checkStudentStatusFromQR(
     };
 
   } catch (error) {
+
+
     console.error('Hallway check error:', error);
     return {
       ok: false,

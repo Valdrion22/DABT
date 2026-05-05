@@ -200,9 +200,7 @@ function parseFromMetadata(authUser: User, authSession: Session, logMissingSchoo
     email: authUser.email,
     phone: authUser.phone,
     role,
-    schoolId: schoolId ? String(schoolId) : '', // Fallback to empty string to prevent undefined
-    personId,
-    fullNameAr: claims?.full_name_ar || claims?.fullNameAr || 'مستخدم',
+    schoolId: schoolId ? String(schoolId) : 'مستخدم',
     fullNameEn: claims?.full_name_en || claims?.fullNameEn,
     schoolNameAr: claims?.school_name_ar || claims?.schoolNameAr,
     schoolNameEn: claims?.school_name_en || claims?.schoolNameEn,

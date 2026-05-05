@@ -44,7 +44,7 @@ export function BehaviorForm({
   onSubmit,
   onCancel
 }: BehaviorFormProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   
   // ── State ──────────────────────────────────────────────────────────────────
   
@@ -97,45 +97,7 @@ export function BehaviorForm({
           student_name_ar: student?.full_name_ar || 'Unknown',
           student_name_en: student?.full_name_en || undefined,
           teacher_id: i.teacher_id,
-          teacher_name_ar: '',
-          teacher_name_en: undefined,
-          violation_type: i.violation_type as any,
-          violation_category: i.violation_category as any,
-          custom_violation: i.custom_violation || undefined,
-          details: i.details || undefined,
-          period_number: i.period_number ?? undefined,
-          subject: i.subject || undefined,
-          class_id: i.class_id ?? undefined,
-          class_name: undefined,
-          room: i.room || undefined,
-          timestamp: Number.isFinite(ts) ? ts : now,
-          severity_level: severity as 1 | 2 | 3,
-          timer_expired: false,
-          parent_notified: i.parent_notified,
-          created_at: now,
-          updated_at: now
-        };
-      });
-
-      const incidentTimestamps = mappedIncidents.map((i) => i.timestamp).sort((a, b) => b - a);
-      const lastIncident = incidentTimestamps[0];
-
-      const levelCounts = mappedIncidents.reduce(
-        (acc, i) => {
-          if (i.severity_level === 1) acc.l1 += 1;
-          else if (i.severity_level === 2) acc.l2 += 1;
-          else acc.l3 += 1;
-          return acc;
-        },
-        { l1: 0, l2: 0, l3: 0 }
-      );
-
-      const incidentsThisWeek = mappedIncidents.filter((i) => i.timestamp >= weekAgo).length;
-      const incidentsThisMonth = mappedIncidents.filter((i) => i.timestamp >= monthAgo).length;
-
-      const summary: StudentBehaviorSummary = {
-        student_id: studentId,
-        student_name_ar: student?.full_name_ar || 'Unknown',
+          teacher_name_ar: 'Unknown',
         student_name_en: student?.full_name_en || undefined,
         class_name: undefined,
         total_incidents: mappedIncidents.length,
@@ -153,6 +115,7 @@ export function BehaviorForm({
 
       setStudentHistory(summary);
     } catch (error) {
+
       console.error('Failed to load student history:', error);
     } finally {
       setIsLoadingHistory(false);
@@ -162,17 +125,6 @@ export function BehaviorForm({
   function handleViolationChange(type: ViolationType) {
     setFormData(prev => ({ ...prev, violation_type: type }));
     setErrors(prev => ({ ...prev, violation_type: '' }));
-
-    // Auto-suggest severity level based on violation type
-    const option = VIOLATION_OPTIONS.find(v => v.type === type);
-    if (option && !formData.severity_level) {
-      setFormData(prev => ({ ...prev, severity_level: option.severity_suggestion }));
-    }
-  }
-
-  function handleSeverityChange(level: SeverityLevel) {
-    setFormData(prev => ({ ...prev, severity_level: level }));
-    setErrors(prev => ({ ...prev, severity_level: '' }));
   }
 
   function validateForm(): boolean {
@@ -208,6 +160,7 @@ export function BehaviorForm({
         ...context
       } as BehaviorFormData & BehaviorFormContext);
     } catch (error) {
+
       console.error('Failed to submit behavior incident:', error);
       setErrors({ submit: 'Failed to submit incident. Please try again.' });
     } finally {
@@ -252,7 +205,6 @@ export function BehaviorForm({
                 onChange={(e) => setFormData(prev => ({ ...prev, student_id: Number(e.target.value) }))}
                 className="w-full h-12 px-4 pr-10 rounded-[14px] border border-slate-200 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
               >
-                <option value="">Select a student...</option>
                 <option value="1">أحمد بن سالم الحارثي - Ahmed Al-Harthi</option>
                 <option value="2">منى خالد الزهراني - Mona Al-Zahrani</option>
                 <option value="3">يوسف سعد القحطاني - Yousef Al-Qahtani</option>

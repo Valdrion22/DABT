@@ -32,9 +32,7 @@ interface StudentCardsClientProps {
 }
 
 export function StudentCardsClient({ schoolId, userId, school }: StudentCardsClientProps) {
-  const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [gradeFilter, setGradeFilter] = useState<string>('all');
+  const [search, setSearch] = useState('all');
   const [sectionFilter, setSectionFilter] = useState<string>('all');
   const queryClient = useQueryClient();
 
@@ -155,7 +153,7 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
       const html = await generateCardsPrintHTML(cardsData, 'ar');
       
       // Open print window
-      const printWindow = window.open('', '_blank');
+      const printWindow = window.open('_blank');
       if (!printWindow) {
         throw new Error('Failed to open print window');
       }
@@ -167,6 +165,8 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
       setSelected(new Set());
       
     } catch (error) {
+
+      
       console.error('Print error:', error);
       alert(error instanceof Error ? error.message : 'فشل في الطباعة');
     }

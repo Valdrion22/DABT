@@ -37,12 +37,7 @@ export function BehaviorWizardFlow({
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [selectedBehavior, setSelectedBehavior] = useState<string | null>(null);
   const [severityLevel, setSeverityLevel] = useState<number>(1);
-  const [details, setDetails] = useState('');
-
-  // Update URL when step changes (debounced to prevent spam)
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    const urlStep = params.get('step');
+  const [details, setDetails] = useState('step');
     
     // Only update if step actually changed
     if (urlStep !== currentStep.toString()) {
@@ -102,6 +97,7 @@ export function BehaviorWizardFlow({
       setShowSuccess(true);
       setTimeout(() => onComplete(), 2500);
     } catch (error) {
+
       console.error('Failed to submit behavior:', error);
       const errorMsg = error instanceof Error ? error.message : 'Unknown error';
       setErrorMessage(errorMsg);

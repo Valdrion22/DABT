@@ -174,6 +174,8 @@ export async function POST(request: NextRequest): Promise<NextResponse<GenerateC
         });
 
       } catch (error) {
+
+
         console.error(`Error processing student ${student.id}:`, error);
       }
     }
@@ -191,6 +193,8 @@ export async function POST(request: NextRequest): Promise<NextResponse<GenerateC
     });
 
   } catch (error) {
+
+
     console.error('Generate cards error:', error);
     return NextResponse.json({
       success: false,

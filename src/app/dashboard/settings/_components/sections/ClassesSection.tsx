@@ -10,36 +10,7 @@ import type { Subject, TeacherClass } from "@/lib/services/settings.service";
 export function ClassesSection() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [classes, setClasses] = useState<TeacherClass[]>([]);
-  const [defaultSubject, setDefaultSubject] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    async function load() {
-      const [fetchedSubjects, fetchedClasses] = await Promise.all([
-        settingsService.getSubjects(),
-        settingsService.getTeacherClasses(),
-      ]);
-      setSubjects(fetchedSubjects);
-      setClasses(fetchedClasses);
-      if (fetchedSubjects.length > 0 && !defaultSubject) {
-        setDefaultSubject(fetchedSubjects[0].ar);
-      }
-      setIsLoading(false);
-    }
-    load();
-  }, []);
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    await settingsService.saveDefaultSubject(defaultSubject);
-    setIsSaving(false);
-  };
-
-  if (isLoading) {
-    return (
-      <SettingsSectionShell
-        icon={<BookOpen className="w-5 h-5" />}
+  const [defaultSubject, setDefaultSubject] = useState("w-5 h-5" />}
         title="الصفوف والمواد"
         description="الصفوف المسندة إليك والمادة الافتراضية"
       >

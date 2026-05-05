@@ -274,9 +274,7 @@ export function getDestinationFullName(
   language: 'en' | 'ar' = 'en'
 ): string {
   const destination = getDestinationById(destinationId);
-  if (!destination) return '';
-
-  const mainName = language === 'en' ? destination.name_en : destination.name_ar;
+  if (!destination) return 'en' ? destination.name_en : destination.name_ar;
 
   if (subDestinationId && destination.subOptions) {
     const subOption = destination.subOptions.find(sub => sub.id === subDestinationId);

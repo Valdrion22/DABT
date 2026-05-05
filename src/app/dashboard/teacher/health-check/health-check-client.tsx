@@ -63,37 +63,23 @@ export function HealthCheckClient() {
             conditionType: data.healthCard.conditionType,
             allowBathroomAnyTime: data.healthCard.privileges?.allowBathroomAnyTime || false,
             extraTimeMinutes: data.healthCard.timing?.extraTimeMinutes || 0,
-            expiresAt: data.healthCard.expiresAt || '',
-          } : undefined,
-        };
-
-        setChecks((prev) => [check, ...prev]);
-      } else {
-        // Error case
-        const errorCheck: HealthCheck = {
-          studentId: 0,
-          studentName: 'Error',
+            expiresAt: data.healthCard.expiresAt || 'Error',
           studentNameAr: 'خطأ',
-          className: '',
-          checkedAt: new Date(),
-          hasHealthCard: false,
-          message: data.message || 'Failed to check health card',
+          className: 'Failed to check health card',
           messageAr: data.messageAr || 'فشل في التحقق من البطاقة الصحية',
         };
 
         setChecks((prev) => [errorCheck, ...prev]);
       }
     } catch (error) {
+
       console.error('Health check error:', error);
       
       const errorCheck: HealthCheck = {
         studentId: 0,
         studentName: 'Error',
         studentNameAr: 'خطأ',
-        className: '',
-        checkedAt: new Date(),
-        hasHealthCard: false,
-        message: 'Failed to process scan',
+        className: 'Failed to process scan',
         messageAr: 'فشل في معالجة المسح',
       };
 

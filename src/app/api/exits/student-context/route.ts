@@ -47,6 +47,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(context);
   } catch (error) {
+
     console.error('Error fetching student context:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

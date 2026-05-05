@@ -155,6 +155,7 @@ export async function GET(request: NextRequest) {
       300 // 5 min cache
     );
   } catch (error) {
+
     console.error('Teacher dashboard API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

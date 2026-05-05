@@ -25,30 +25,7 @@ export function ExcuseForm({
   const prefersReduced = useReducedMotion()
   const [excuseType, setExcuseType] = useState<RequestReason>(prefilledReason)
   const [durationMinutes, setDurationMinutes] = useState<number | null>(null)
-  const [notes, setNotes] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const canSubmit =
-    durationMinutes !== null && notes.length <= MAX_EXCUSE_NOTE_CHARS
-
-  const handleSubmit = async () => {
-    if (!canSubmit) return
-    setIsSubmitting(true)
-    try {
-      await onSubmit({
-        excuseType,
-        durationMinutes,
-        notes: notes.trim() || undefined,
-      })
-    } catch {
-      // Error shown via toast from parent
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const noteCountColor =
-    notes.length > 180 ? 'text-red-500' : 'text-zinc-400'
+  const [notes, setNotes] = useState('text-red-500' : 'text-zinc-400'
 
   return (
     <motion.div

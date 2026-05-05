@@ -82,7 +82,7 @@ export function PrintAllClient({ schoolId, school }: PrintAllClientProps) {
         );
 
         // Open print window
-        const printWindow = window.open('', '_blank');
+        const printWindow = window.open('_blank');
         if (printWindow) {
           printWindow.document.open();
           printWindow.document.write(printHTML);
@@ -108,7 +108,7 @@ export function PrintAllClient({ schoolId, school }: PrintAllClientProps) {
           cardsPerPage
         );
 
-        const printWindow = window.open('', '_blank');
+        const printWindow = window.open('_blank');
         if (printWindow) {
           printWindow.document.open();
           printWindow.document.write(printHTML);
@@ -116,6 +116,7 @@ export function PrintAllClient({ schoolId, school }: PrintAllClientProps) {
         }
       }
     } catch (error) {
+
       console.error('Print error:', error);
     } finally {
       setIsPrinting(false);

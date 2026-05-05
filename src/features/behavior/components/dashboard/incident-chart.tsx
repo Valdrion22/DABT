@@ -17,7 +17,7 @@ interface IncidentChartProps {
 }
 
 export function IncidentChart({ data, isLoading = false }: IncidentChartProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   
   if (isLoading) {
     return (

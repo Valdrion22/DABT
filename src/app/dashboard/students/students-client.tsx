@@ -18,9 +18,7 @@ interface StudentsClientProps {
 export function StudentsClient({ students }: StudentsClientProps) {
   const { t, isRTL } = useTranslation();
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
-  const [filterRisk, setFilterRisk] = useState<'all' | 'low' | 'medium' | 'high'>('all');
+  const [searchQuery, setSearchQuery] = useState('all' | 'low' | 'medium' | 'high'>('all');
 
   // Filter and search students
   const filteredStudents = useMemo(() => {

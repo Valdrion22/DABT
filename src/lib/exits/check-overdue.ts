@@ -102,6 +102,7 @@ export async function checkOverdueExitsClient() {
 
     return { success: true, count: updates.length };
   } catch (error) {
+
     console.error('Error checking overdue exits:', error);
     return { success: false, error: error instanceof Error ? error.message : 'Unknown' };
   }

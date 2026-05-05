@@ -85,6 +85,7 @@ export async function getTeacherDestinationPreferences(
 
     return preferences;
   } catch (error) {
+
     console.error('Unexpected error in getTeacherDestinationPreferences:', error);
     return [];
   }

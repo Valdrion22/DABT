@@ -64,6 +64,7 @@ export const SidebarProfileMenu = memo(function SidebarProfileMenu({
       await onLogout();
       close();
     } catch (error) {
+
       console.error('Logout failed:', error);
       setLogoutError(
         error instanceof Error 

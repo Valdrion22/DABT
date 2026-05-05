@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(data);
   } catch (error) {
+
     console.error('Error fetching school day overrides:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data);
   } catch (error) {
+
     console.error('Error creating school day override:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },
@@ -129,6 +131,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json(data);
   } catch (error) {
+
     console.error('Error updating school day override:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },
@@ -176,6 +179,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+
     console.error('Error deleting school day override:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },

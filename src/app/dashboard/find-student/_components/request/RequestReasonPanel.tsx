@@ -26,15 +26,7 @@ export function RequestReasonPanel({
   const { t, isArabic } = useTranslation()
   const prefersReduced = useReducedMotion()
   const [selectedReason, setSelectedReason] = useState<RequestReason | null>(null)
-  const [customReason, setCustomReason] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  // Show only the name in the current language
-  const displayName = isArabic ? student.nameAr : student.nameEn
-
-  const canSubmit =
-    selectedReason !== null &&
-    (selectedReason !== 'other' || customReason.trim().length > 0)
+  const [customReason, setCustomReason] = useState('other' || customReason.trim().length > 0)
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -46,22 +38,7 @@ export function RequestReasonPanel({
       )
       onClose()
       setSelectedReason(null)
-      setCustomReason('')
-    } catch {
-      // Error shown via toast
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={
-            prefersReduced ? { opacity: 0 } : { height: 0, opacity: 0 }
-          }
-          animate={{ height: 'auto', opacity: 1 }}
+      setCustomReason('auto', opacity: 1 }}
           exit={
             prefersReduced ? { opacity: 0 } : { height: 0, opacity: 0 }
           }

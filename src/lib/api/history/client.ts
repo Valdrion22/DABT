@@ -29,6 +29,7 @@ export async function getHistoryEventsClient(filters: HistoryFilters): Promise<H
       timestamp: new Date(String(event.timestamp))
     }));
   } catch (error) {
+
     console.error('Error fetching history events:', error);
     return [];
   }
@@ -48,6 +49,7 @@ export async function getAttendanceDetailClient(id: string): Promise<AttendanceD
 
     return result.data;
   } catch (error) {
+
     console.error('Error fetching attendance detail:', error);
     return null;
   }

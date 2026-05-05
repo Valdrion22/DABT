@@ -99,7 +99,7 @@ export function PrintAllClient({ school, initialStudents }: PrintAllClientProps)
       const html = await generateCR100PrintHTML(cardsData, language);
 
       // Open print window
-      const win = window.open('', '_blank');
+      const win = window.open('_blank');
       if (win) {
         win.document.open();
         win.document.write(html);

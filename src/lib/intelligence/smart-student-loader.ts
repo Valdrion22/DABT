@@ -71,6 +71,7 @@ export function useSmartStudents(
             }
           }
         } catch (error) {
+
           console.error('Failed to get smart context:', error);
         }
       }
@@ -223,6 +224,8 @@ export async function prefetchPredictedStudents(
     );
     
   } catch (error) {
+
+    
     console.error('Failed to prefetch students:', error);
   }
 }

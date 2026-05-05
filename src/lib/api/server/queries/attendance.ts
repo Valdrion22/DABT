@@ -77,6 +77,7 @@ export const getAttendanceLogs = cache(async (filters?: {
     
     return { data, error: null };
   } catch (error) {
+
     console.error('Unexpected error:', error);
     return {
       data: null,
@@ -139,6 +140,7 @@ export const getScanSessions = cache(async (filters?: {
     
     return { data, error: null };
   } catch (error) {
+
     console.error('Unexpected error:', error);
     return {
       data: null,
@@ -206,6 +208,7 @@ export const getTodayAttendanceSummary = cache(async () => {
       error: null,
     };
   } catch (error) {
+
     console.error('Error fetching attendance summary:', error);
     return {
       data: null,

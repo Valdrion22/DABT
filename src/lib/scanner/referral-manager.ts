@@ -182,6 +182,7 @@ export async function createReferral(
       } : undefined,
     };
   } catch (error) {
+
     console.error('Referral creation error:', error);
     return {
       ok: false,
@@ -308,6 +309,7 @@ export async function recordReferralArrival(
       },
     };
   } catch (error) {
+
     console.error('Arrival recording error:', error);
     return {
       ok: false,
@@ -381,6 +383,7 @@ export async function getStudentComprehensiveInfo(
       },
     };
   } catch (error) {
+
     console.error('Student info retrieval error:', error);
     return {
       ok: false,

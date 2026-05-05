@@ -1,0 +1,16 @@
+# Security Policy for Dabt Edu
+# https://securitytxt.org/
+
+Contact: mailto:dabtcloud@gmail.com
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en, ar
+Canonical: https://dabtedu.vercel.app/.well-known/security.txt
+
+# Encryption
+# Please use our PGP key for sensitive disclosures
+
+# Policy
+# We take security seriously and appreciate responsible disclosure
+
+# Acknowledgments
+# Thank you to all security researchers who help keep Dabt Edu secure

@@ -40,13 +40,7 @@ export function TeacherCardsClient({ schoolId, teacherId, userId, school, classe
   const { language } = useTranslation();
   const [printMode, setPrintMode] = useState<PrintMode | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStudents, setSelectedStudents] = useState<Set<number>>(new Set());
-  const [showWizard, setShowWizard] = useState(false);
-  const [studentsForPrint, setStudentsForPrint] = useState<CR100CardData[]>([]);
-  const [isPrinting, setIsPrinting] = useState(false);
-
-  useUnifiedRealtime({ schoolId, userId, role: 'teacher' });
+  const [searchQuery, setSearchQuery] = useState('teacher' });
 
   // Fetch students based on mode
   const { data: students, isLoading, refetch } = useQuery({
@@ -113,6 +107,7 @@ export function TeacherCardsClient({ schoolId, teacherId, userId, school, classe
       setStudentsForPrint(cardsData);
       setShowWizard(true);
     } catch (error) {
+
       console.error('Print error:', error);
     } finally {
       setIsPrinting(false);

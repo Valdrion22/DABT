@@ -33,7 +33,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { session, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [currentClass, setCurrentClass] = useState<CurrentClass | null>(null);
 
   // Get role-based navigation - memoized with proper deps to prevent race condition
@@ -97,6 +97,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           role: user?.activeRole || user?.role,
         });
       } catch (error) {
+
         console.error('Prefetch failed:', error);
       }
     };
@@ -171,14 +172,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           titleAr: `الصف ${current.grade}${current.section}`,
           startTime: template.start_time.slice(0, 5),
           endTime: template.end_time.slice(0, 5),
-          room: current.room || '',
-          attendanceCount: scanSession 
-            ? (scanSession.present_count || 0) + (scanSession.absent_count || 0) + (scanSession.late_count || 0)
-            : 0,
-          totalStudents: scanSession?.total_students || 0,
-        });
-      } catch (error) {
-        console.error('Error fetching current class:', error);
+          room: current.room || 'Error fetching current class:', error);
         setCurrentClass(null);
       }
     };

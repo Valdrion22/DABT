@@ -74,6 +74,7 @@ interface UnifiedDashboardShellProps {
 }
 
 export const UnifiedDashboardShell = memo(function UnifiedDashboardShell({
+  const { t, language } = useLanguage();
   greeting,
   greetingAr,
   subtitle,

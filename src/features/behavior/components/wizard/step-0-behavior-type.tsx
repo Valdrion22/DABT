@@ -9,7 +9,7 @@ interface Step0BehaviorTypeProps {
 }
 
 export function Step0BehaviorType({ onSelect }: Step0BehaviorTypeProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   
   return (
     <div className="flex-1 flex flex-col justify-center py-8">

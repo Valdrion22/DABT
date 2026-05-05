@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(result);
   } catch (error) {
+
     console.error('Generate tokens API error:', error);
     return NextResponse.json(
       { success: false, error: 'Internal server error' },

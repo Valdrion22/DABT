@@ -1,15 +1,15 @@
 /**
  * Supabase-Turso Cache Adapter
- * Wraps Supabase queries with Turso edge caching
- * 
- * Usage:
- *   const data = await cachedQuery(supabase, 'students', schoolId, 
- *     () => supabase.from('students').select('*').eq('school_id', schoolId)
- *   );
+ * Wraps Supabase queries with Turso edge caching.
  */
 
-import { getCached, cacheQuery, setCache, invalidateCache as invalidateTursoCache } from './turso';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  cacheQuery,
+  getCached,
+  invalidateCache as invalidateRowCache,
+  invalidateQueryCache,
+} from './turso';
 
 export interface CachedQueryOptions {
   ttl?: number;
@@ -18,10 +18,6 @@ export interface CachedQueryOptions {
   cacheKey?: string;
 }
 
-/**
- * Wrap Supabase query with Turso cache
- * Auto-caches SELECT queries, bypasses cache for mutations
- */
 export async function cachedQuery<T>(
   supabase: SupabaseClient,
   table: string,
@@ -30,35 +26,36 @@ export async function cachedQuery<T>(
   options: CachedQueryOptions = {}
 ): Promise<{ data: T | null; error: any; fromCache?: boolean }> {
   const { ttl = 300, resourceType = table, skipCache = false, cacheKey } = options;
-  // #region agent log
-  fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H2',location:'src/lib/cache/supabase-turso-adapter.ts:cachedQuery',message:'cachedQuery invoked',data:{table,resourceType,skipCache,hasSchoolId:Boolean(schoolId),hasCacheKey:Boolean(cacheKey)},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
 
-  // Skip cache if explicitly disabled or no schoolId
   if (skipCache || !schoolId) {
     const result = await queryFn();
     return { ...result, fromCache: false };
   }
 
   try {
-    // Use explicit cache key when provided to avoid collisions between different queries on the same table
-    const resolvedCacheKey = cacheKey ?? `query:${table}:${JSON.stringify({ ttl, resourceType })}`;
+    const resolvedCacheKey = cacheKey ?? `query:${table}:${JSON.stringify({ resourceType })}`;
 
-    // Try cache first
-    const cached = await getCached<T>(schoolId, resolvedCacheKey, queryFn, { ttl, resourceType });
-    
-    return { data: cached, error: null, fromCache: true };
+    const cachedData = await getCached<T | null>(
+      schoolId,
+      resolvedCacheKey,
+      async () => {
+        const result = await queryFn();
+        if (result.error) {
+          throw result.error;
+        }
+        return result.data;
+      },
+      { ttl, resourceType }
+    );
+
+    return { data: cachedData, error: null, fromCache: true };
   } catch (error) {
     console.error('[Supabase-Turso Adapter] Cache error:', error);
-    // Fallback to direct query
     const result = await queryFn();
     return { ...result, fromCache: false };
   }
 }
 
-/**
- * Cache dashboard stats (pre-computed aggregations)
- */
 export async function cachedDashboardStats<T>(
   schoolId: string,
   queryType: string,
@@ -68,50 +65,42 @@ export async function cachedDashboardStats<T>(
   return cacheQuery(schoolId, queryType, fetcher, ttl);
 }
 
-/**
- * Invalidate cache for specific resource
- */
 export async function invalidateResourceCache(
   schoolId: string,
   resourceType: string
 ): Promise<void> {
-  await invalidateTursoCache(schoolId, resourceType);
+  await Promise.all([
+    invalidateRowCache(schoolId, resourceType),
+    invalidateQueryCache(schoolId, resourceType),
+  ]);
 }
 
-/**
- * Invalidate all cache for school
- */
 export async function invalidateSchoolCache(schoolId: string): Promise<void> {
-  await invalidateTursoCache(schoolId);
+  await Promise.all([
+    invalidateRowCache(schoolId),
+    invalidateQueryCache(schoolId),
+  ]);
 }
 
-/**
- * Smart cache invalidation based on mutation type
- */
 export async function invalidateOnMutation(
   schoolId: string,
   table: string,
   operation: 'insert' | 'update' | 'delete'
 ): Promise<void> {
-  // Invalidate the specific table cache
-  await invalidateResourceCache(schoolId, table);
+  void operation;
 
-  // Invalidate related caches
   const relatedCaches: Record<string, string[]> = {
-    students: ['dashboard_stats', 'attendance', 'behavior', 'exits'],
-    attendance_logs: ['dashboard_stats', 'attendance'],
-    behavior_incidents: ['dashboard_stats', 'behavior'],
-    exit_requests: ['dashboard_stats', 'exits'],
-    health_cards: ['students', 'exits'],
+    students: ['students', 'dashboard_stats', 'teacher_dashboard', 'attendance', 'behavior', 'exits'],
+    attendance_logs: ['attendance_logs', 'dashboard_stats', 'teacher_dashboard', 'attendance'],
+    behavior_incidents: ['behavior_incidents', 'dashboard_stats', 'teacher_dashboard', 'behavior'],
+    exit_requests: ['exit_requests', 'dashboard_stats', 'teacher_dashboard', 'exits'],
+    health_cards: ['health_cards', 'students', 'exits'],
   };
 
-  const related = relatedCaches[table] || [];
-  await Promise.all(related.map(r => invalidateResourceCache(schoolId, r)));
+  const patterns = new Set<string>([table, ...(relatedCaches[table] || [])]);
+  await Promise.all(Array.from(patterns).map((pattern) => invalidateResourceCache(schoolId, pattern)));
 }
 
-/**
- * Batch cache multiple queries
- */
 export async function batchCachedQueries<T>(
   schoolId: string,
   queries: Array<{
@@ -122,10 +111,10 @@ export async function batchCachedQueries<T>(
   }>
 ): Promise<T[]> {
   return Promise.all(
-    queries.map(q => 
-      getCached(schoolId, q.key, q.fetcher, {
-        ttl: q.ttl || 300,
-        resourceType: q.resourceType || 'general',
+    queries.map((query) =>
+      getCached(schoolId, query.key, query.fetcher, {
+        ttl: query.ttl || 300,
+        resourceType: query.resourceType || 'general',
       })
     )
   );

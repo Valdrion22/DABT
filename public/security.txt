@@ -1,0 +1,7 @@
+# Security Contact Information
+# https://securitytxt.org/
+
+Contact: https://github.com/bitreonx/Dabt/security/advisories/new
+Preferred-Languages: en, ar
+Canonical: https://dabtedu.vercel.app/.well-known/security.txt
+Expires: 2027-05-05T00:00:00.000Z

@@ -82,7 +82,7 @@ export function Step5Review({
   onSubmit,
   startTime,
 }: Step5ReviewProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   
   // Use cached student data for instant loading, fallback to fetch
   const { data: cachedStudent } = useCachedStudent(studentId || undefined);

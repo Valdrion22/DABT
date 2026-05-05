@@ -91,6 +91,7 @@ export async function POST(
 
     return NextResponse.json({ success: true, data });
   } catch (error) {
+
     console.error('Error confirming arrival:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

@@ -183,6 +183,7 @@ export async function createBehaviorIncident(incident: unknown) {
       data,
     };
   } catch (error) {
+
     console.error('Behavior incident creation error:', error);
     return {
       error: error instanceof Error ? error.message : 'Unknown error',

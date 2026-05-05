@@ -48,7 +48,7 @@ export function PrintTeachersClient({ schoolId }: { schoolId: string }) {
       setError('');
       setTeachers(SEEDED_TEACHERS);
     } else {
-      setError('كلمة المرور غير صحيحة');
+      setError('Incorrect password');
     }
   };
 

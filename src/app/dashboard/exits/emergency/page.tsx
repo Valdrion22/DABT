@@ -23,19 +23,7 @@ interface Student {
 
 export default function EmergencyExitPage() {
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStudents, setSelectedStudents] = useState<Student[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isComplete, setIsComplete] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const supabase = createClient();
-        
-        // Get current user's school
+  const [searchQuery, setSearchQuery] = useState('s school
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
         
@@ -200,9 +188,7 @@ export default function EmergencyExitPage() {
                   {selectedStudents.slice(0, -1).map((student, index) => (
                     <span key={student.id}>
                       <span className="font-semibold text-zinc-900">{student.name}</span>
-                      {index < selectedStudents.length - 2 ? ', ' : ''}
-                    </span>
-                  ))}{' '}
+                      {index < selectedStudents.length - 2 ? ', ' : ' '}
                   and <span className="font-semibold text-zinc-900">{selectedStudents[selectedStudents.length - 1].name}</span> stay safe
                 </>
               )}

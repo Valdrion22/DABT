@@ -53,6 +53,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: events });
   } catch (error) {
+
     console.error('History API error:', error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch history events' },

@@ -42,15 +42,7 @@ export function AttendanceStudentList({
   const isRTL = locale === 'ar';
   
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
-
-  // Filter students based on mode and search - memoized with proper deps
-  const filteredStudents = useMemo(() => {
-    let filtered = students;
-
-    // Apply filter mode
-    if (filterMode === 'present') {
+  const [searchQuery, setSearchQuery] = useState('present') {
       filtered = filtered.filter((s) => s.isPresent);
     } else if (filterMode === 'absent') {
       filtered = filtered.filter((s) => !s.isPresent);
@@ -206,8 +198,7 @@ export function AttendanceStudentList({
                 />
                 {searchQuery && (
                   <button
-                    onClick={() => setSearchQuery('')}
-                    className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600`}
+                    onClick={() => setSearchQuery('left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600`}
                   >
                     <X className="w-4 h-4" />
                   </button>

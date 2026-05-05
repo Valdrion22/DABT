@@ -59,6 +59,7 @@ export async function POST(request: NextRequest) {
       message: is_honorable ? 'Marked as honorable' : 'Honorable mark removed'
     });
   } catch (error) {
+
     console.error('Error in honorable rating API:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
@@ -127,6 +128,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ incidents });
   } catch (error) {
+
     console.error('Error in honorable rating GET API:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

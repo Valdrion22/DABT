@@ -19,27 +19,11 @@ export function Step4Details({
   onContinue,
   behaviorType,
 }: Step4DetailsProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const [contextInfo, setContextInfo] = useState({
     period: 0,
     subject: '',
-    room: '',
-    time: '',
-  });
-
-  useEffect(() => {
-    async function fetchContext() {
-      try {
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-
-        const now = new Date();
-        const dayOfWeek = now.getDay();
-        const currentTime = now.toTimeString().slice(0, 5);
-
-        const { data: scheduleData } = await supabase
-          .from('schedules')
+    time: 'schedules')
           .select('period_number, subject, room')
           .eq('teacher_id', user.id)
           .eq('day_of_week', dayOfWeek)
@@ -114,7 +98,7 @@ export function Step4Details({
                 <Icon className="w-3.5 h-3.5 text-gray-400" />
                 <span className="text-[11px] font-semibold text-gray-400 uppercase">{label}</span>
               </div>
-              <p className={`text-sm font-bold text-gray-800 truncate ${rtl ? '' : ''}`} dir={rtl ? 'rtl' : undefined}>
+              <p className={`text-sm font-bold text-gray-800 truncate ${rtl ? '' : 'rtl' : undefined}>
                 {value}
               </p>
             </div>
