@@ -43,6 +43,7 @@ export default function RootLayout({
   return (
     <html lang="ar" className={cairo.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        <meta name="google-site-verification" content="5JZQSpJ_Biwc5i2W54v3RiqobXUMHUvVxV_Cqa6wX4E" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
