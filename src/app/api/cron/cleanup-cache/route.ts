@@ -2,13 +2,13 @@
  * Cache Cleanup Cron Job
  * Runs every 6 hours to delete expired Turso cache entries
  * 
- * Vercel Cron: 0 *\/6 * * *
+ * Supabase Cron: 0 *\/6 * * *
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { cleanupExpired } from '@/lib/cache/turso';
 
-export async function GET(request: NextRequest) {
+async function cleanupCache(request: NextRequest) {
   try {
     // Verify cron secret
     const authHeader = request.headers.get('authorization');
@@ -47,4 +47,12 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(request: NextRequest) {
+  return cleanupCache(request);
+}
+
+export async function POST(request: NextRequest) {
+  return cleanupCache(request);
 }
