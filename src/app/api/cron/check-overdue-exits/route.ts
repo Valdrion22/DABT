@@ -6,13 +6,7 @@
  * 
  * SECURITY: Protected by CRON_SECRET
  * 
- * Vercel Cron Config:
- * {
- *   "crons": [{
- *     "path": "/api/cron/check-overdue-exits",
- *     "schedule": "*\/5 * * * *"
- *   }]
- * }
+ * Supabase Cron: *\/5 * * * *
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -21,7 +15,7 @@ import { createClient } from '@/lib/supabase/server';
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: NextRequest) {
+async function checkOverdueExits(request: NextRequest) {
   try {
     // ============================================================================
     // SECURITY: Verify cron secret
@@ -218,4 +212,12 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(request: NextRequest) {
+  return checkOverdueExits(request);
+}
+
+export async function POST(request: NextRequest) {
+  return checkOverdueExits(request);
 }
