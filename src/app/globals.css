@@ -6,6 +6,31 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  /* Ensure proper UTF-8 rendering for Arabic text */
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: 'Thmanyah', 'IBM Plex Arabic', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  /* Ensure Arabic text uses correct font */
+  [lang="ar"],
+  [dir="rtl"],
+  .font-arabic {
+    font-family: 'Thmanyah', 'IBM Plex Arabic', 'Cairo', sans-serif !important;
+  }
+
+  /* Force UTF-8 encoding for all text */
+  * {
+    unicode-bidi: embed;
+  }
+}
+
 @layer utilities {
   @keyframes scan-line {
     0%, 100% {

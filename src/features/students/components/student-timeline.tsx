@@ -18,6 +18,7 @@ import {
   Filter
 } from 'lucide-react';
 import { getStudentTimeline, type TimelineEvent } from '@/lib/api/timeline';
+import { TimelineEmptyState } from '@/components/ui/empty-states';
 
 interface StudentTimelineProps {
   studentId: number;
@@ -160,11 +161,8 @@ export function StudentTimeline({
 
   if (events.length === 0) {
     return (
-      <div className="p-8 text-center bg-slate-50 rounded-xl border border-slate-200">
-        <Clock className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-        <p className="text-sm text-slate-400 font-medium">
-          {isRTL ? 'لا توجد أحداث' : 'No events found'}
-        </p>
+      <div className="bg-slate-50 rounded-xl border border-slate-200">
+        <TimelineEmptyState language={isRTL ? 'ar' : 'en'} size="md" />
       </div>
     );
   }

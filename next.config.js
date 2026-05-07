@@ -62,6 +62,10 @@ const nextConfig = {
           source: '/api/:path*',
           headers: [
             {
+              key: 'Content-Type',
+              value: 'application/json; charset=utf-8'
+            },
+            {
               key: 'Access-Control-Allow-Origin',
               value: allowedOrigins
             },
@@ -82,6 +86,10 @@ const nextConfig = {
         {
           source: '/:path*',
           headers: [
+            {
+              key: 'Content-Type',
+              value: 'text/html; charset=utf-8'
+            },
             {
               key: 'X-Frame-Options',
               value: 'DENY'

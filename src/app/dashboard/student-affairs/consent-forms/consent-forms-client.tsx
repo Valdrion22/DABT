@@ -9,6 +9,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { ConsentFormsEmptyState } from '@/components/ui/empty-states';
 import { 
   FileText, 
   Plus, 
@@ -254,17 +255,18 @@ export default function ConsentFormsClient() {
       {/* Forms List */}
       <div className="space-y-4">
         {forms.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No Consent Forms Yet</h3>
-              <p className="text-muted-foreground mb-4">
-                Create your first guardian consent form to get started
-              </p>
-              <Button onClick={() => setShowCreateModal(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Create First Form
-              </Button>
+          <Card className="border-2 border-dashed">
+            <CardContent className="py-2">
+              <ConsentFormsEmptyState
+                language="en"
+                size="lg"
+                action={
+                  <Button onClick={() => setShowCreateModal(true)} size="lg" className="gap-2">
+                    <Plus className="h-5 w-5" />
+                    Create Your First Form
+                  </Button>
+                }
+              />
             </CardContent>
           </Card>
         ) : (

@@ -72,11 +72,11 @@ export function RequestReasonPanel({
             {/* Header */}
             <div className="mb-4">
               <h3 className="text-sm font-medium text-zinc-900 mb-0.5">
-                ??? {displayName}
+                طلب {displayName}
               </h3>
               {currentTeacherName && currentClassName && (
                 <p className="text-xs text-zinc-500">
-                  ?????? ?? {currentTeacherName} ?? {currentClassName}
+                  حاليًا مع {currentTeacherName} في {currentClassName}
                 </p>
               )}
             </div>
@@ -84,7 +84,7 @@ export function RequestReasonPanel({
             {/* Reason picker */}
             <div className="mb-4">
               <label className="block text-xs font-medium text-zinc-600 mb-2.5">
-                ????? (?????)
+                السبب (مطلوب)
               </label>
               <ReasonToggleGroup
                 selected={selectedReason}
@@ -108,7 +108,7 @@ export function RequestReasonPanel({
                   transition-all duration-150
                 "
               >
-                ?????
+                إلغاء
               </button>
               <button
                 type="button"
@@ -123,7 +123,7 @@ export function RequestReasonPanel({
                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
                 "
               >
-                {isSubmitting ? '???? ???????...' : '????? ?????'}
+                {isSubmitting ? 'جارٍ الإرسال...' : 'إرسال الطلب'}
               </button>
             </div>
           </div>

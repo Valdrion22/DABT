@@ -243,10 +243,24 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
 
   // Calculate top performing students
   const topStudents: LeaderboardStudent[] = useMemo(() => {
-    return [...students]
+    // Only show students who have behavior records (Level 2 or 3 positive behaviors)
+    const studentsWithBehavior = students.filter((student) => {
+      const studentIncidents = incidents.filter(
+        (i) => String(i.student_id) === String(student.id) && 
+        i.type === 'positive' && 
+        (i.severity_level === 'level_2' || i.severity_level === 'level_3')
+      );
+      return studentIncidents.length > 0;
+    });
+
+    // If no students have behavior records, return empty array
+    if (studentsWithBehavior.length === 0) {
+      return [];
+    }
+
+    const sortedStudents = [...studentsWithBehavior]
       .sort((a, b) => Number(a.risk_score ?? 0) - Number(b.risk_score ?? 0))
-      .slice(0, 5)
-      .map((student, index) => {
+      .map((student) => {
         const fullName = String(student.full_name_ar ?? "");
         const nameParts = String(fullName).split(' ');
         const initials = nameParts.length >= 2 ? `${nameParts[0][0]}${nameParts[1][0]}` : nameParts[0].substring(0, 2);
@@ -258,11 +272,19 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
           name: shortName,
           initials,
           score,
-          trend: (index % 3 === 0 ? 'up' : index % 3 === 1 ? 'stable' : 'down') as 'up' | 'down' | 'stable',
+          trend: 'stable' as 'up' | 'down' | 'stable',
           class: `Grade ${student.grade}/${student.section}`,
         };
       });
-  }, [students]);
+
+    // If all students have score 100, return empty array (don't show anyone)
+    const allPerfect = sortedStudents.every((s) => s.score === 100);
+    if (allPerfect) {
+      return [];
+    }
+
+    return sortedStudents;
+  }, [students, incidents]);
 
   // Calculate students needing attention
   const attentionNeeded: LeaderboardStudent[] = useMemo(() => {

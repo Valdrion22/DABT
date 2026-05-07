@@ -33,7 +33,7 @@ export function StudentTimeline({ events, language }: StudentTimelineProps) {
       <div className="text-center py-12 bg-white rounded-2xl border border-slate-200">
         <Clock className="w-12 h-12 mx-auto mb-4 text-slate-300" />
         <p className="text-slate-600">
-          {language === 'ar' ? '?? ???? ?????' : 'No events'}
+          {language === 'ar' ? 'لا توجد أحداث' : 'No events'}
         </p>
       </div>
     );
@@ -109,7 +109,7 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
             <>
               <CheckCircle2 className="w-4 h-4 text-green-600" />
               <span className="text-slate-700">
-                {language === 'ar' ? '????' : 'Present'}
+                {language === 'ar' ? 'حاضر' : 'Present'}
               </span>
             </>
           )}
@@ -117,7 +117,7 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
             <>
               <Clock className="w-4 h-4 text-amber-600" />
               <span className="text-slate-700">
-                {language === 'ar' ? '?????' : 'Late'}
+                {language === 'ar' ? 'متأخر' : 'Late'}
               </span>
             </>
           )}
@@ -125,7 +125,7 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
             <>
               <XCircle className="w-4 h-4 text-red-600" />
               <span className="text-slate-700">
-                {language === 'ar' ? '????' : 'Absent'}
+                {language === 'ar' ? 'غائب' : 'Absent'}
               </span>
             </>
           )}
@@ -141,7 +141,7 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
               {event.data.destination_name ||
                 event.data.destination ||
                 event.data.destination_id ||
-                (language === 'ar' ? '???? ??? ?????' : 'Unknown destination')}
+                (language === 'ar' ? 'وجهة غير محددة' : 'Unknown destination')}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -151,7 +151,7 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
               'bg-blue-100 text-blue-700'
             }`}>
               {language === 'ar' 
-                ? event.data.status === 'returned' ? '???' : event.data.status === 'overdue' ? '?????' : '???'
+                ? event.data.status === 'returned' ? 'عاد' : event.data.status === 'overdue' ? 'متأخر' : 'نشط'
                 : event.data.status}
             </span>
           </div>
@@ -169,7 +169,7 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
             )}
             <span className="text-slate-700">
               {language === 'ar' 
-                ? event.data.type === 'positive' ? '???? ??????' : '???? ????'
+                ? event.data.type === 'positive' ? 'سلوك إيجابي' : 'سلوك سلبي'
                 : event.data.type === 'positive' ? 'Positive' : 'Negative'}
             </span>
           </div>
@@ -180,7 +180,7 @@ function EventDetails({ event, language }: { event: TimelineEvent; language: str
               'bg-yellow-100 text-yellow-700'
             }`}>
               {language === 'ar'
-                ? `????? ${String(event.data.severity_level).split('_')[1] || ''}`
+                ? `مستوى ${String(event.data.severity_level).split('_')[1] || ''}`
                 : event.data.severity_level}
             </span>
           )}
@@ -202,9 +202,9 @@ function getEventConfig(eventType: string) {
       textColor: 'text-green-700',
       badgeColor: 'bg-green-100 text-green-700',
       titleEn: 'Attendance',
-      titleAr: '??????',
+      titleAr: 'الحضور',
       badgeEn: 'Scan',
-      badgeAr: '???',
+      badgeAr: 'مسح',
     },
     exit: {
       icon: LogOut,
@@ -214,9 +214,9 @@ function getEventConfig(eventType: string) {
       textColor: 'text-blue-700',
       badgeColor: 'bg-blue-100 text-blue-700',
       titleEn: 'Exit Request',
-      titleAr: '??? ????',
+      titleAr: 'طلب خروج',
       badgeEn: 'Exit',
-      badgeAr: '????',
+      badgeAr: 'خروج',
     },
     behavior: {
       icon: AlertTriangle,
@@ -226,9 +226,9 @@ function getEventConfig(eventType: string) {
       textColor: 'text-amber-700',
       badgeColor: 'bg-amber-100 text-amber-700',
       titleEn: 'Behavior Incident',
-      titleAr: '????? ??????',
+      titleAr: 'حادثة سلوكية',
       badgeEn: 'Behavior',
-      badgeAr: '????',
+      badgeAr: 'سلوك',
     },
     health_card: {
       icon: Heart,
@@ -238,9 +238,9 @@ function getEventConfig(eventType: string) {
       textColor: 'text-rose-700',
       badgeColor: 'bg-rose-100 text-rose-700',
       titleEn: 'Health Card',
-      titleAr: '????? ????',
+      titleAr: 'بطاقة صحية',
       badgeEn: 'Health',
-      badgeAr: '???',
+      badgeAr: 'صحة',
     },
     referral: {
       icon: FileText,
@@ -250,9 +250,9 @@ function getEventConfig(eventType: string) {
       textColor: 'text-purple-700',
       badgeColor: 'bg-purple-100 text-purple-700',
       titleEn: 'Admin Referral',
-      titleAr: '????? ??????',
+      titleAr: 'إحالة إدارية',
       badgeEn: 'Referral',
-      badgeAr: '?????',
+      badgeAr: 'إحالة',
     },
     late_return: {
       icon: Clock,
@@ -262,9 +262,9 @@ function getEventConfig(eventType: string) {
       textColor: 'text-red-700',
       badgeColor: 'bg-red-100 text-red-700',
       titleEn: 'Late Return',
-      titleAr: '???? ????',
+      titleAr: 'تأخر عودة',
       badgeEn: 'Late',
-      badgeAr: '????',
+      badgeAr: 'تأخر',
     },
   };
 

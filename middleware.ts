@@ -48,6 +48,7 @@ export async function middleware(request: NextRequest) {
 
     // Add security headers to all responses
     const securityHeaders = {
+      'Content-Type': 'text/html; charset=utf-8',
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
       'X-XSS-Protection': '1; mode=block',

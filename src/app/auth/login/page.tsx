@@ -450,10 +450,10 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Convert username to email if needed (e.g., "ahmed.harthi" -> "ahmed.harthi@school.om")
-      let emailToUse = usernameOrEmail;
-      if (!usernameOrEmail.includes('@')) {
-        emailToUse = `${usernameOrEmail}@school.om`;
+      // Convert username to email if needed (e.g., "majed" -> "majed@imam-muhanna.om")
+      let emailToUse = usernameOrEmail.trim();
+      if (!emailToUse.includes('@')) {
+        emailToUse = `${emailToUse}@imam-muhanna.om`;
       }
 
       // Authenticate FIRST, then navigate

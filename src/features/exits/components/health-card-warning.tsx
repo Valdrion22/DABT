@@ -2,6 +2,7 @@
 
 import { AlertCircle, Heart, Shield, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useTranslation } from '@/lib/i18n';
 
 interface HealthCardWarningProps {
   warnings: string[];
@@ -16,6 +17,9 @@ export function HealthCardWarning({
   canTeacherReduce,
   healthCardActive 
 }: HealthCardWarningProps) {
+  const { language } = useTranslation();
+  const isRTL = language === 'ar';
+
   if (!healthCardActive || warnings.length === 0) {
     return null;
   }
@@ -25,6 +29,7 @@ export function HealthCardWarning({
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       className="bg-gradient-to-r from-orange-50 to-red-50 border-2 border-orange-200 rounded-xl p-4 mb-4"
+      dir={isRTL ? 'rtl' : 'ltr'}
     >
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0">
@@ -35,11 +40,15 @@ export function HealthCardWarning({
         
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2">
-            <h4 className="font-bold text-orange-900">Health Card Active</h4>
+            <h4 className="font-bold text-orange-900">
+              {isRTL ? 'بطاقة صحية نشطة' : 'Health Card Active'}
+            </h4>
             {!canTeacherReduce && (
               <div className="flex items-center gap-1 px-2 py-0.5 bg-orange-200 rounded-full">
                 <Shield className="w-3 h-3 text-orange-700" />
-                <span className="text-xs font-medium text-orange-700">Duration Locked</span>
+                <span className="text-xs font-medium text-orange-700">
+                  {isRTL ? 'المدة مقيدة' : 'Duration Locked'}
+                </span>
               </div>
             )}
           </div>
@@ -57,14 +66,19 @@ export function HealthCardWarning({
             <div className="mt-3 flex items-center gap-2 p-2 bg-white/50 rounded-lg border border-orange-200">
               <Clock className="w-4 h-4 text-orange-600" />
               <span className="text-sm font-medium text-orange-900">
-                Minimum duration: <span className="font-bold">{minimumDuration} minutes</span>
+                {isRTL ? 'المدة الدنيا: ' : 'Minimum duration: '}
+                <span className="font-bold">
+                  {minimumDuration} {isRTL ? 'دقيقة' : 'minutes'}
+                </span>
               </span>
             </div>
           )}
 
           {!canTeacherReduce && (
             <p className="mt-2 text-xs text-orange-700">
-              ⚠️ Duration cannot be reduced below the health card requirement
+              {isRTL
+                ? 'لا يمكن تقليل المدة عن الحد المطلوب في البطاقة الصحية'
+                : 'Duration cannot be reduced below the health card requirement'}
             </p>
           )}
         </div>

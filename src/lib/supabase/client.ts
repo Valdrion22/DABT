@@ -71,6 +71,8 @@ export function createClient(): TypedSupabaseClient {
     global: {
       headers: {
         'x-client-info': 'dabt-web-app',
+        'Accept': 'application/json; charset=utf-8',
+        'Content-Type': 'application/json; charset=utf-8',
       },
     },
   })

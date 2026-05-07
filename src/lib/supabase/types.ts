@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Temporary compatibility export.
  * New code should import generated database types from "@/types/database.types"
  * and application types from "@/types".

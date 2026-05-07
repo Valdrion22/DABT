@@ -30,8 +30,19 @@ export function BehaviorScannerClient() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [records, setRecords] = useState<BehaviorRecord[]>([]);
   const [behaviorType, setBehaviorType] = useState<'positive' | 'negative'>('positive');
-  const [severityLevel, setSeverityLevel] = useState<'minor' | 'moderate' | 'major'>('minor');
+  const [severityLevel, setSeverityLevel] = useState<'minor' | 'moderate' | 'major'>('moderate');
   const [description, setDescription] = useState('');
+
+  // Update severity level when behavior type changes
+  const handleBehaviorTypeChange = (type: 'positive' | 'negative') => {
+    setBehaviorType(type);
+    // Set default severity based on behavior type
+    if (type === 'positive') {
+      setSeverityLevel('moderate'); // Default to Level 2 for positive
+    } else {
+      setSeverityLevel('minor'); // Default to minor for negative
+    }
+  };
 
   const handleScan = async (result: ScanResult) => {
     if (!description.trim()) {
@@ -108,7 +119,7 @@ export function BehaviorScannerClient() {
           {/* Behavior Type Selector */}
           <div className="mt-4 flex gap-2">
             <button
-              onClick={() => setBehaviorType('positive')}
+              onClick={() => handleBehaviorTypeChange('positive')}
               className={`flex-1 px-4 py-2 rounded-lg transition-colors ${
                 behaviorType === 'positive'
                   ? 'bg-green-600 text-white'
@@ -122,7 +133,7 @@ export function BehaviorScannerClient() {
               <div className="text-xs font-arabic">إيجابي</div>
             </button>
             <button
-              onClick={() => setBehaviorType('negative')}
+              onClick={() => handleBehaviorTypeChange('negative')}
               className={`flex-1 px-4 py-2 rounded-lg transition-colors ${
                 behaviorType === 'negative'
                   ? 'bg-red-600 text-white'
@@ -137,49 +148,78 @@ export function BehaviorScannerClient() {
             </button>
           </div>
 
-          {/* Severity Level Selector (only for negative) */}
-          {behaviorType === 'negative' && (
-            <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Severity Level / مستوى الخطورة
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  onClick={() => setSeverityLevel('minor')}
-                  className={`px-4 py-2 rounded-lg transition-colors ${
-                    severityLevel === 'minor'
-                      ? 'bg-yellow-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  <div className="text-sm font-medium">Minor</div>
-                  <div className="text-xs font-arabic">بسيط</div>
-                </button>
-                <button
-                  onClick={() => setSeverityLevel('moderate')}
-                  className={`px-4 py-2 rounded-lg transition-colors ${
-                    severityLevel === 'moderate'
-                      ? 'bg-orange-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  <div className="text-sm font-medium">Moderate</div>
-                  <div className="text-xs font-arabic">متوسط</div>
-                </button>
-                <button
-                  onClick={() => setSeverityLevel('major')}
-                  className={`px-4 py-2 rounded-lg transition-colors ${
-                    severityLevel === 'major'
-                      ? 'bg-red-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  <div className="text-sm font-medium">Major</div>
-                  <div className="text-xs font-arabic">كبير</div>
-                </button>
-              </div>
+          {/* Severity Level Selector */}
+          <div className="mt-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {behaviorType === 'positive' 
+                ? 'Impact Level / مستوى التأثير' 
+                : 'Severity Level / مستوى الخطورة'}
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {behaviorType === 'positive' ? (
+                <>
+                  <button
+                    onClick={() => setSeverityLevel('moderate')}
+                    className={`px-4 py-2 rounded-lg transition-colors ${
+                      severityLevel === 'moderate'
+                        ? 'bg-green-600 text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    <div className="text-sm font-medium">Good</div>
+                    <div className="text-xs font-arabic">جيد (مستوى 2)</div>
+                  </button>
+                  <button
+                    onClick={() => setSeverityLevel('major')}
+                    className={`px-4 py-2 rounded-lg transition-colors ${
+                      severityLevel === 'major'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    <div className="text-sm font-medium">Excellent</div>
+                    <div className="text-xs font-arabic">ممتاز (مستوى 3)</div>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setSeverityLevel('minor')}
+                    className={`px-4 py-2 rounded-lg transition-colors ${
+                      severityLevel === 'minor'
+                        ? 'bg-yellow-600 text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    <div className="text-sm font-medium">Minor</div>
+                    <div className="text-xs font-arabic">بسيط</div>
+                  </button>
+                  <button
+                    onClick={() => setSeverityLevel('moderate')}
+                    className={`px-4 py-2 rounded-lg transition-colors ${
+                      severityLevel === 'moderate'
+                        ? 'bg-orange-600 text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    <div className="text-sm font-medium">Moderate</div>
+                    <div className="text-xs font-arabic">متوسط</div>
+                  </button>
+                  <button
+                    onClick={() => setSeverityLevel('major')}
+                    className={`px-4 py-2 rounded-lg transition-colors ${
+                      severityLevel === 'major'
+                        ? 'bg-red-600 text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    <div className="text-sm font-medium">Major</div>
+                    <div className="text-xs font-arabic">كبير</div>
+                  </button>
+                </>
+              )}
             </div>
-          )}
+          </div>
 
           {/* Description Input */}
           <div className="mt-4">

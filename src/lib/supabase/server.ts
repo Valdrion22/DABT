@@ -41,6 +41,12 @@ export const createClient = cache(async (): Promise<TypedSupabaseClient> => {
         }
       },
     },
+    global: {
+      headers: {
+        'Accept': 'application/json; charset=utf-8',
+        'Content-Type': 'application/json; charset=utf-8',
+      },
+    },
   });
 });
 

@@ -93,9 +93,9 @@ export function Topbar({
   }, [toggleLocale, onSettingsOpen]);
 
   const searchPlaceholder = isRTL
-    ? '???? ?? ??????? ?? ???? "????" ?? "????"...'
+    ? 'ابحث عن الطالب، أو اكتب "خروج" أو "حضور"...'
     : 'Search students, type \'exit\' or \'attendance\'...';
-  const inClassText = isRTL ? '?? ?????' : 'In Class';
+  const inClassText = isRTL ? 'في الحصة' : 'In Class';
   const locale = language;
 
   return (
@@ -158,7 +158,7 @@ export function Topbar({
             aria-label="Toggle language"
           >
             <Globe className="w-4 h-4" />
-            <span className="hidden xl:inline">{locale === 'ar' ? 'English' : '???????'}</span>
+            <span className="hidden xl:inline">{locale === 'ar' ? 'English' : 'العربية'}</span>
           </button>
         </div>
 

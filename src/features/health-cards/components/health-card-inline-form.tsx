@@ -578,6 +578,9 @@ function TypeCard({
   desc: string;
   onClick: () => void;
 }) {
+  const { language } = useTranslation();
+  const isRTL = language === 'ar';
+
   return (
     <button
       type="button"
@@ -591,7 +594,7 @@ function TypeCard({
       {active && (
         <div className="mt-2 text-emerald-700 text-xs font-bold inline-flex items-center gap-1">
           <Check className="w-3 h-3" />
-          Selected
+          {isRTL ? 'محدد' : 'Selected'}
         </div>
       )}
     </button>

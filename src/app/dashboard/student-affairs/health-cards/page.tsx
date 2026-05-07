@@ -156,7 +156,7 @@ export default function HealthCardsPage() {
               <div className="border rounded-xl p-6 bg-gray-50 dark:bg-gray-900 inline-block text-left mb-6">
                 <div className="text-center mb-4">
                   <p className="font-bold">{selectedStudent.full_name_ar}</p>
-                  <p className="text-sm text-blue-600 font-medium">????? ???? / Health Card</p>
+                  <p className="text-sm text-blue-600 font-medium">بطاقة صحية / Health Card</p>
                 </div>
                 <div className="bg-white p-4 rounded-lg shadow-sm mx-auto w-fit mb-4">
                   <QRCodeSVG value={result.credential.qr_payload} size={150} level="H" />

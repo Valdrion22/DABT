@@ -83,7 +83,11 @@ export function UserMenu({
     },
     {
       id: 'divider',
-      label: locale === 'ar' ? 'تسجيل الخروج' : 'Logout',
+      isDivider: true,
+    },
+    {
+      id: 'logout',
+      label: locale === 'ar' ? 'خروج' : 'Exit',
       icon: LogOut,
       onClick: () => {
         onLogoutClick?.();
@@ -155,7 +159,7 @@ export function UserMenu({
 
             <div className="py-1">
               {menuItems.map((item) => {
-                if (item.id === 'divider') {
+                if (item.isDivider) {
                   return <div key={item.id} className="my-1 h-px bg-zinc-200" />;
                 }
 

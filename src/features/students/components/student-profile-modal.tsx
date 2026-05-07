@@ -617,12 +617,8 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                   </div>
                 </div>
               ) : (
-                <div className="relative p-6 sm:p-8 text-center bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl sm:rounded-2xl border border-slate-200/60 overflow-hidden no-data">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.05),transparent)]"></div>
-                  <div className="relative">
-                    <Clock className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-2 sm:mb-3 text-slate-300 stroke-[1.5]" />
-                    <p className="text-xs sm:text-sm text-slate-400 font-medium">لا توجد سجلات حضور / No attendance records found</p>
-                  </div>
+                <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl sm:rounded-2xl border border-slate-200/60 overflow-hidden">
+                  <AttendanceEmptyState language="ar" size="sm" />
                 </div>
               )}
             </div>
@@ -663,12 +659,8 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                   </div>
                 </div>
               ) : (
-                <div className="relative p-6 sm:p-8 text-center bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl sm:rounded-2xl border border-slate-200/60 overflow-hidden no-data">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(251,191,36,0.05),transparent)]"></div>
-                  <div className="relative">
-                    <AlertTriangle className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-2 sm:mb-3 text-slate-300 stroke-[1.5]" />
-                    <p className="text-xs sm:text-sm text-slate-400 font-medium">لا توجد حوادث سلوكية مسجلة / No behavior incidents recorded</p>
-                  </div>
+                <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl sm:rounded-2xl border border-slate-200/60 overflow-hidden">
+                  <BehaviorEmptyState language="ar" size="sm" />
                 </div>
               )}
             </div>
@@ -709,12 +701,8 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                   </div>
                 </div>
               ) : (
-                <div className="relative p-6 sm:p-8 text-center bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl sm:rounded-2xl border border-slate-200/60 overflow-hidden no-data">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(244,63,94,0.05),transparent)]"></div>
-                  <div className="relative">
-                    <MapPin className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-2 sm:mb-3 text-slate-300 stroke-[1.5]" />
-                    <p className="text-xs sm:text-sm text-slate-400 font-medium">لا توجد طلبات خروج / No exit requests found</p>
-                  </div>
+                <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 rounded-xl sm:rounded-2xl border border-slate-200/60 overflow-hidden">
+                  <ExitRequestsEmptyState language="ar" size="sm" />
                 </div>
               )}
             </div>

@@ -54,7 +54,12 @@ export default function RootLayout({
   return (
     <html lang="ar" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        <meta charSet="UTF-8" />
+        <meta httpEquiv="Content-Type" content="text/html; charset=UTF-8" />
         <meta name="google-site-verification" content="5JZQSpJ_Biwc5i2W54v3RiqobXUMHUvVxV_Cqa6wX4E" />
+        <link rel="preload" href="/fonts/Thmanyah-Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/Thmanyah-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/Thmanyah-Medium.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script
           dangerouslySetInnerHTML={{
             __html: `

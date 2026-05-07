@@ -131,7 +131,7 @@ export function CardsClient({ schoolId }: CardsClientProps) {
               <span>{language === 'ar' ? 'رجوع' : 'Back'}</span>
             </button>
             <h1 className="text-3xl font-bold text-slate-900">
-              {language === 'ar' ? 'بطاقات الطلاب' : 'Student Cards'}
+              {language === 'ar' ? 'البطاقات الصحية' : 'Health Cards'}
             </h1>
           </div>
 
@@ -140,7 +140,7 @@ export function CardsClient({ schoolId }: CardsClientProps) {
             className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-bold hover:from-purple-700 hover:to-blue-700 transition-all shadow-lg"
           >
             <Plus className="w-5 h-5" />
-            <span>{language === 'ar' ? 'بطاقة جديدة' : 'New Card'}</span>
+            <span>{language === 'ar' ? 'بطاقة صحية جديدة' : 'New Health Card'}</span>
           </button>
         </div>
 

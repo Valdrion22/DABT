@@ -175,10 +175,11 @@ function parseFromMetadata(authUser: User, authSession: Session, logMissingSchoo
   const claims = authSession.user.user_metadata;
   const appMetadata = authSession.user.app_metadata;
   const role = claims?.role || appMetadata?.role || 'staff';
-  
-  // CRITICAL: For teachers, personId MUST be the auth UUID (matches class_sessions.teacher_id)
-  // For other roles, use person_id from metadata
-  const personId = role === 'teacher' ? authUser.id : (claims?.person_id || appMetadata?.person_id || 0);
+
+  // personId is the public.profiles.id (referenced by teacher_schedules.teacher_profile_id,
+  // attendance_sessions.started_by, etc.). Fall back to the auth UUID only if metadata is empty.
+  const personId =
+    claims?.person_id || appMetadata?.person_id || claims?.personId || appMetadata?.personId || authUser.id;
   
   // CRITICAL: Ensure we have a schoolId - try multiple sources
   const schoolId = claims?.school_id || appMetadata?.school_id || claims?.schoolId || appMetadata?.schoolId;
@@ -228,9 +229,9 @@ function parseFromDatabase(
   authSession: Session,
   userData: UserRecord
 ): AuthUser {
-  // For teachers, use auth UUID as personId (matches class_sessions.teacher_id)
-  // This ensures teachers can always fetch their schedule
-  const personId = userData.role === 'teacher' ? authUser.id : (userData.person_id || 0);
+  // personId is the public.profiles.id (referenced by teacher_schedules.teacher_profile_id,
+  // attendance_sessions.started_by, etc.).
+  const personId = userData.person_id || authUser.id;
 
   // Use active_role if available, fallback to role
   const activeRole = userData.active_role || userData.role;

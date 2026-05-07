@@ -3,9 +3,10 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
-import { Search, Printer, CheckCircle2, QrCode, ArrowLeft, RefreshCw, AlertCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Search, Printer, CheckCircle2, QrCode, RefreshCw, AlertCircle } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { generateCardsPrintHTML, type DABTCardData } from '@/lib/print/dabt-card-generator';
+import { useTranslation } from '@/lib/i18n';
 
 interface Student {
   id: number;
@@ -31,7 +32,9 @@ interface StudentCardsClientProps {
   };
 }
 
-export function StudentCardsClient({ schoolId, userId, school }: StudentCardsClientProps) {
+export function StudentCardsClient({ schoolId, school }: StudentCardsClientProps) {
+  const { language } = useTranslation();
+  const isRTL = language === 'ar';
   const [search, setSearch] = useState('');
   const [gradeFilter, setGradeFilter] = useState('all');
   const [sectionFilter, setSectionFilter] = useState<string>('all');
@@ -152,7 +155,7 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
       });
       
       // Generate print HTML
-      const html = await generateCardsPrintHTML(cardsData, 'ar');
+      const html = await generateCardsPrintHTML(cardsData, language as 'ar' | 'en');
       
       // Open print window
       const printWindow = window.open('_blank');
@@ -170,7 +173,13 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
 
       
       console.error('Print error:', error);
-      alert(error instanceof Error ? error.message : 'فشل في الطباعة');
+      alert(
+        error instanceof Error
+          ? error.message
+          : isRTL
+          ? 'فشلت الطباعة'
+          : 'Printing failed'
+      );
     }
   };
 
@@ -202,7 +211,7 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
   }, [students]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-purple-50 p-4 md:p-8" dir="rtl">
+    <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-purple-50 p-4 md:p-8" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -212,10 +221,12 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
-                طباعة بطاقات الطلاب
+                {isRTL ? 'طباعة بطاقات الطلاب' : 'Print Student Cards'}
               </h1>
               <p className="text-slate-600 text-sm">
-                {selected.size} طالب محدد للطباعة
+                {isRTL
+                  ? `${selected.size} طالب محدد للطباعة`
+                  : `${selected.size} selected for printing`}
               </p>
             </div>
           </div>
@@ -225,7 +236,9 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
               onClick={selected.size === students.length ? clearAll : selectAll}
               className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border-2 border-slate-200 hover:border-primary-300 hover:bg-primary-50 transition-all shadow-sm"
             >
-              {selected.size === students.length && students.length > 0 ? 'إلغاء الكل' : 'تحديد الكل'}
+              {selected.size === students.length && students.length > 0
+                ? isRTL ? 'إلغاء تحديد الكل' : 'Deselect all'
+                : isRTL ? 'تحديد الكل' : 'Select all'}
             </button>
             
             <button
@@ -234,7 +247,9 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm font-bold hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed shadow-md transition-shadow"
             >
               <Printer className="w-4 h-4" />
-              {generateMutation.isPending ? 'جاري الطباعة...' : `طباعة (${selected.size})`}
+              {generateMutation.isPending
+                ? isRTL ? 'جاري الطباعة...' : 'Printing...'
+                : isRTL ? `طباعة (${selected.size})` : `Print (${selected.size})`}
             </button>
             
             {selected.size > 0 && (
@@ -244,7 +259,7 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 text-white text-sm font-bold hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed shadow-md transition-shadow"
               >
                 <RefreshCw className="w-4 h-4" />
-                إعادة إصدار
+                {isRTL ? 'إعادة إصدار' : 'Reissue'}
               </button>
             )}
           </div>
@@ -253,12 +268,12 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
         {/* Filters */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-primary-400" />
+            <Search className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-5 h-5 text-primary-400`} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ابحث بالاسم أو رقم الطالب..."
-              className="w-full pr-11 pl-4 py-3.5 rounded-xl border-2 border-transparent bg-slate-50 focus:border-primary-400 focus:bg-white focus:ring-4 focus:ring-primary-100 outline-none text-sm font-medium transition-all"
+              placeholder={isRTL ? 'ابحث بالاسم أو رقم الطالب...' : 'Search by name or student ID...'}
+              className={`w-full ${isRTL ? 'pr-11 pl-4' : 'pl-11 pr-4'} py-3.5 rounded-xl border-2 border-transparent bg-slate-50 focus:border-primary-400 focus:bg-white focus:ring-4 focus:ring-primary-100 outline-none text-sm font-medium transition-all`}
             />
           </div>
           
@@ -267,9 +282,9 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
             onChange={(e) => setGradeFilter(e.target.value)}
             className="px-4 py-3.5 rounded-xl border-2 border-transparent bg-slate-50 focus:border-primary-400 focus:bg-white focus:ring-4 focus:ring-primary-100 outline-none text-sm font-medium transition-all"
           >
-            <option value="all">جميع الصفوف</option>
+            <option value="all">{isRTL ? 'جميع الصفوف' : 'All grades'}</option>
             {grades.map(g => (
-              <option key={g} value={g}>الصف {g}</option>
+              <option key={g} value={g}>{isRTL ? `الصف ${g}` : `Grade ${g}`}</option>
             ))}
           </select>
           
@@ -278,9 +293,9 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
             onChange={(e) => setSectionFilter(e.target.value)}
             className="px-4 py-3.5 rounded-xl border-2 border-transparent bg-slate-50 focus:border-primary-400 focus:bg-white focus:ring-4 focus:ring-primary-100 outline-none text-sm font-medium transition-all"
           >
-            <option value="all">جميع الشعب</option>
+            <option value="all">{isRTL ? 'جميع الشعب' : 'All sections'}</option>
             {sections.map(s => (
-              <option key={s} value={s}>شعبة {s}</option>
+              <option key={s} value={s}>{isRTL ? `شعبة ${s}` : `Section ${s}`}</option>
             ))}
           </select>
         </div>
@@ -289,15 +304,21 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
         {isLoading ? (
           <div className="text-center py-16">
             <div className="w-12 h-12 mx-auto mb-4 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
-            <p className="text-slate-500 text-sm font-medium">جاري التحميل...</p>
+            <p className="text-slate-500 text-sm font-medium">
+              {isRTL ? 'جاري التحميل...' : 'Loading...'}
+            </p>
           </div>
         ) : students.length === 0 ? (
           <div className="text-center py-16 rounded-2xl bg-white border-2 border-dashed border-slate-300">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
               <Search className="w-8 h-8 text-slate-400" />
             </div>
-            <p className="text-slate-600 text-base font-semibold mb-1">لا توجد نتائج</p>
-            <p className="text-slate-500 text-sm">جرب البحث بكلمات مختلفة</p>
+            <p className="text-slate-600 text-base font-semibold mb-1">
+              {isRTL ? 'لا توجد نتائج' : 'No results found'}
+            </p>
+            <p className="text-slate-500 text-sm">
+              {isRTL ? 'جرّب كلمات بحث مختلفة' : 'Try a different search'}
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -310,7 +331,7 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
                   key={s.id}
                   type="button"
                   onClick={() => toggle(s.id)}
-                  className={`relative text-right rounded-2xl border-2 p-5 transition-all ${
+                  className={`relative ${isRTL ? 'text-right' : 'text-left'} rounded-2xl border-2 p-5 transition-all ${
                     isSelected
                       ? 'border-primary-500 bg-gradient-to-br from-primary-50 to-purple-50 shadow-lg shadow-primary-200/50'
                       : 'border-slate-200 bg-white hover:border-primary-300 hover:shadow-md'
@@ -318,7 +339,7 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
                   whileTap={{ scale: 0.98 }}
                 >
                   {isSelected && (
-                    <span className="absolute top-3 left-3 w-7 h-7 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white flex items-center justify-center shadow-lg">
+                    <span className={`absolute top-3 ${isRTL ? 'left-3' : 'right-3'} w-7 h-7 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white flex items-center justify-center shadow-lg`}>
                       <CheckCircle2 className="w-4 h-4" />
                     </span>
                   )}
@@ -329,10 +350,10 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-sm text-slate-900 truncate mb-0.5">
-                        {s.full_name_ar}
+                        {isRTL ? s.full_name_ar : s.full_name_en || s.full_name_ar}
                       </p>
                       <p className="text-xs text-slate-600 font-medium">
-                        الصف {s.grade} - {s.section}
+                        {isRTL ? `الصف ${s.grade} - ${s.section}` : `Grade ${s.grade} - ${s.section}`}
                       </p>
                     </div>
                   </div>
@@ -341,12 +362,12 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
                     {hasCard ? (
                       <span className="px-2.5 py-1.5 rounded-lg bg-success-50 text-success-700 inline-flex items-center gap-1.5 text-[11px] font-bold border border-success-200">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        بطاقة نشطة
+                        {isRTL ? 'بطاقة نشطة' : 'Active card'}
                       </span>
                     ) : (
                       <span className="px-2.5 py-1.5 rounded-lg bg-warning-50 text-warning-700 inline-flex items-center gap-1.5 text-[11px] font-bold border border-warning-200">
                         <AlertCircle className="w-3.5 h-3.5" />
-                        لا توجد بطاقة
+                        {isRTL ? 'لا توجد بطاقة' : 'No card'}
                       </span>
                     )}
                   </div>

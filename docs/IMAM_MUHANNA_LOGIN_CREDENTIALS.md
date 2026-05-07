@@ -77,7 +77,7 @@ All accounts use the same password: **`Muhanna@123`**
 
 ### 9. Teacher - Period 2
 - **Name**: Majed Al-Husseini
-- **Email/Username**: `majed@imam-muhanna.om`
+- **Username**: `majed` (or full email: `majed@imam-muhanna.om`)
 - **Password**: `Muhanna@123`
 - **Role**: Teacher
 - **Arabic Name**: ماجد الحسيني
@@ -181,9 +181,11 @@ All accounts use the same password: **`Muhanna@123`**
 ## 🔐 Login Instructions
 
 1. Go to your login page
-2. Enter the **email** (e.g., `sulaiman@imam-muhanna.om`)
+2. Enter **just the username** (e.g., `majed` or `sulaiman`) - no need to type the full email
 3. Enter the **password**: `Muhanna@123`
 4. Click Login
+
+**Note**: The system will automatically add `@imam-muhanna.om` to your username, so you only need to type the username part (e.g., `majed` instead of `majed@imam-muhanna.om`).
 
 ---
 
@@ -202,10 +204,10 @@ All accounts use the same password: **`Muhanna@123`**
 
 **For testing different roles:**
 
-1. **Principal Access**: `sulaiman@imam-muhanna.om` / `Muhanna@123`
-2. **Teacher Access**: `ahmed@imam-muhanna.om` / `Muhanna@123`
-3. **Student Affairs**: `abdullah@imam-muhanna.om` / `Muhanna@123`
-4. **Attendance Officer**: `ali@imam-muhanna.om` / `Muhanna@123`
+1. **Principal Access**: Username: `sulaiman` / Password: `Muhanna@123`
+2. **Teacher Access**: Username: `ahmed` or `majed` / Password: `Muhanna@123`
+3. **Student Affairs**: Username: `abdullah` / Password: `Muhanna@123`
+4. **Attendance Officer**: Username: `ali` / Password: `Muhanna@123`
 
 ---
 

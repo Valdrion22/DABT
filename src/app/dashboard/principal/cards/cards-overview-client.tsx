@@ -61,7 +61,7 @@ export function CardsOverviewClient({
             </button>
             <div>
               <h1 className="text-2xl font-bold text-slate-900">
-                {language === 'ar' ? 'البطاقات والأذونات' : 'Cards & Permissions'}
+                {language === 'ar' ? 'البطاقات الصحية والصلاحيات' : 'Health Cards & Permissions'}
               </h1>
               <p className="text-sm text-slate-600 mt-1">
                 {language === 'ar'
