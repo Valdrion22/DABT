@@ -5,6 +5,7 @@ import { useRef,  useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { motion } from 'framer-motion';
 import { HealthCardDisplay } from './health-card-display';
+import { AttendanceEmptyState } from '@/components/ui/empty-states';
 import type { Database } from '@/types/database.types';
 
 type Student = Database['public']['Tables']['students']['Row'];
