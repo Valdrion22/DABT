@@ -9,9 +9,9 @@ export default async function ScheduleManagementPage() {
   if (!user) redirect('/login');
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role, id, full_name_ar, full_name_en')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role, id, full_name_ar, full_name_en')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData || !userData.school_id) redirect('/login');

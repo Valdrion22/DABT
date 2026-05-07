@@ -189,7 +189,7 @@ export function StudentsSearchClient({ schoolId, userId }: StudentsSearchClientP
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {students.map((student: any, index: number) => {
-                const summary = student.daily_attendance_summary?.[0];
+                const summary = student.attendance_daily_summary?.[0];
                 const lateCount = summary?.late_count_today || 0;
                 const lateEquiv = getLateEquivalent(lateCount);
                 

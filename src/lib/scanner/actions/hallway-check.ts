@@ -105,6 +105,9 @@ export async function checkStudentStatusFromQR(
     let movement: MovementStatus | undefined;
 
     if (activeExit) {
+      const destination = Array.isArray(activeExit.exit_destinations)
+        ? activeExit.exit_destinations[0]
+        : activeExit.exit_destinations;
       // Student has active exit request
       const expectedReturnAt = activeExit.expected_return_at ? new Date(activeExit.expected_return_at) : null;
       const isOverdue = expectedReturnAt && now > expectedReturnAt;
@@ -114,8 +117,8 @@ export async function checkStudentStatusFromQR(
       movement = {
         id: activeExit.id,
         status: activeExit.status,
-        destinationName: activeExit.exit_destinations?.name_ar,
-        destinationNameAr: activeExit.exit_destinations?.name_ar,
+        destinationName: destination?.name_ar,
+        destinationNameAr: destination?.name_ar,
         openedByName: (activeExit.users as any)?.full_name_ar,
         openedAt: activeExit.requested_at,
         expectedReturnAt: activeExit.expected_return_at,

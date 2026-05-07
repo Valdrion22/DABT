@@ -43,7 +43,6 @@ export async function generateDABTCardSVG(
   // Generate QR code
   const qrDataURL = await generateQRDataURL(card.cardId, {
     size: layout.qrSize,
-    margin: 1,
     errorCorrectionLevel: 'M',
     darkColor: '#1e1b4b',
     lightColor: '#ffffff'

@@ -3,7 +3,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence, useMotionValue, PanInfo } from 'framer-motion';
 import { User, Users, Scan, ScanLine } from 'lucide-react';
-import type { ScanType } from '@/features/scanner/lib/mode-config';
+
+type ScanType = 'single' | 'batch' | 'manual' | 'continuous';
 
 interface AttendanceModeSwitcherProps {
   currentMode: ScanType;

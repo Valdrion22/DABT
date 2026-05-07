@@ -203,9 +203,9 @@ export async function getCurrentUserSchoolId(): Promise<string> {
   }
 
   const { data: userData, error } = await supabase
-    .from('users')
+    .from('profiles')
     .select('school_id')
-    .eq('id', user.id)
+    .eq('auth_user_id', user.id)
     .single()
 
   if (error || !(userData as any)?.school_id) {

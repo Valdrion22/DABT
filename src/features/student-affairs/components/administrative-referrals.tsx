@@ -196,7 +196,13 @@ export function AdministrativeReferrals({ schoolId }: AdministrativeReferralsPro
   );
 }
 
-function ReferralCard({ referral, index, language, onMarkArrived, isMarking }: any) {
+function ReferralCard({ referral, index, language, onMarkArrived, isMarking }: {
+  referral: any;
+  index: number;
+  language: string;
+  onMarkArrived: (method: 'scan' | 'manual') => void;
+  isMarking: boolean;
+}) {
   const student = referral.students;
   const teacher = referral.referred_by_user;
 

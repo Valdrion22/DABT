@@ -52,16 +52,16 @@ export async function prefetchAll(options: PrefetchOptions) {
     statsResult,
   ] = await Promise.all([
     supabase.from('students').select('*').eq('school_id', schoolId).eq('is_active', true).order('full_name_ar'),
-    supabase.from('teachers').select('*').eq('school_id', schoolId).eq('active', true),
+    supabase.from('profiles') /* TODO: Add .eq('active_role', 'teacher') filter */.select('*').eq('school_id', schoolId).eq('is_active', true),
     // TODO: Fix schedules table - doesn't exist in DB
     Promise.resolve({ data: null, error: null }),
     // TODO: Fix behavior_categories table - doesn't exist in DB
     Promise.resolve({ data: null, error: null }),
     supabase.from('exit_destinations').select('*').eq('school_id', schoolId).eq('is_active', true).order('name'),
-    supabase.from('behavior_incidents').select('*').eq('school_id', schoolId).gte('incident_time', new Date().toISOString().split('T')[0]).order('incident_time', { ascending: false }).limit(100),
+    supabase.from('behavior_records').select('*').eq('school_id', schoolId).gte('incident_time', new Date().toISOString().split('T')[0]).order('incident_time', { ascending: false }).limit(100),
     supabase.from('exit_requests').select('*').eq('school_id', schoolId).gte('created_at', new Date().toISOString().split('T')[0]).order('created_at', { ascending: false }).limit(100),
     Promise.all([
-      supabase.from('behavior_incidents').select('*', { count: 'exact', head: true }).eq('school_id', schoolId).gte('incident_time', new Date().toISOString().split('T')[0]),
+      supabase.from('behavior_records').select('*', { count: 'exact', head: true }).eq('school_id', schoolId).gte('incident_time', new Date().toISOString().split('T')[0]),
       supabase.from('exit_requests').select('*', { count: 'exact', head: true }).eq('school_id', schoolId).gte('created_at', new Date().toISOString().split('T')[0]),
       supabase.from('exit_requests').select('*', { count: 'exact', head: true }).eq('school_id', schoolId).eq('status', 'pending'),
     ]),
@@ -161,10 +161,10 @@ export async function prefetchOnLogin(queryClient: QueryClient, schoolId: string
     prefetchPromises.push(
       Promise.resolve(
         supabase
-          .from('users')
+          .from('profiles')
           .select('*')
           .eq('school_id', schoolId)
-          .eq('role', 'teacher')
+          .eq('active_role', 'teacher')
           .eq('is_active', true)
           .then(({ data }) => {
             if (data) {
@@ -223,7 +223,7 @@ export async function prefetchDashboard(queryClient: QueryClient, schoolId: stri
   prefetchPromises.push(
     Promise.resolve(
       supabase
-        .from('attendance_logs')
+        .from('attendance_records')
         .select('*')
         .eq('school_id', schoolId)
         .gte('scanned_at', startOfDay)
@@ -242,7 +242,7 @@ export async function prefetchDashboard(queryClient: QueryClient, schoolId: stri
   prefetchPromises.push(
     Promise.resolve(
       supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('*')
         .eq('school_id', schoolId)
         .eq('resolution_status', 'pending')
@@ -306,7 +306,7 @@ export async function backgroundSync(queryClient: QueryClient, schoolId: string)
 
     // Sync pending incidents
     const { data: incidents } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('*')
       .eq('school_id', schoolId)
       .eq('resolution_status', 'pending')

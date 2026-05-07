@@ -27,7 +27,7 @@ export function CardsClient({ schoolId }: CardsClientProps) {
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'expiring' | 'expired'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { data: summary, isLoading: summaryLoading } = useQuery({
+  const { data: summary, isLoading } = useQuery({
     queryKey: ['cards-summary', schoolId],
     queryFn: async () => {
       const response = await fetch('/api/leadership/cards');

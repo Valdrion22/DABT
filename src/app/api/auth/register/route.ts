@@ -43,12 +43,16 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: actorData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', actor.id)
+      .from('profiles')
+      .select('id, school_id, active_role, profile_roles(role)')
+      .eq('auth_user_id', actor.id)
+      .eq('is_active', true)
       .single();
 
-    if (!actorData || !ALLOWED_REGISTRATION_ROLES.includes(actorData.role as (typeof ALLOWED_REGISTRATION_ROLES)[number])) {
+    const actorRoles = ((actorData as any)?.profile_roles ?? []).map((entry: { role: string }) => entry.role);
+    const actorRole = (actorData as any)?.active_role || actorRoles[0];
+
+    if (!actorData || !ALLOWED_REGISTRATION_ROLES.includes(actorRole as (typeof ALLOWED_REGISTRATION_ROLES)[number])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -130,15 +134,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'School is not active' }, { status: 400 });
     }
 
-    if (actorData.role !== 'admin' && actorData.school_id !== schoolId) {
+    if (actorRole !== 'admin' && actorData.school_id !== schoolId) {
       return NextResponse.json({ error: 'Cannot register users for another school' }, { status: 403 });
     }
 
     // Username uniqueness (DB also has UNIQUE constraint as a backstop)
     const { data: existingUsername } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('id')
       .eq('username', username)
+      .eq('school_id', schoolId)
       .maybeSingle();
 
     if (existingUsername) {
@@ -147,7 +152,7 @@ export async function POST(request: NextRequest) {
 
     if (email) {
       const { data: existingEmail } = await supabaseAdmin
-        .from('users')
+        .from('profiles')
         .select('id')
         .eq('email', email)
         .maybeSingle();
@@ -194,13 +199,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { error: dbError } = await supabaseAdmin
-      .from('users')
+    const { data: profile, error: dbError } = await supabaseAdmin
+      .from('profiles')
       .insert({
-        id: authData.user.id,
+        auth_user_id: authData.user.id,
         school_id: schoolId,
-        role: 'teacher',
-        person_id: null,
+        active_role: 'teacher',
         username,
         email: authEmail,
         full_name_ar: fullNameAr,
@@ -208,12 +212,30 @@ export async function POST(request: NextRequest) {
         phone: phone || null,
         preferred_language: preferredLanguage,
         is_active: true,
-      } as any);
+      } as any)
+      .select('id')
+      .single();
 
     if (dbError) {
       console.error('Database insert error:', dbError);
       await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
       return NextResponse.json({ error: 'Failed to create user record' }, { status: 500 });
+    }
+
+    const { error: roleError } = await supabaseAdmin
+      .from('profile_roles')
+      .insert({
+        profile_id: profile.id,
+        school_id: schoolId,
+        role: 'teacher',
+        is_primary: true,
+      } as any);
+
+    if (roleError) {
+      console.error('Profile role insert error:', roleError);
+      await supabaseAdmin.from('profiles').delete().eq('id', profile.id);
+      await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+      return NextResponse.json({ error: 'Failed to create user role' }, { status: 500 });
     }
 
     return NextResponse.json(

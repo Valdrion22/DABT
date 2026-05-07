@@ -1,7 +1,7 @@
 'use client';
 
 import { Award, AlertTriangle, TrendingUp, ChevronRight } from 'lucide-react';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 
 type Student = Database['public']['Tables']['students']['Row'];
 
@@ -44,7 +44,7 @@ export function StudentListItem({ student, onClick }: StudentListItemProps) {
   const initials = student.full_name_en
     ?.split(' ')
     .slice(0, 2)
-    .map((n) => n[0])
+    .map((n: string) => n[0])
     .join('') || 'ST';
 
   return (

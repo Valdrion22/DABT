@@ -9,7 +9,7 @@
  */
 
 import { createClient } from '@/lib/supabase/server';
-import type { TypedSupabaseClient } from '@/lib/supabase/types';
+import type { TypedSupabaseClient } from '@/lib/supabase/server';
 
 // ============================================
 // Types
@@ -118,7 +118,7 @@ export async function autoCancelLateIfEarlyDismissal(
   if (arrivalTime < gatesOpenTime) {
     // Cancel any late status recorded for first period
     const { error } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .update({
         status: 'present',
         is_late: false,
@@ -260,7 +260,7 @@ export async function validateExitDuration(
  * Check if student can access bathroom during last period
  */
 export async function checkLastPeriodBathroomAccess(
-  studentId: number,
+  studentId: string,
   currentPeriodNumber: number,
   schoolId: string
 ): Promise<boolean> {

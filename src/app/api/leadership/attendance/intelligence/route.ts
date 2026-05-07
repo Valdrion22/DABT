@@ -11,9 +11,9 @@ export async function GET(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.role)) {
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     // Get today's attendance logs
     const { data: logs } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select('student_id, status')
       .eq('school_id', schoolId)
       .gte('scanned_at', todayISO);

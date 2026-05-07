@@ -2,12 +2,14 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { logger } from '@/lib/utils/logger';
 
+// Middleware timeout protection
+const MIDDLEWARE_TIMEOUT = 4000; // 4 seconds
+
 export async function middleware(request: NextRequest) {
+  const startTime = Date.now();
+  
   try {
     const pathname = request.nextUrl.pathname;
-    // #region agent log
-    fetch('http://127.0.0.1:7568/ingest/2b69e655-1d2d-4299-82d1-a82085815a2d',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'26ea41'},body:JSON.stringify({sessionId:'26ea41',runId:'baseline',hypothesisId:'H7',location:'middleware.ts:entry',message:'Middleware executed',data:{pathname},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
 
     // Canonicalize common dashboard typos to valid routes.
     if (pathname.startsWith('/dsahbaord')) {
@@ -44,6 +46,23 @@ export async function middleware(request: NextRequest) {
       },
     });
 
+    // Add security headers to all responses
+    const securityHeaders = {
+      'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
+      'X-XSS-Protection': '1; mode=block',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=()',
+      // HSTS: Force HTTPS in production
+      ...(process.env.NODE_ENV === 'production' && {
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload'
+      }),
+    };
+
+    Object.entries(securityHeaders).forEach(([key, value]) => {
+      response.headers.set(key, value);
+    });
+
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -53,10 +72,19 @@ export async function middleware(request: NextRequest) {
             return request.cookies.get(name)?.value;
           },
           set(name: string, value: string, options: CookieOptions) {
+            // Enforce secure cookie settings
+            const secureOptions: CookieOptions = {
+              ...options,
+              httpOnly: true,
+              secure: process.env.NODE_ENV === 'production',
+              sameSite: 'lax', // Changed from 'strict' to allow OAuth redirects
+              path: '/',
+            };
+            
             request.cookies.set({
               name,
               value,
-              ...options,
+              ...secureOptions,
             });
             response = NextResponse.next({
               request: {
@@ -66,14 +94,22 @@ export async function middleware(request: NextRequest) {
             response.cookies.set({
               name,
               value,
-              ...options,
+              ...secureOptions,
             });
           },
           remove(name: string, options: CookieOptions) {
+            const secureOptions: CookieOptions = {
+              ...options,
+              httpOnly: true,
+              secure: process.env.NODE_ENV === 'production',
+              sameSite: 'lax',
+              path: '/',
+            };
+            
             request.cookies.set({
               name,
               value: '',
-              ...options,
+              ...secureOptions,
             });
             response = NextResponse.next({
               request: {
@@ -83,7 +119,7 @@ export async function middleware(request: NextRequest) {
             response.cookies.set({
               name,
               value: '',
-              ...options,
+              ...secureOptions,
             });
           },
         },
@@ -100,12 +136,36 @@ export async function middleware(request: NextRequest) {
 
     // OPTIMIZATION: Only check auth for protected/public routes
     if (isProtectedRoute || isPublicRoute) {
-      // PERFORMANCE FIX: Use getUser() instead of getSession() - it's faster
-      // getUser() validates the JWT without making a network request
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+      // Timeout protection for auth check
+      const authCheckPromise = supabase.auth.getUser();
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error('Auth check timeout')), MIDDLEWARE_TIMEOUT);
+      });
+
+      let user = null;
+      let userError = null;
+
+      try {
+        const result = await Promise.race([authCheckPromise, timeoutPromise]);
+        user = result.data.user;
+        userError = result.error;
+      } catch (error) {
+        const duration = Date.now() - startTime;
+        logger.error(`[Middleware] Auth check timeout after ${duration}ms`, error);
+        
+        // On timeout, redirect protected routes to login
+        if (isProtectedRoute) {
+          const loginUrl = new URL('/login', request.url);
+          loginUrl.searchParams.set('error', 'timeout');
+          response = NextResponse.redirect(loginUrl);
+          response.cookies.delete('sb-access-token');
+          response.cookies.delete('sb-refresh-token');
+          return response;
+        }
+        
+        // Allow public routes through on timeout
+        return response;
+      }
 
       // Redirect to login if accessing protected route without valid user
       if (isProtectedRoute && (!user || userError)) {
@@ -125,10 +185,27 @@ export async function middleware(request: NextRequest) {
 
     return response;
   } catch (error) {
-    logger.error('[Middleware] Error during request processing', error);
-    // On error, allow the request to proceed to avoid blocking the app
-    // The individual pages will handle auth checks as fallback
-    return NextResponse.next();
+    const duration = Date.now() - startTime;
+    logger.error(`[Middleware] Error after ${duration}ms during request processing`, error);
+    
+    // SECURITY: On error, redirect to login for protected routes
+    // Don't allow bypass on middleware failure
+    const pathname = request.nextUrl.pathname;
+    const isProtectedRoute = pathname.startsWith('/dashboard') ||
+                            pathname.startsWith('/scanner') ||
+                            pathname.startsWith('/history');
+    
+    if (isProtectedRoute) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('error', 'auth_error');
+      return NextResponse.redirect(loginUrl);
+    }
+    
+    // For non-protected routes, allow through with security headers
+    const response = NextResponse.next();
+    response.headers.set('X-Frame-Options', 'DENY');
+    response.headers.set('X-Content-Type-Options', 'nosniff');
+    return response;
   }
 }
 

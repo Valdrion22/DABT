@@ -49,11 +49,6 @@ export function RoleSwitcher({
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Only show if user has multiple roles
-  if (!availableRoles || availableRoles.length <= 1) {
-    return null;
-  }
-
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -85,6 +80,11 @@ export function RoleSwitcher({
   };
 
   const activeRoleLabel = ROLE_LABELS[activeRole] || { ar: activeRole, en: activeRole };
+
+  // Only show if user has multiple roles
+  if (!availableRoles || availableRoles.length <= 1) {
+    return null;
+  }
 
   return (
     <div className="relative" ref={dropdownRef}>

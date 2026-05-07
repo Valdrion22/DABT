@@ -12,7 +12,7 @@ import {
   Clock,
   X
 } from 'lucide-react';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 
 type Student = Database['public']['Tables']['students']['Row'];
 type BehaviorIncident = Database['public']['Tables']['behavior_incidents']['Row'];
@@ -50,7 +50,7 @@ export function StudentProfileView({ studentId, schoolId, onClose }: StudentProf
     queryFn: async () => {
       const supabase = createClient();
       const { data, error } = await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('*')
         .eq('student_id', studentId)
         .eq('school_id', schoolId)

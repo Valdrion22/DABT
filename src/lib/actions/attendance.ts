@@ -18,15 +18,15 @@ export async function createScanSession(classData: ClassData): Promise<string> {
   if (!user) throw new Error('Unauthorized');
 
   const { data: userData } = await supabase
-    .from('users')
+    .from('profiles')
     .select('school_id')
-    .eq('id', user.id)
+    .eq('auth_user_id', user.id)
     .single() as { data: { school_id: string } | null };
 
   if (!userData?.school_id) throw new Error('School not found');
 
   const { data: session, error } = (await supabase
-    .from('scan_sessions')
+    .from('attendance_sessions')
     .insert({
       school_id: parseInt(userData.school_id),
       grade: classData.grade || null,
@@ -55,9 +55,9 @@ export async function saveScanEvents(params: {
   if (!user) throw new Error('Unauthorized');
 
   const { data: userData } = await supabase
-    .from('users')
+    .from('profiles')
     .select('school_id')
-    .eq('id', user.id)
+    .eq('auth_user_id', user.id)
     .single() as { data: { school_id: string } | null };
 
   if (!userData?.school_id) throw new Error('School not found');
@@ -80,7 +80,7 @@ export async function saveScanEvents(params: {
   }));
 
   const { error } = await supabase
-    .from('attendance_logs')
+    .from('attendance_records')
     .insert(logs as any);
 
   if (error) throw error;
@@ -96,7 +96,7 @@ export async function completeScanSession(
   const supabase = await createClient();
   
   const { error } = (await (supabase
-    .from('scan_sessions') as any)
+    .from('attendance_sessions') as any)
     .update({
       updated_at: new Date().toISOString(),
     })

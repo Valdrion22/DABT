@@ -41,6 +41,7 @@ export interface QRCodeOptions {
   errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
   darkColor?: string;
   lightColor?: string;
+  margin?: number;
 }
 
 /**

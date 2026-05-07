@@ -68,7 +68,8 @@ export interface StudentRequest {
 }
 
 export interface ExcuseFormInput {
-  excuseType: RequestReason
+  reason: RequestReason
   durationMinutes: number
   notes?: string
+  studentId: string
 }

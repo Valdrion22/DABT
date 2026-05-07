@@ -22,10 +22,9 @@
  */
 
 import { createBrowserClient } from '@supabase/ssr'
-import type { Database } from './types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-export type TypedSupabaseClient = SupabaseClient<Database>
+export type TypedSupabaseClient = SupabaseClient<any>
 
 // Singleton client instance to prevent multiple auth contexts
 let clientInstance: TypedSupabaseClient | null = null
@@ -61,7 +60,7 @@ export function createClient(): TypedSupabaseClient {
   }
 
   // Create singleton instance
-  clientInstance = createBrowserClient<Database>(supabaseUrl, supabaseAnonKey, {
+  clientInstance = createBrowserClient<any>(supabaseUrl, supabaseAnonKey, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
@@ -131,7 +130,7 @@ export async function getStudentByPersonId(
   return client
     .from('students')
     .select('*')
-    .eq('person_id', personId)
+    .eq('id', personId)
     .single()
 }
 
@@ -174,7 +173,7 @@ export async function getBehaviorIncidents(
   studentId: number
 ) {
   return client
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select('*')
     .eq('student_id', studentId)
     .order('incident_time', { ascending: false }) // Fixed: use incident_time not timestamp
@@ -197,7 +196,7 @@ export async function getScanEvents(
   let query = client
     .from('scan_events')
     .select('*')
-    .eq('person_id', studentId)
+    .eq('id', studentId)
     .order('timestamp', { ascending: false })
 
   if (startDate) {

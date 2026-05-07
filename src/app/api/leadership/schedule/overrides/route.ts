@@ -6,7 +6,7 @@ import {
   createSchoolDayOverride,
   updateSchoolDayOverride,
   deleteSchoolDayOverride,
-} from '@/lib/queries/schedule-management';
+} from '@/db/queries/schedule-management.queries';
 
 const ALLOWED_SCHEDULE_ROLES = ['principal', 'vice_principal'] as const;
 
@@ -20,9 +20,9 @@ export async function GET(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !userData.school_id) {
@@ -37,11 +37,14 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get('start_date') || new Date().toISOString().split('T')[0];
     const endDate = searchParams.get('end_date') || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-    const data = await getSchoolDayOverrides(userData.school_id, startDate, endDate);
+    const data = await getSchoolDayOverrides(supabase, {
+      schoolId: userData.school_id,
+      startDate,
+      endDate,
+    });
 
     return NextResponse.json(data);
   } catch (error) {
-
     console.error('Error fetching school day overrides:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
@@ -65,9 +68,9 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !userData.school_id) {
@@ -80,11 +83,14 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    const data = await createSchoolDayOverride(userData.school_id, user.id, body);
+    const data = await createSchoolDayOverride(supabase, {
+      schoolId: userData.school_id,
+      userId: user.id,
+      override: body,
+    });
 
     return NextResponse.json(data);
   } catch (error) {
-
     console.error('Error creating school day override:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },
@@ -108,9 +114,9 @@ export async function PATCH(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !userData.school_id) {
@@ -127,11 +133,14 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Override ID required' }, { status: 400 });
     }
 
-    const data = await updateSchoolDayOverride(id, user.id, updates);
+    const data = await updateSchoolDayOverride(supabase, {
+      overrideId: id,
+      userId: user.id,
+      updates,
+    });
 
     return NextResponse.json(data);
   } catch (error) {
-
     console.error('Error updating school day override:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },
@@ -155,9 +164,9 @@ export async function DELETE(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !userData.school_id) {
@@ -175,11 +184,13 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Override ID required' }, { status: 400 });
     }
 
-    await deleteSchoolDayOverride(id, user.id);
+    await deleteSchoolDayOverride(supabase, {
+      overrideId: id,
+      userId: user.id,
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {
-
     console.error('Error deleting school day override:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },

@@ -17,9 +17,9 @@ export async function POST(request: NextRequest) {
 
     // Verify user is principal
     const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select('role, school_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role, school_id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (userError || !userData || userData.role !== 'principal') {
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     // Update behavior incident
     const { data: incident, error: updateError } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .update({
         is_honorable,
         honorable_notes,
@@ -81,9 +81,9 @@ export async function GET(request: NextRequest) {
 
     // Get user's school
     const { data: userData, error: userError } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
-      .eq('id', user.id)
+      .eq('auth_user_id', user.id)
       .single();
 
     if (userError || !userData) {
@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
     const studentId = searchParams.get('student_id');
 
     let query = supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select(`
         *,
         students!behavior_incidents_student_id_fkey (

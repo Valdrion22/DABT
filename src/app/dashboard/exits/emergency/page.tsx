@@ -38,9 +38,9 @@ export default function EmergencyExitPage() {
         if (!user) return;
         
         const { data: userData } = await supabase
-          .from('users')
+          .from('profiles')
           .select('school_id')
-          .eq('id', user.id)
+          .eq('auth_user_id', user.id)
           .single();
         
         if (!(userData as any)?.school_id) return;

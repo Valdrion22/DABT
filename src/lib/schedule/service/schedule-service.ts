@@ -32,7 +32,7 @@ async function getTeacherSchoolId(teacherId: string): Promise<string | undefined
   try {
     const supabase = createServiceClient();
     const { data } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
       .eq('id', teacherId)
       .single<{ school_id: string }>();

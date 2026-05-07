@@ -13,7 +13,6 @@
  */
 
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
-import type { Database } from './types';
 
 /**
  * Creates a Supabase client with service role privileges
@@ -26,7 +25,7 @@ import type { Database } from './types';
  */
 export function createServiceClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !supabaseServiceKey) {
     throw new Error(
@@ -34,7 +33,7 @@ export function createServiceClient() {
     );
   }
 
-  return createSupabaseClient<Database>(supabaseUrl, supabaseServiceKey, {
+  return createSupabaseClient<any>(supabaseUrl, supabaseServiceKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

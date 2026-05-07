@@ -28,7 +28,8 @@ export function StudentCardsClient({ schoolId, school }: StudentCardsClientProps
   const router = useRouter();
   const queryClient = useQueryClient();
   
-  const [searchQuery, setSearchQuery] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [gradeFilter, setGradeFilter] = useState('all');
   const [sectionFilter, setSectionFilter] = useState<string>('all');
   const [selectedStudents, setSelectedStudents] = useState<Set<number>>(new Set());
   const [isPrinting, setIsPrinting] = useState(false);
@@ -132,7 +133,7 @@ export function StudentCardsClient({ schoolId, school }: StudentCardsClientProps
           academic_year: '2025-2026',
         } as CR100CardData)),
         language as 'ar' | 'en',
-        cardsPerPage
+        cardsPerPage as any
       );
 
       // Open print window

@@ -20,10 +20,11 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { withRateLimit, RATE_LIMITS } from '@/lib/middleware/rate-limit';
+import { checkRateLimit, RATE_LIMITS, type RateLimitConfig } from '@/lib/middleware/rate-limit';
 import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 import { createClient } from '@/lib/supabase/server';
 import { PRINCIPAL_ROLES } from '@/lib/auth/role-groups';
+import { getAuthContext } from '@/lib/supabase/auth';
 
 export interface ProtectedHandlerConfig {
   /** Rate limit preset or custom config */
@@ -57,30 +58,30 @@ export function createProtectedHandler(
     try {
       // 1. Rate Limiting
       if (config.rateLimit) {
-        const rateLimitConfig = typeof config.rateLimit === 'string'
+        const rawRateLimitConfig = typeof config.rateLimit === 'string'
           ? RATE_LIMITS[config.rateLimit]
           : config.rateLimit;
+        const rateLimitConfig: RateLimitConfig = 'windowMinutes' in rawRateLimitConfig
+          ? {
+              maxRequests: rawRateLimitConfig.maxRequests,
+              windowMs: rawRateLimitConfig.windowMinutes * 60 * 1000,
+            }
+          : rawRateLimitConfig;
         
-        const endpoint = config.endpoint || request.nextUrl.pathname;
+        const rateLimitResult = checkRateLimit(request, rateLimitConfig);
         
-        const rateLimitResult = await withRateLimit(request, {
-          ...rateLimitConfig,
-          endpoint,
-        });
-        
-        if (!rateLimitResult.allowed) {
+        if (rateLimitResult.limited) {
+          const blockedUntil = new Date(rateLimitResult.resetTime).toISOString();
           return NextResponse.json(
             {
               error: 'Rate limit exceeded',
-              message: rateLimitResult.reason || 'Too many requests',
-              retryAfter: rateLimitResult.blockedUntil,
+              message: 'Too many requests',
+              retryAfter: blockedUntil,
             },
             {
               status: 429,
               headers: {
-                'Retry-After': rateLimitResult.blockedUntil 
-                  ? String(Math.ceil((new Date(rateLimitResult.blockedUntil).getTime() - Date.now()) / 1000))
-                  : '3600',
+                'Retry-After': String(Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000)),
               },
             }
           );
@@ -104,10 +105,9 @@ export function createProtectedHandler(
       
       // 3. Authentication
       if (config.requireAuth) {
-        const supabase = await createClient();
-        const { data: { user }, error } = await supabase.auth.getUser();
+        const authContext = await getAuthContext();
         
-        if (error || !user) {
+        if (!authContext) {
           return NextResponse.json(
             { error: 'Unauthorized', message: 'Authentication required' },
             { status: 401 }
@@ -116,30 +116,17 @@ export function createProtectedHandler(
         
         // 4. Role Authorization
         if (config.requiredRole) {
-          const { data: userData } = await supabase
-            .from('users')
-            .select('role')
-            .eq('id', user.id)
-            .single();
-          
-          if (!userData) {
-            return NextResponse.json(
-              { error: 'Unauthorized', message: 'User not found' },
-              { status: 401 }
-            );
-          }
-          
           const requiredRoles = Array.isArray(config.requiredRole)
             ? config.requiredRole
             : [config.requiredRole];
           
-          if (!requiredRoles.includes(userData.role)) {
+          if (!authContext.roles.some((role) => requiredRoles.includes(role))) {
             return NextResponse.json(
               {
                 error: 'Forbidden',
                 message: 'Insufficient permissions',
                 required: requiredRoles,
-                actual: userData.role,
+                actual: authContext.roles,
               },
               { status: 403 }
             );

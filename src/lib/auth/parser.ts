@@ -12,7 +12,7 @@ interface UserRecord {
   roles?: string[] | null;
   active_role?: string | null;
   school_id: string;
-  person_id: number;
+  person_id: string | number;
   full_name_ar: string;
   full_name_en: string | null;
 }
@@ -114,7 +114,7 @@ async function resolveUserRecord(
   supabase: TypedSupabaseClient,
   authUser: User
 ): Promise<UserRecord | null> {
-  const byId = await findUserRecord(supabase, 'id', authUser.id);
+  const byId = await findUserRecord(supabase, 'auth_user_id', authUser.id);
   if (byId) {
     return byId;
   }
@@ -133,13 +133,14 @@ async function resolveUserRecord(
 
 async function findUserRecord(
   supabase: TypedSupabaseClient,
-  column: 'id' | 'email',
+  column: 'auth_user_id' | 'email',
   value: string
 ): Promise<UserRecord | null> {
   const { data, error } = await supabase
-    .from('users')
-    .select('role, roles, active_role, school_id, person_id, full_name_ar, full_name_en')
+    .from('profiles')
+    .select('id, active_role, school_id, full_name_ar, full_name_en, profile_roles(role)')
     .eq(column, value)
+    .eq('is_active', true)
     .limit(2);
 
   if (error) {
@@ -155,7 +156,19 @@ async function findUserRecord(
     console.warn(`⚠️ parseUser: Multiple user records found for ${column}=${value}, using the first match`);
   }
 
-  return data[0] as UserRecord;
+  const profile = data[0] as any;
+  const roles = (profile.profile_roles ?? []).map((entry: { role: string }) => entry.role);
+  const activeRole = profile.active_role || roles[0] || 'staff';
+
+  return {
+    role: activeRole,
+    roles,
+    active_role: activeRole,
+    school_id: profile.school_id,
+    person_id: profile.id,
+    full_name_ar: profile.full_name_ar,
+    full_name_en: profile.full_name_en,
+  };
 }
 
 function parseFromMetadata(authUser: User, authSession: Session, logMissingSchoolId = true): AuthUser {
@@ -200,6 +213,8 @@ function parseFromMetadata(authUser: User, authSession: Session, logMissingSchoo
     email: authUser.email,
     phone: authUser.phone,
     role,
+    personId,
+    fullNameAr: claims?.full_name_ar || claims?.fullNameAr || 'User',
     schoolId: schoolId ? String(schoolId) : 'مستخدم',
     fullNameEn: claims?.full_name_en || claims?.fullNameEn,
     schoolNameAr: claims?.school_name_ar || claims?.schoolNameAr,

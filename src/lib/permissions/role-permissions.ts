@@ -16,6 +16,7 @@
 
 export type UserRole =
   | 'principal'
+  | 'vice_principal'
   | 'teacher'
   | 'attendance_officer' // Absence Officer
   | 'student_affairs'
@@ -107,7 +108,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
       resource: 'referrals', 
       actions: ['read', 'update'], // Can review, cannot make final decisions
       conditions: {
-        custom: (ctx) => {
+        custom: (ctx: PermissionContext) => {
           // VP can update arrival status but not final admin decisions
           return true; // Implement in API layer
         },
@@ -229,7 +230,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
       resource: 'students', 
       actions: ['read'],
       conditions: {
-        custom: (ctx) => {
+        custom: (ctx: PermissionContext) => {
           // Only their own children - implement in API layer
           return true;
         },
@@ -293,6 +294,7 @@ export function hasPermission(
     const fullContext: PermissionContext = {
       userId: context.userId || '',
       role,
+      schoolId: context.schoolId || '',
       resourceOwnerId: context.resourceOwnerId,
       resourceSchoolId: context.resourceSchoolId,
     };

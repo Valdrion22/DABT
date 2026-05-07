@@ -34,7 +34,7 @@ export function ActiveExitsComponent({
   schoolId,
   isRTL = true
 }: ActiveExitsComponentProps) {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [currentTime, setCurrentTime] = useState(new Date());
 
   // Update current time every second for real-time countdown
@@ -249,14 +249,14 @@ export function ActiveExitsComponent({
                     ? `${nameParts[0][0]}${nameParts[1][0]}` 
                     : nameParts[0].substring(0, 2);
 
-                  const severityColors = {
+                  const severityColors: Record<string, string> = {
                     critical: 'bg-red-100 border-red-300',
                     high: 'bg-orange-100 border-orange-300',
                     medium: 'bg-yellow-100 border-yellow-300',
                     normal: 'bg-green-100 border-green-300',
                   };
 
-                  const severityTextColors = {
+                  const severityTextColors: Record<string, string> = {
                     critical: 'text-red-700',
                     high: 'text-orange-700',
                     medium: 'text-yellow-700',

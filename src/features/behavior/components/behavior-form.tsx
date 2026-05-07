@@ -6,14 +6,14 @@ import type {
   BehaviorFormData,
   BehaviorFormContext,
   ViolationType,
-  StudentBehaviorSummary
+  StudentBehaviorSummary,
+  SeverityLevel
 } from '@/lib/types/behavior';
 import {
   VIOLATION_OPTIONS,
   SEVERITY_LEVELS } from '@/lib/types/behavior';
 import { StudentHistoryPanel } from './student-history-panel';
-import { getStudentById } from '@/lib/queries/students';
-import { getStudentBehaviorIncidents } from '@/lib/queries/behavior';
+import { createClient } from '@/lib/supabase/client';
 import { useTranslation } from '@/lib/i18n';
 
 // ─── PROPS ───────────────────────────────────────────────────────────────────
@@ -75,18 +75,39 @@ export function BehaviorForm({
   async function loadStudentHistory(studentId: number) {
     setIsLoadingHistory(true);
     try {
-      const [student, incidents] = await Promise.all([
-        getStudentById(studentId),
-        getStudentBehaviorIncidents(studentId),
+      const supabase = createClient();
+      
+      // Fetch student and their behavior incidents using new schema
+      const [studentResult, incidentsResult] = await Promise.all([
+        supabase
+          .from('students')
+          .select('*, grades(name), classes(name), sections(name)')
+          .eq('id', studentId)
+          .single(),
+        supabase
+          .from('behavior_records')
+          .select(`
+            *,
+            profiles!behavior_records_recorded_by_fkey (
+              id,
+              full_name_en,
+              full_name_ar
+            )
+          `)
+          .eq('student_id', studentId)
+          .order('occurred_at', { ascending: false })
       ]);
+
+      const student = studentResult.data;
+      const incidents = incidentsResult.data || [];
 
       const now = Date.now();
       const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
       const monthAgo = now - 30 * 24 * 60 * 60 * 1000;
 
-      const mappedIncidents: any[] = incidents.map((i) => {
+      const mappedIncidents: any[] = incidents.map((i: any) => {
         const severity =
-          i.severity_level === 'level_3' ? 3 : i.severity_level === 'level_2' ? 2 : 1;
+          i.severity === 'urgent' ? 3 : i.severity === 'high' ? 2 : 1;
         return {
           id: i.id,
           school_id: i.school_id,
@@ -152,7 +173,7 @@ export function BehaviorForm({
   }
 
   function handleSeverityChange(level: number) {
-    setFormData(prev => ({ ...prev, severity_level: level }));
+    setFormData(prev => ({ ...prev, severity_level: level as SeverityLevel }));
     setErrors(prev => ({ ...prev, severity_level: '' }));
   }
 

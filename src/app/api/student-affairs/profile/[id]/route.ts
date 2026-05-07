@@ -3,8 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -13,9 +14,9 @@ export async function GET(
   }
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData || !['student_affairs', 'principal', 'admin'].includes(userData.role)) {

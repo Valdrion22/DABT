@@ -83,7 +83,6 @@ export function UserMenu({
     },
     {
       id: 'divider',
-      label: 'logout',
       label: locale === 'ar' ? 'تسجيل الخروج' : 'Logout',
       icon: LogOut,
       onClick: () => {

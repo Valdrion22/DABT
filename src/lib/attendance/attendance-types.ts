@@ -155,6 +155,7 @@ export function normalizeAttendanceStatus(value: unknown): AttendanceStatus {
 
 export function normalizeReviewStatus(value: unknown): ReviewStatus {
   switch (String(value ?? 'pending_review').toLowerCase()) {
+    case 'pending_review':
     case 'reviewed':
     case 'corrected':
     case 'normal':

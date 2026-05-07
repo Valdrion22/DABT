@@ -15,6 +15,9 @@ interface HealthCardsClientProps {
 
 export function HealthCardsClient({ schoolId, userId }: HealthCardsClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
+  const [selectedHealthCard, setSelectedHealthCard] = useState<any>(null);
+  const queryClient = useQueryClient();
 
   // Fetch health cards
   const { data: healthCards, isLoading } = useQuery({

@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/client';
 export async function fetchDailySummaries(schoolId: string, date: string) {
   const supabase = createClient();
   const { data, error } = await supabase
-    .from('daily_attendance_summary')
+    .from('attendance_daily_summary')
     .select(`
       *,
       students (
@@ -37,7 +37,7 @@ export async function fetchLateConversions(schoolId: string) {
   // For this mock/demo we'll get students who have been late at least once
   // In a real scenario we'd query a cumulative sum or similar
   const { data, error } = await supabase
-    .from('daily_attendance_summary')
+    .from('attendance_daily_summary')
     .select(`
       student_id,
       computed_status,
@@ -83,7 +83,7 @@ export async function fetchAuditTrail(schoolId: string) {
 export async function fetchUnexcusedAbsences(schoolId: string, date: string) {
   const supabase = createClient();
   const { data, error } = await supabase
-    .from('daily_attendance_summary')
+    .from('attendance_daily_summary')
     .select(`
       *,
       students (

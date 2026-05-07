@@ -38,16 +38,16 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
 
     // Get user info for context
     const { data: user } = await supabase
-      .from('users')
-      .select('email, role, full_name_en, full_name_ar')
-      .eq('id', entry.userId)
+      .from('profiles')
+      .select('email, active_role, full_name_en, full_name_ar')
+      .eq('auth_user_id', entry.userId)
       .single();
 
     await supabase.from('audit_trail').insert({
       school_id: entry.schoolId,
       user_id: entry.userId,
       user_email: user?.email,
-      user_role: user?.activeRole || user?.role,
+      user_role: user?.active_role,
       action: entry.action,
       entity_type: entry.entityType,
       entity_id: String(entry.entityId),
@@ -67,7 +67,7 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
  */
 export async function logExitAutoApproval(
   exitId: string,
-  studentId: number,
+  studentId: string,
   teacherId: string,
   schoolId: string,
   metadata: {
@@ -96,7 +96,7 @@ export async function logExitAutoApproval(
  */
 export async function logRandomCheckOutcome(
   exitId: string,
-  studentId: number,
+  studentId: string,
   teacherId: string,
   schoolId: string,
   triggered: boolean
@@ -124,7 +124,7 @@ export async function logRandomCheckOutcome(
  * Log expired health card block
  */
 export async function logExpiredHealthCardBlock(
-  studentId: number,
+  studentId: string,
   teacherId: string,
   schoolId: string,
   healthCardId: string
@@ -147,7 +147,7 @@ export async function logExpiredHealthCardBlock(
  * Log concurrent exit block
  */
 export async function logConcurrentExitBlock(
-  studentId: number,
+  studentId: string,
   teacherId: string,
   schoolId: string,
   activeExitId: string
@@ -170,12 +170,13 @@ export async function logConcurrentExitBlock(
  * Log school hours validation block
  */
 export async function logSchoolHoursBlock(
-  studentId: number,
+  studentId: string,
   teacherId: string,
   schoolId: string,
   metadata: {
     expectedReturnAt: string;
     schoolEndTime: string;
+    remainingMinutes?: number;
   }
 ): Promise<void> {
   await logAuditEvent({

@@ -45,7 +45,7 @@ export async function reconcileAttendanceWithExits(
   
   // Get attendance records for this student on this date
   const { data: attendanceRecords, error: attError } = await supabase
-    .from('attendance_logs')
+    .from('attendance_records')
     .select(`
       *,
       scan_sessions (
@@ -188,7 +188,7 @@ export async function getAbsenceExitOverlaps(
   
   // Get all absent students for this date
   const { data: absentRecords } = await supabase
-    .from('attendance_logs')
+    .from('attendance_records')
     .select('student_id')
     .eq('school_id', schoolId)
     .gte('scanned_at', startOfDay)
@@ -248,7 +248,7 @@ export async function autoMarkExitAbsencesAsExcused(
   
   // Find attendance records during exit window
   const { data: records } = await supabase
-    .from('attendance_logs')
+    .from('attendance_records')
     .select('id')
     .eq('student_id', exit.student_id)
     .eq('school_id', schoolId)
@@ -262,7 +262,7 @@ export async function autoMarkExitAbsencesAsExcused(
   
   // Update records to excused
   const { error } = await supabase
-    .from('attendance_logs')
+    .from('attendance_records')
     .update({
       current_status: 'excused',
       edit_reason: `Auto-excused: Student was on approved exit (Exit ID: ${exitId})`,

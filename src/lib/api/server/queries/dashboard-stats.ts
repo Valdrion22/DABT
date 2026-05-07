@@ -37,9 +37,9 @@ export const getTeacherDashboardStats = cache(async (schoolId?: string) => {
         
         // Get teacher info from users table
         const { data: teacher } = await (supabase
-          .from('users') as any)
+          .from('profiles') as any)
           .select('id, person_id, role')
-          .eq('id', user.id)
+          .eq('auth_user_id', user.id)
           .eq('school_id', resolvedSchoolId)
           .single();
         
@@ -73,7 +73,7 @@ export const getTeacherDashboardStats = cache(async (schoolId?: string) => {
           
           // Get today's attendance count
           supabase
-            .from('attendance_logs')
+            .from('attendance_records')
             .select('*', { count: 'exact', head: true })
             .eq('school_id', resolvedSchoolId)
             .gte('scanned_at', startOfDay)
@@ -81,7 +81,7 @@ export const getTeacherDashboardStats = cache(async (schoolId?: string) => {
           
           // Get pending behavior incidents
           supabase
-            .from('behavior_incidents')
+            .from('behavior_records')
             .select('*', { count: 'exact', head: true })
             .eq('school_id', resolvedSchoolId)
             .eq('resolution_status', 'pending'),
@@ -96,7 +96,7 @@ export const getTeacherDashboardStats = cache(async (schoolId?: string) => {
         
         // Get today's attendance summary for accurate stats
         const { data: attendanceSummary } = await supabase
-          .from('daily_attendance_summary')
+          .from('attendance_daily_summary')
           .select('computed_status')
           .eq('school_id', resolvedSchoolId)
           .eq('date', today.toISOString().split('T')[0]);
@@ -185,15 +185,15 @@ export const getPrincipalDashboardStats = cache(async (schoolId?: string) => {
           
           // Get total teachers
           supabase
-            .from('users')
+            .from('profiles')
             .select('*', { count: 'exact', head: true })
             .eq('school_id', resolvedSchoolId)
-            .eq('role', 'teacher')
+            .eq('active_role', 'teacher')
             .eq('is_active', true),
           
           // Get today's attendance
           supabase
-            .from('attendance_logs')
+            .from('attendance_records')
             .select('*', { count: 'exact', head: true })
             .eq('school_id', resolvedSchoolId)
             .eq('status', 'present')
@@ -202,7 +202,7 @@ export const getPrincipalDashboardStats = cache(async (schoolId?: string) => {
           
           // Get today's late arrivals
           supabase
-            .from('attendance_logs')
+            .from('attendance_records')
             .select('*', { count: 'exact', head: true })
             .eq('school_id', resolvedSchoolId)
             .eq('status', 'late')
@@ -211,7 +211,7 @@ export const getPrincipalDashboardStats = cache(async (schoolId?: string) => {
           
           // Get today's behavior incidents
           supabase
-            .from('behavior_incidents')
+            .from('behavior_records')
             .select('*', { count: 'exact', head: true })
             .eq('school_id', resolvedSchoolId)
             .gte('incident_time', startOfDay)
@@ -242,7 +242,7 @@ export const getPrincipalDashboardStats = cache(async (schoolId?: string) => {
         
         // Get today's attendance summary for accurate counts
         const { data: attendanceSummary } = await supabase
-          .from('daily_attendance_summary')
+          .from('attendance_daily_summary')
           .select('computed_status')
           .eq('school_id', resolvedSchoolId)
           .eq('date', today.toISOString().split('T')[0]);
@@ -309,7 +309,7 @@ export async function getAttendanceStats(startDate: string, endDate: string, sch
     }
     
     const { data, error } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select('status, scanned_at')
       .eq('school_id', resolvedSchoolId)
       .gte('scanned_at', startDate)
@@ -357,7 +357,7 @@ export const getBehaviorStats = cache(async (schoolId?: string) => {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
     const { data, error } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('severity_level, incident_time, resolution_status')
       .eq('school_id', resolvedSchoolId)
       .gte('incident_time', thirtyDaysAgo.toISOString());
@@ -417,7 +417,7 @@ export async function getRecentActivity(limit: number = 10, schoolId?: string) {
     ] = await Promise.all([
       // Get recent attendance logs
       supabase
-        .from('attendance_logs')
+        .from('attendance_records')
         .select('*, students(full_name_ar)')
         .eq('school_id', resolvedSchoolId)
         .order('scanned_at', { ascending: false })
@@ -425,7 +425,7 @@ export async function getRecentActivity(limit: number = 10, schoolId?: string) {
       
       // Get recent behavior incidents
       supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('*, students(full_name_ar)')
         .eq('school_id', resolvedSchoolId)
         .order('incident_time', { ascending: false })

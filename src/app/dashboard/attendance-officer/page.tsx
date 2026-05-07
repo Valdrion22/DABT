@@ -18,9 +18,9 @@ export default async function AttendanceOfficerPage() {
   if (!user) redirect('/login');
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('role, school_id, full_name_ar, full_name_en, is_active')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('role:active_role, school_id, full_name_ar, full_name_en, is_active')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData?.is_active || !userData.school_id || !isAttendanceOfficerRole(userData.role)) {

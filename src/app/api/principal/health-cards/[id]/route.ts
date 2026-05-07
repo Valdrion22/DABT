@@ -20,8 +20,9 @@ function revalidateHealthCardPaths() {
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   try {
     const supabase = await createClient() as any;
     const csrfCheck = await withCSRFProtection(request);
@@ -32,7 +33,7 @@ export async function PUT(
       );
     }
     const body = await request.json();
-    const healthCardId = params.id;
+    const healthCardId = (await params).id;
 
     // Verify user is principal
     const { data: { user } } = await supabase.auth.getUser();
@@ -44,9 +45,9 @@ export async function PUT(
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('role, school_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role, school_id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.role)) {
@@ -117,8 +118,9 @@ export async function PUT(
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   try {
     const supabase = await createClient() as any;
     const csrfCheck = await withCSRFProtection(request);
@@ -128,7 +130,7 @@ export async function DELETE(
         { status: 403 }
       );
     }
-    const healthCardId = params.id;
+    const healthCardId = (await params).id;
 
     // Verify user is principal
     const { data: { user } } = await supabase.auth.getUser();
@@ -140,9 +142,9 @@ export async function DELETE(
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('role, school_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role, school_id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.role)) {

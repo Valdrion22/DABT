@@ -42,7 +42,7 @@ export async function createBehaviorFromLateReturn(
     
     // Check if behavior incident already exists for this exit
     const { data: existing } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('id')
       .eq('school_id', schoolId)
       .eq('student_id', studentId)
@@ -55,7 +55,7 @@ export async function createBehaviorFromLateReturn(
     
     // Create behavior incident
     const { data, error } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .insert({
         school_id: schoolId,
         student_id: studentId,

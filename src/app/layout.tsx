@@ -5,13 +5,35 @@ import { LanguageProvider } from '@/contexts/language-context';
 import { ViewportFix } from '@/components/viewport-fix';
 
 export const metadata: Metadata = {
-  title: 'Dabt - School Safety Intelligence Platform',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://dabt.om'),
+  title: {
+    default: 'Dabt - School Safety Intelligence Platform',
+    template: '%s | Dabt',
+  },
   description: 'Track student movement and safety in Omani government schools',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
     title: 'Dabt',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'ar_OM',
+    alternateLocale: 'en_US',
+    url: process.env.NEXT_PUBLIC_APP_URL || 'https://dabt.om',
+    siteName: 'Dabt',
+    title: 'Dabt - School Safety Intelligence Platform',
+    description: 'Track student movement and safety in Omani government schools',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Dabt - School Safety Intelligence Platform',
+    description: 'Track student movement and safety in Omani government schools',
+  },
+  robots: {
+    index: false, // Don't index school management system
+    follow: false,
   },
 };
 

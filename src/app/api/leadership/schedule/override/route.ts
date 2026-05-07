@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { createSchoolDayOverride } from '@/lib/queries/schedule-management';
+import { createSchoolDayOverride } from '@/db/queries/schedule-management.queries';
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,9 +12,9 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.role)) {
@@ -28,18 +28,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const override = await createSchoolDayOverride(userData.school_id, user.id, {
-      date,
-      day_type,
-      custom_end_time,
-      template_id,
-      reason,
-      notes,
+    const override = await createSchoolDayOverride(supabase, {
+      schoolId: userData.school_id,
+      userId: user.id,
+      override: {
+        date,
+        day_type,
+        custom_end_time,
+        template_id,
+        reason,
+        notes,
+      },
     });
 
     return NextResponse.json(override);
   } catch (error) {
-
     console.error('Error creating schedule override:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },
@@ -58,9 +61,9 @@ export async function GET(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.role)) {
@@ -71,8 +74,8 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get('start_date') || new Date().toISOString().split('T')[0];
     const endDate = searchParams.get('end_date') || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-    const { data: overrides } = await supabase
-      .from('school_day_overrides')
+    const { data: overrides } = await (supabase
+      .from('school_day_overrides') as any)
       .select('*')
       .eq('school_id', userData.school_id)
       .gte('date', startDate)
@@ -81,7 +84,6 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ overrides: overrides || [] });
   } catch (error) {
-
     console.error('Error fetching schedule overrides:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

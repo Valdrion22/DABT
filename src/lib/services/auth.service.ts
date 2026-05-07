@@ -29,9 +29,9 @@ class AuthService {
     }
 
     const { data: userData, error } = await this.supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
-      .eq('id', user.id)
+      .eq('auth_user_id', user.id)
       .single<{ school_id: string }>();
 
     if (error) {

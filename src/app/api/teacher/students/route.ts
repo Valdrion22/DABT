@@ -11,9 +11,9 @@ export async function GET(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role, person_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role, person_id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !['teacher', 'admin', 'principal', 'vice_principal'].includes(userData.role)) {
@@ -39,8 +39,8 @@ export async function GET(request: NextRequest) {
         .from('classes')
         .select('id')
         .eq('school_id', userData.school_id)
-        .eq('teacher_id', effectiveTeacherId)
-        .eq('active', true);
+        .eq('started_by', effectiveTeacherId)
+        .eq('is_active', true);
 
       if (teacherClasses && teacherClasses.length > 0) {
         const classIds = teacherClasses.map(c => c.id);
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
           .select('id')
           .eq('id', classId)
           .eq('school_id', userData.school_id)
-          .eq('teacher_id', effectiveTeacherId)
+          .eq('started_by', effectiveTeacherId)
           .maybeSingle();
 
         if (!classCheck) {

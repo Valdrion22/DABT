@@ -13,7 +13,7 @@ import {
 } from '@/lib/health-cards/privilege-system';
 
 export interface DurationCalculationInput {
-  studentId: number;
+  studentId: string;
   schoolId: string;
   destinationId: string;
   teacherId?: string;
@@ -75,7 +75,7 @@ const DEFAULT_DURATIONS: Record<string, number> = {
   other: 10,
 };
 
-async function getActiveHealthCard(supabase: any, studentId: number): Promise<HealthCard | null> {
+async function getActiveHealthCard(supabase: any, studentId: string): Promise<HealthCard | null> {
   const { data, error } = await supabase
     .from('health_cards')
     .select(`
@@ -121,7 +121,7 @@ async function getCurrentPeriodInfo(supabase: any, schoolId: string): Promise<Cu
   const dayOfWeek = now.getDay();
 
   const { data, error } = await supabase
-    .from('schedule_templates')
+    .from('day_templates') /* TODO: Review if periods table is needed */
     .select('period_type, period_name, period_number')
     .eq('school_id', schoolId)
     .eq('day_of_week', dayOfWeek)
@@ -141,7 +141,7 @@ async function getCurrentPeriodInfo(supabase: any, schoolId: string): Promise<Cu
 async function getStudentExitCountForToday(
   supabase: any,
   schoolId: string,
-  studentId: number
+  studentId: string
 ): Promise<number> {
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
@@ -219,9 +219,9 @@ export async function calculateExitAllowedDuration(
         !!healthCard.allow_leave_5_min_before_recess || !!healthCard.allow_recess_entry;
 
       // NEW: Apply default_exit_duration_override (raises minimum, cannot be reduced)
-      if (healthCard.default_exit_duration_override && healthCard.default_exit_duration_override > allowedMinutes) {
-        allowedMinutes = healthCard.default_exit_duration_override;
-        minimumMinutes = healthCard.default_exit_duration_override;
+      if (healthCard.default_exit_duration_override && Number(healthCard.default_exit_duration_override) > allowedMinutes) {
+        allowedMinutes = Number(healthCard.default_exit_duration_override);
+        minimumMinutes = Number(healthCard.default_exit_duration_override);
         canTeacherReduce = false;
         
         source = isTemporary
@@ -234,9 +234,9 @@ export async function calculateExitAllowedDuration(
       }
 
       // NEW: Apply exit_duration_security_floor (absolute minimum)
-      if (healthCard.exit_duration_security_floor && healthCard.exit_duration_security_floor > minimumMinutes) {
-        allowedMinutes = healthCard.exit_duration_security_floor;
-        minimumMinutes = healthCard.exit_duration_security_floor;
+      if (healthCard.exit_duration_security_floor && Number(healthCard.exit_duration_security_floor) > minimumMinutes) {
+        allowedMinutes = Number(healthCard.exit_duration_security_floor);
+        minimumMinutes = Number(healthCard.exit_duration_security_floor);
         canTeacherReduce = false;
 
         warnings.push(
@@ -320,7 +320,7 @@ export async function calculateExitAllowedDuration(
           if (!hasLastPeriodAccess) {
             // Get last period number
             const { data: lastPeriod } = await supabase
-              .from('schedule_templates')
+              .from('day_templates') /* TODO: Review if periods table is needed */
               .select('period_number')
               .eq('school_id', schoolId)
               .eq('period_type', 'class')

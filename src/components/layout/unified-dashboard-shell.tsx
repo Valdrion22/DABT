@@ -46,6 +46,8 @@ interface QuickAction {
   badge?: number;
   subLabel?: string;
   subLabelAr?: string;
+  isSeparator?: boolean;
+  isMore?: boolean;
 }
 
 interface UnifiedDashboardShellProps {

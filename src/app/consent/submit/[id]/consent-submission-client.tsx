@@ -291,8 +291,8 @@ export default function ConsentSubmissionClient({ formId }: ConsentSubmissionCli
                   <Input
                     id="guardian_full_name"
                     required
-                    value={formData.guardian_full_name}
-                    onChange={(e) => setFormData({ ...formData, guardian_full_name: e.target.value })}
+                    value={formData.guardian_full_name_en}
+                    onChange={(e) => setFormData({ ...formData, guardian_full_name_en: e.target.value })}
                     placeholder="Enter full name"
                   />
                 </div>
@@ -492,9 +492,8 @@ export default function ConsentSubmissionClient({ formId }: ConsentSubmissionCli
           <div className="flex gap-4">
             <Button
               type="submit"
-              size="lg"
               disabled={submitting}
-              className="flex-1"
+              className="flex-1 h-11 px-8"
             >
               {submitting ? (
                 <>

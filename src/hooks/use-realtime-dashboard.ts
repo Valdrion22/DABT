@@ -71,7 +71,7 @@ export function useRealtimeDashboard() {
 
       // Query users table to get school_id (same source RLS policies use)
       const { data: userData } = await supabase
-        .from('users')
+        .from('profiles')
         .select('school_id')
         .eq('id', session.user.id)
         .eq('is_active', true)
@@ -81,7 +81,7 @@ export function useRealtimeDashboard() {
     };
 
     fetchSchoolId();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []); // Empty deps - only run once
 
   useEffect(() => {
@@ -122,7 +122,7 @@ export function useRealtimeDashboard() {
       console.log('[Realtime] Stopping dashboard sync');
       unsubscribe();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [schoolId]); // Only re-subscribe when schoolId changes
 }
 
@@ -148,7 +148,7 @@ export function useRealtimeTable(
 
       // Query users table to get school_id (same source RLS policies use)
       const { data: userData } = await supabase
-        .from('users')
+        .from('profiles')
         .select('school_id')
         .eq('id', session.user.id)
         .eq('is_active', true)

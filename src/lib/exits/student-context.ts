@@ -86,7 +86,7 @@ export async function getStudentExitContext(
 
         // Recent behavior incidents
         supabase
-          .from('behavior_incidents')
+          .from('behavior_records')
           .select('*')
           .eq('student_id', studentId)
           .eq('school_id', schoolId)

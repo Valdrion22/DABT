@@ -94,6 +94,7 @@ export async function getReferralOverview(schoolId: string): Promise<ReferralOve
         section: r.students.section,
         teacher_id: r.teacher_id,
         teacher_name_ar: r.teachers?.full_name_ar || '',
+        teacher_name_en: r.teachers?.full_name_en || '',
         referred_at: r.referred_at,
         expected_arrival_at: r.expected_arrival_at,
         arrived_at: r.arrived_at,
@@ -188,7 +189,7 @@ export async function getLiveSchoolMovement(schoolId: string): Promise<LiveSchoo
         exit_id: e.id,
         student_id: e.student_id,
         student_name_ar: e.students.full_name_ar,
-        student_name_en: e.students.full_name_en,
+        student_name_en: e.students.full_name_en || '',
         grade: e.students.grade,
         section: e.students.section,
         destination: e.destination_custom || e.exit_destinations?.name_en || 'Unknown',
@@ -199,8 +200,8 @@ export async function getLiveSchoolMovement(schoolId: string): Promise<LiveSchoo
         actual_return_at: e.actual_return_at,
         status: e.status,
         overdue_level: e.overdue_level,
-        overdue_minutes: e.status === 'overdue' ? Math.floor((Date.now() - new Date(e.expected_return_at).getTime()) / 60000) : null,
-        duration_minutes: e.duration_minutes,
+        overdue_minutes: e.status === 'overdue' ? Math.floor((Date.now() - new Date(String(e.expected_return_at)).getTime()) / 60000) : null,
+        duration_minutes: Number(e.duration_minutes || 0),
         has_health_card: false, // Will be populated below
       }));
 
@@ -282,7 +283,7 @@ export async function getAttendanceOverview(
             .eq('school_id', schoolId)
             .eq('is_active', true),
           supabase
-            .from('attendance_logs')
+            .from('attendance_records')
             .select('student_id, status, scanned_at')
             .eq('school_id', schoolId)
             .gte('scanned_at', startOfDay.toISOString())
@@ -367,8 +368,13 @@ export async function getAttendanceOverview(
             id: student.id,
             full_name_ar: student.full_name_ar,
             full_name_en: student.full_name_en || '',
+            grade: student.grade,
+            section: student.section,
+            late_count_today: lateCountToday,
+            close_to_threshold: lateCountToday >= lateThreshold - 1,
           };
-        });
+        })
+        .filter((s): s is NonNullable<typeof s> => s !== null);
 
       return {
         totalStudents,
@@ -459,7 +465,9 @@ export async function getCardPermissionSummary(schoolId: string): Promise<CardPe
           id: card.id,
           student_id: card.student_id,
           student_name_ar: card.students?.full_name_ar || '',
+          student_name_en: card.students?.full_name_en || '',
           grade: card.students?.grade || '',
+          section: card.students?.section || '',
           condition_type: card.condition_type || 'other',
           is_active: Boolean(card.is_active),
           allow_early_dismissal: Boolean(card.allow_early_dismissal),

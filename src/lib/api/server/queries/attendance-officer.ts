@@ -43,7 +43,7 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
       
       // Get today's attendance summaries
       supabase
-        .from('daily_attendance_summary')
+        .from('attendance_daily_summary')
         .select('student_id, computed_status')
         .eq('school_id', schoolId)
         .eq('date', today),
@@ -132,7 +132,7 @@ export const searchStudentAbsencesOptimized = cache(async (query: string) => {
         grade,
         section,
         student_id_number,
-        daily_attendance_summary!inner (
+        attendance_daily_summary!inner (
           date,
           computed_status,
           late_count_today,
@@ -179,7 +179,7 @@ export const getStudentAttendanceDetail = cache(async (studentId: number) => {
         .maybeSingle(),
       
       supabase
-        .from('daily_attendance_summary')
+        .from('attendance_daily_summary')
         .select('*')
         .eq('student_id', studentId)
         .eq('school_id', schoolId)
@@ -283,7 +283,7 @@ export const getAttendanceByFilters = cache(async (filters: {
     // Get summaries for these students on this date
     const studentIds = students.map(s => s.id);
     const { data: summaries } = await supabase
-      .from('daily_attendance_summary')
+      .from('attendance_daily_summary')
       .select('*')
       .eq('school_id', schoolId)
       .eq('date', date)
@@ -352,7 +352,7 @@ export const getTeacherScanStatus = cache(async (date?: string) => {
     // Parallel queries
     const [sessionsResult, classesResult] = await Promise.all([
       supabase
-        .from('scan_sessions')
+        .from('attendance_sessions')
         .select(`
           id,
           teacher_id,
@@ -440,7 +440,7 @@ export const getGradeAttendanceRates = cache(async (date?: string) => {
         .eq('is_active', true),
       
       supabase
-        .from('daily_attendance_summary')
+        .from('attendance_daily_summary')
         .select('student_id, computed_status')
         .eq('school_id', schoolId)
         .eq('date', today),
@@ -517,7 +517,7 @@ export const getSectionPeriodAttendance = cache(async (
 
     // Get sessions for this grade/section in the day window.
     const { data: sessions } = await supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .select('id, period_number')
       .eq('school_id', schoolId)
       .eq('grade', String(grade))
@@ -632,7 +632,7 @@ export const getFirstPeriodAbsences = cache(async () => {
     const today = new Date().toISOString().split('T')[0];
     
     const { data, error } = await supabase
-      .from('daily_attendance_summary')
+      .from('attendance_daily_summary')
       .select(`
         *,
         students!inner (

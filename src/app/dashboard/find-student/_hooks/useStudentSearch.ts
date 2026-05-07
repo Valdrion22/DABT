@@ -21,9 +21,9 @@ async function searchStudents(query: string): Promise<StudentSearchResult[]> {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single<{ school_id: string; role: string }>()
 
     if (!userData?.school_id) {
@@ -38,7 +38,7 @@ async function searchStudents(query: string): Promise<StudentSearchResult[]> {
         .from('schedules')
         .select('grade, section')
         .eq('school_id', userData.school_id)
-        .eq('teacher_id', user.id)
+        .eq('started_by', user.id)
         .eq('is_active', true)
 
       if (!schedules || schedules.length === 0) {

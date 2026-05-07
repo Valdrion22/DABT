@@ -2,912 +2,212 @@
 
 ## Overview
 
-DABT implements defense-in-depth security with multiple layers of protection. This document covers security architecture, threat model, and best practices.
+This document outlines the security measures implemented in Dabt Edu to protect against common web vulnerabilities and attacks.
 
-**Security Posture:**
-- Multi-layered security (network, application, database)
-- Zero-trust architecture
-- Principle of least privilege
-- Comprehensive audit logging
-- GDPR compliance
+## Security Features
 
----
+### 1. Authentication & Authorization
 
-## Threat Model
+- **Supabase Auth**: Industry-standard authentication with JWT tokens
+- **Row Level Security (RLS)**: Database-level access control
+- **Session Management**: Secure cookie-based sessions with rotation
+- **Role-Based Access Control (RBAC)**: Granular permissions per user role
 
-### Assets
+### 2. Protection Against Common Attacks
 
-**Critical:**
-- Student personal information (PII)
-- Health records (PHI)
-- Authentication credentials
-- Audit logs
+#### Cross-Site Scripting (XSS)
+- Content Security Policy (CSP) headers
+- X-XSS-Protection headers
+- Input sanitization and output encoding
+- React's built-in XSS protection
 
-**Important:**
-- Attendance records
-- Behavior incidents
-- Guardian consent data
-- Teacher schedules
+#### Cross-Site Request Forgery (CSRF)
+- CSRF tokens for state-changing operations
+- SameSite cookie attribute
+- Origin validation
+- Double-submit cookie pattern
 
-### Threat Actors
+#### SQL Injection
+- Parameterized queries via Supabase
+- Row Level Security policies
+- Input validation
 
-1. **External Attackers**
-   - Motivation: Data theft, system disruption
-   - Capabilities: Network attacks, SQL injection, XSS
-   - Mitigation: WAF, input validation, rate limiting
+#### Clickjacking
+- X-Frame-Options: DENY
+- CSP frame-ancestors directive
 
-2. **Malicious Insiders**
-   - Motivation: Data exfiltration, unauthorized access
-   - Capabilities: Legitimate credentials, system knowledge
-   - Mitigation: RBAC, audit logging, least privilege
+#### Man-in-the-Middle (MITM)
+- HTTPS enforcement (HSTS)
+- Secure cookie flags
+- Certificate pinning (production)
 
-3. **Compromised Accounts**
-   - Motivation: Varies (attacker-controlled)
-   - Capabilities: User-level access
-   - Mitigation: MFA, session management, anomaly detection
+### 3. Rate Limiting
 
-### Attack Vectors
+Protects against brute force and DDoS attacks:
 
-1. **Authentication Bypass**
-   - Risk: High
-   - Mitigation: JWT validation, secure token storage, MFA
+- **Auth endpoints**: 5 requests per 15 minutes
+- **API endpoints**: 60 requests per minute
+- **Public endpoints**: 100 requests per minute
 
-2. **SQL Injection**
-   - Risk: High
-   - Mitigation: Parameterized queries, RLS, input validation
+### 4. Security Headers
 
-3. **Cross-Site Scripting (XSS)**
-   - Risk: Medium
-   - Mitigation: Content Security Policy, input sanitization, React auto-escaping
-
-4. **Cross-Site Request Forgery (CSRF)**
-   - Risk: Medium
-   - Mitigation: CSRF tokens, SameSite cookies, origin validation
-
-5. **Data Exfiltration**
-   - Risk: High
-   - Mitigation: RLS, audit logging, rate limiting, DLP
-
-6. **Privilege Escalation**
-   - Risk: High
-   - Mitigation: RBAC, function security, RLS policies
-
----
-
-## Security Architecture
-
-### Defense Layers
+All responses include:
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│ Layer 1: Network Security                               │
-│ - HTTPS/TLS 1.3                                         │
-│ - WAF (Vercel)                                          │
-│ - DDoS protection                                       │
-│ - Rate limiting                                         │
-└─────────────────────────────────────────────────────────┘
-                          ↓
-┌─────────────────────────────────────────────────────────┐
-│ Layer 2: Application Security                           │
-│ - JWT authentication                                    │
-│ - CSRF protection                                       │
-│ - Input validation (Zod)                                │
-│ - XSS prevention                                        │
-│ - Security headers                                      │
-└─────────────────────────────────────────────────────────┘
-                          ↓
-┌─────────────────────────────────────────────────────────┐
-│ Layer 3: Authorization                                  │
-│ - Role-Based Access Control (RBAC)                      │
-│ - Multi-tenant isolation                                │
-│ - Function-level permissions                            │
-└─────────────────────────────────────────────────────────┘
-                          ↓
-┌─────────────────────────────────────────────────────────┐
-│ Layer 4: Database Security                              │
-│ - Row-Level Security (RLS)                              │
-│ - Encrypted at rest                                     │
-│ - Encrypted in transit                                  │
-│ - Audit logging                                         │
-│ - Backup encryption                                     │
-└─────────────────────────────────────────────────────────┘
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 1; mode=block
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload (production)
+Content-Security-Policy: [see CSP section]
 ```
 
----
+### 5. Cookie Security
 
-## Authentication
+All cookies use:
+- `HttpOnly`: Prevents JavaScript access
+- `Secure`: HTTPS only (production)
+- `SameSite=Lax`: CSRF protection while allowing OAuth
+- `Path=/`: Scoped to application
+- `MaxAge=7days`: Automatic expiration
 
-### JWT Token Security
+### 6. Content Security Policy (CSP)
 
-**Token Structure:**
-```json
-{
-  "sub": "user-uuid",
-  "email": "user@example.com",
-  "role": "teacher",
-  "school_id": "school-uuid",
-  "iat": 1714924800,
-  "exp": 1714928400
-}
+```
+default-src 'self';
+script-src 'self' 'unsafe-inline' 'unsafe-eval';
+style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob: https:;
+font-src 'self' data:;
+connect-src 'self' https://*.supabase.co wss://*.supabase.co;
+frame-ancestors 'none';
+base-uri 'self';
+form-action 'self';
 ```
 
-**Security Measures:**
-- **Algorithm**: HS256 (HMAC with SHA-256)
-- **Secret**: 256-bit random key, rotated quarterly
-- **Expiry**: 1 hour (short-lived)
-- **Refresh**: Refresh token (7 days, httpOnly cookie)
-- **Storage**: Memory only (never localStorage)
+### 7. CORS Configuration
 
-**Token Validation:**
-```typescript
-// middleware.ts
-export async function middleware(req: NextRequest) {
-  const token = req.cookies.get('auth-token')?.value;
-  
-  if (!token) {
-    return NextResponse.redirect('/login');
-  }
-  
-  try {
-    const payload = await verifyJWT(token);
-    
-    // Validate claims
-    if (!payload.sub || !payload.school_id) {
-      throw new Error('Invalid token claims');
-    }
-    
-    // Check expiry
-    if (Date.now() >= payload.exp * 1000) {
-      throw new Error('Token expired');
-    }
-    
-    // Attach user context
-    req.headers.set('x-user-id', payload.sub);
-    req.headers.set('x-school-id', payload.school_id);
-    
-    return NextResponse.next();
-  } catch (error) {
-    return NextResponse.redirect('/login');
-  }
-}
-```
+- **Development**: Allows localhost and local network IPs
+- **Production**: Restricted to application domain only
+- Credentials allowed for authenticated requests
+- Preflight requests handled properly
 
-### QR Code Authentication
+### 8. Error Handling
 
-**Security Considerations:**
-- **Token Lifetime**: 5 minutes
-- **Single-Use**: Token invalidated after use
-- **Rate Limiting**: 5 tokens per user per hour
-- **Entropy**: 256-bit random token
-- **Transmission**: HTTPS only
+- No sensitive information in error messages
+- Generic error pages for production
+- Detailed logging for debugging (server-side only)
+- Graceful degradation on security failures
 
-**Implementation:**
-```typescript
-// Generate token
-export async function generateLoginToken(userId: string) {
-  // Rate limit check
-  const recentTokens = await countRecentTokens(userId);
-  if (recentTokens >= 5) {
-    throw new Error('Rate limit exceeded');
-  }
-  
-  // Generate cryptographically secure token
-  const token = crypto.randomBytes(32).toString('base64url');
-  
-  // Store with expiry
-  await db.insert({
-    user_id: userId,
-    token: await hashToken(token),
-    expires_at: new Date(Date.now() + 5 * 60 * 1000)
-  });
-  
-  return token;
-}
+### 9. Audit Logging
 
-// Validate token
-export async function validateLoginToken(token: string) {
-  const hashedToken = await hashToken(token);
-  
-  const record = await db.findOne({
-    token: hashedToken,
-    used_at: null,
-    expires_at: { $gt: new Date() }
-  });
-  
-  if (!record) {
-    throw new Error('Invalid or expired token');
-  }
-  
-  // Mark as used (single-use)
-  await db.update(record.id, { used_at: new Date() });
-  
-  return record.user_id;
-}
-```
-
-### Session Management
-
-**Session Security:**
-- **Cookie Flags**: httpOnly, secure, SameSite=Strict
-- **Session Timeout**: 8 hours of inactivity
-- **Concurrent Sessions**: Max 3 per user
-- **Logout**: Server-side session invalidation
-
-```typescript
-// Set secure cookie
-export function setAuthCookie(token: string, res: Response) {
-  res.headers.set('Set-Cookie', serialize('auth-token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: 60 * 60 * 8, // 8 hours
-    path: '/'
-  }));
-}
-```
-
----
-
-## Authorization
-
-### Role-Based Access Control (RBAC)
-
-**Role Hierarchy:**
-```
-admin (full access)
-  ├── principal (school-wide)
-  │   └── vice_principal (school-wide)
-  │       ├── teacher (class-scoped)
-  │       ├── attendance_officer (attendance-scoped)
-  │       ├── health_officer (health-scoped)
-  │       └── student_affairs (behavior-scoped)
-  ├── student (self-service)
-  └── parent (family-scoped)
-```
-
-**Permission Matrix:**
-
-| Resource | Admin | Principal | Teacher | Attendance Officer | Student | Parent |
-|----------|-------|-----------|---------|-------------------|---------|--------|
-| View all students | ✓ | ✓ | Class only | ✓ | Self | Children |
-| Scan attendance | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ |
-| Modify attendance | ✓ | ✓ | ✗ | ✓ | ✗ | ✗ |
-| Create exit request | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ |
-| Log behavior | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ |
-| View health cards | ✓ | ✓ | Class only | ✗ | Self | Children |
-| Manage health cards | ✓ | ✓ | ✗ | ✓ | ✗ | ✗ |
-| View reports | ✓ | ✓ | Limited | ✓ | ✗ | ✗ |
-
-**Implementation:**
-```typescript
-// lib/auth/permissions.ts
-export function canAccessStudent(
-  user: User,
-  studentId: number
-): boolean {
-  // Admin/principal: all students in school
-  if (['admin', 'principal', 'vice_principal'].includes(user.role)) {
-    return true;
-  }
-  
-  // Teacher: students in assigned classes
-  if (user.role === 'teacher') {
-    return isStudentInTeacherClass(user.id, studentId);
-  }
-  
-  // Attendance officer: all students in school
-  if (user.role === 'attendance_officer') {
-    return true;
-  }
-  
-  // Student: self only
-  if (user.role === 'student') {
-    return user.student_id === studentId;
-  }
-  
-  // Parent: own children
-  if (user.role === 'parent') {
-    return isParentOfStudent(user.id, studentId);
-  }
-  
-  return false;
-}
-```
-
-### Multi-Tenant Isolation
-
-**School-Level Isolation:**
-Every query automatically filtered by `school_id`:
-
-```sql
--- RLS policy example
-CREATE POLICY "Users see own school data"
-  ON students FOR SELECT
-  USING (school_id IN (
-    SELECT school_id FROM users WHERE id = auth.uid()
-  ));
-```
-
-**Enforcement Points:**
-1. **Database**: RLS policies (primary defense)
-2. **API**: Protected handler validates school context
-3. **UI**: Client-side filtering (defense in depth)
-
-**Cross-School Access Prevention:**
-```typescript
-// lib/api/protected-handler.ts
-export function protectedHandler(
-  handler: (req: Request, context: Context) => Promise<Response>
-) {
-  return async (req: Request) => {
-    // Extract user from JWT
-    const user = await getUserFromToken(req);
-    
-    // Validate school context
-    const requestedSchoolId = req.headers.get('x-school-id');
-    if (requestedSchoolId && requestedSchoolId !== user.school_id) {
-      return Response.json(
-        { error: 'Unauthorized: Cross-school access denied' },
-        { status: 403 }
-      );
-    }
-    
-    // Inject school context
-    const context = {
-      user,
-      school_id: user.school_id,
-      role: user.role
-    };
-    
-    return handler(req, context);
-  };
-}
-```
-
----
-
-## Input Validation
-
-### Validation Strategy
-
-**Layers:**
-1. **Client-side**: React Hook Form (UX)
-2. **API**: Zod schemas (security)
-3. **Database**: Check constraints (integrity)
-
-**Example:**
-```typescript
-// lib/validation/attendance.ts
-import { z } from 'zod';
-
-export const scanAttendanceSchema = z.object({
-  student_id: z.number().int().positive(),
-  period: z.number().int().min(1).max(8).optional(),
-  status: z.enum(['present', 'late', 'absent', 'excused']),
-  location: z.string().max(100).optional(),
-  notes: z.string().max(500).optional()
-});
-
-// API route
-export const POST = protectedHandler(async (req, context) => {
-  const body = await req.json();
-  
-  // Validate input
-  const validated = scanAttendanceSchema.parse(body);
-  
-  // Additional business logic validation
-  if (!await canAccessStudent(context.user, validated.student_id)) {
-    return Response.json(
-      { error: 'Unauthorized' },
-      { status: 403 }
-    );
-  }
-  
-  // Process request
-  const result = await scanAttendance(validated, context);
-  return Response.json(result);
-});
-```
-
-### SQL Injection Prevention
-
-**Parameterized Queries:**
-```typescript
-// ✅ SAFE: Parameterized query
-const { data } = await supabase
-  .from('students')
-  .select('*')
-  .eq('id', studentId);
-
-// ❌ UNSAFE: String concatenation
-const query = `SELECT * FROM students WHERE id = ${studentId}`;
-```
-
-**Supabase Client:**
-- All queries parameterized by default
-- No raw SQL in application code
-- Database functions use `SECURITY DEFINER` with `search_path`
-
----
-
-## XSS Prevention
-
-### Content Security Policy
-
-```typescript
-// next.config.js
-const cspHeader = `
-  default-src 'self';
-  script-src 'self' 'unsafe-eval' 'unsafe-inline';
-  style-src 'self' 'unsafe-inline';
-  img-src 'self' blob: data: https:;
-  font-src 'self';
-  object-src 'none';
-  base-uri 'self';
-  form-action 'self';
-  frame-ancestors 'none';
-  upgrade-insecure-requests;
-`;
-
-module.exports = {
-  async headers() {
-    return [
-      {
-        source: '/(.*)',
-        headers: [
-          {
-            key: 'Content-Security-Policy',
-            value: cspHeader.replace(/\n/g, '')
-          }
-        ]
-      }
-    ];
-  }
-};
-```
-
-### Output Encoding
-
-**React Auto-Escaping:**
-```tsx
-// ✅ SAFE: React auto-escapes
-<div>{userInput}</div>
-
-// ❌ UNSAFE: dangerouslySetInnerHTML
-<div dangerouslySetInnerHTML={{ __html: userInput }} />
-
-// ✅ SAFE: Sanitize if HTML needed
-import DOMPurify from 'dompurify';
-<div dangerouslySetInnerHTML={{ 
-  __html: DOMPurify.sanitize(userInput) 
-}} />
-```
-
----
-
-## CSRF Protection
-
-### Token-Based Protection
-
-```typescript
-// lib/csrf.ts
-import { randomBytes } from 'crypto';
-
-export function generateCSRFToken(): string {
-  return randomBytes(32).toString('base64url');
-}
-
-export function validateCSRFToken(
-  token: string,
-  sessionToken: string
-): boolean {
-  return token === sessionToken;
-}
-
-// middleware.ts
-export async function middleware(req: NextRequest) {
-  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
-    const csrfToken = req.headers.get('x-csrf-token');
-    const sessionToken = req.cookies.get('csrf-token')?.value;
-    
-    if (!csrfToken || !validateCSRFToken(csrfToken, sessionToken)) {
-      return Response.json(
-        { error: 'Invalid CSRF token' },
-        { status: 403 }
-      );
-    }
-  }
-  
-  return NextResponse.next();
-}
-```
-
-### SameSite Cookies
-
-```typescript
-// Set SameSite=Strict for all cookies
-res.headers.set('Set-Cookie', serialize('auth-token', token, {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'strict',
-  path: '/'
-}));
-```
-
----
-
-## Rate Limiting
-
-### Implementation
-
-```typescript
-// lib/rate-limit.ts
-import { Redis } from '@upstash/redis';
-
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_URL!,
-  token: process.env.UPSTASH_REDIS_TOKEN!
-});
-
-export async function rateLimit(
-  identifier: string,
-  limit: number = 100,
-  window: number = 60
-): Promise<{ success: boolean; remaining: number }> {
-  const key = `rate-limit:${identifier}`;
-  
-  const count = await redis.incr(key);
-  
-  if (count === 1) {
-    await redis.expire(key, window);
-  }
-  
-  const remaining = Math.max(0, limit - count);
-  
-  return {
-    success: count <= limit,
-    remaining
-  };
-}
-
-// API route
-export const POST = protectedHandler(async (req, context) => {
-  const { success, remaining } = await rateLimit(
-    context.user.id,
-    100, // 100 requests
-    60   // per minute
-  );
-  
-  if (!success) {
-    return Response.json(
-      { error: 'Rate limit exceeded' },
-      { 
-        status: 429,
-        headers: {
-          'X-RateLimit-Remaining': remaining.toString(),
-          'Retry-After': '60'
-        }
-      }
-    );
-  }
-  
-  // Process request
-});
-```
-
-### Rate Limit Tiers
-
-| Endpoint | Limit | Window |
-|----------|-------|--------|
-| Authentication | 5 | 15 min |
-| QR token generation | 5 | 1 hour |
-| Attendance scan | 100 | 1 min |
-| API (general) | 100 | 1 min |
-| Reports/exports | 10 | 1 min |
-| File uploads | 20 | 1 hour |
-
----
-
-## Data Protection
-
-### Encryption
-
-**At Rest:**
-- Database: AES-256 (Supabase default)
-- Backups: AES-256 (Supabase default)
-- File storage: AES-256 (Supabase Storage)
-
-**In Transit:**
-- TLS 1.3 for all connections
-- Certificate pinning for mobile apps
-- HSTS headers
-
-**Application-Level:**
-```typescript
-// Encrypt sensitive fields
-import { createCipheriv, createDecipheriv } from 'crypto';
-
-export function encryptField(plaintext: string): string {
-  const key = Buffer.from(process.env.ENCRYPTION_KEY!, 'hex');
-  const iv = randomBytes(16);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  
-  const encrypted = Buffer.concat([
-    cipher.update(plaintext, 'utf8'),
-    cipher.final()
-  ]);
-  
-  const authTag = cipher.getAuthTag();
-  
-  return Buffer.concat([iv, authTag, encrypted]).toString('base64');
-}
-```
-
-### PII Handling
-
-**Minimization:**
-- Collect only necessary data
-- Pseudonymize where possible
-- Aggregate for analytics
-
-**Access Control:**
-- PII access logged
-- Role-based restrictions
-- Time-limited access
-
-**Retention:**
-- Student data: 7 years after graduation
-- Audit logs: Permanent
-- Backups: 30 days
-
----
-
-## Audit Logging
-
-### What to Log
-
-**Security Events:**
+All security-relevant events are logged:
 - Authentication attempts (success/failure)
 - Authorization failures
-- Privilege escalation attempts
-- Data access (PII/PHI)
-- Configuration changes
-- User management actions
+- Data modifications
+- Security policy violations
 
-**Implementation:**
-```typescript
-// lib/audit/logger.ts
-export async function logAuditEvent(event: AuditEvent) {
-  await db.insert('audit_logs', {
-    event_type: event.type,
-    user_id: event.userId,
-    school_id: event.schoolId,
-    resource_type: event.resourceType,
-    resource_id: event.resourceId,
-    action: event.action,
-    ip_address: event.ipAddress,
-    user_agent: event.userAgent,
-    metadata: event.metadata,
-    timestamp: new Date()
-  });
-}
+## Configuration
 
-// Usage
-await logAuditEvent({
-  type: 'data_access',
-  userId: user.id,
-  schoolId: user.school_id,
-  resourceType: 'student',
-  resourceId: studentId,
-  action: 'view_health_card',
-  ipAddress: req.ip,
-  userAgent: req.headers.get('user-agent'),
-  metadata: { reason: 'emergency' }
-});
+### Environment Variables
+
+Required security-related environment variables:
+
+```bash
+# CORS Configuration
+ALLOWED_DEV_ORIGINS=http://localhost:3000,http://192.168.1.109:3000
+NEXT_PUBLIC_APP_URL=https://dabtedu.vercel.app
+
+# Cron Job Protection
+CRON_SECRET=your-random-secret-here
+
+# Supabase (with RLS enabled)
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 ```
 
-### Log Retention
+### Security Configuration
 
-- **Security logs**: 1 year
-- **Audit logs**: Permanent
-- **Application logs**: 30 days
-- **Access logs**: 90 days
+See `src/lib/security/config.ts` for centralized security settings.
 
----
+## Best Practices
 
-## Incident Response
+### For Developers
 
-### Detection
+1. **Never commit secrets**: Use `.env.local` for sensitive data
+2. **Validate all inputs**: Server-side validation is mandatory
+3. **Use parameterized queries**: Never concatenate SQL
+4. **Sanitize outputs**: Escape user-generated content
+5. **Check permissions**: Verify authorization on every request
+6. **Log security events**: Use audit logging for sensitive operations
+7. **Keep dependencies updated**: Regular security patches
+8. **Review code changes**: Security-focused code reviews
 
-**Monitoring:**
-- Failed authentication attempts (>5 in 15 min)
-- Unusual data access patterns
-- Privilege escalation attempts
-- SQL injection attempts
-- XSS attempts
+### For Administrators
 
-**Alerting:**
-```typescript
-// lib/security/alerts.ts
-export async function detectAnomalies(userId: string) {
-  const recentFailures = await countFailedLogins(userId, 15);
-  
-  if (recentFailures >= 5) {
-    await sendAlert({
-      severity: 'high',
-      type: 'brute_force_attempt',
-      userId,
-      message: `${recentFailures} failed login attempts in 15 minutes`
-    });
-    
-    // Lock account
-    await lockAccount(userId, 30); // 30 minutes
-  }
-}
-```
-
-### Response Procedures
-
-**1. Identify**
-- Review audit logs
-- Determine scope
-- Assess impact
-
-**2. Contain**
-- Revoke compromised credentials
-- Block malicious IPs
-- Isolate affected systems
-
-**3. Eradicate**
-- Remove malicious code
-- Patch vulnerabilities
-- Reset credentials
-
-**4. Recover**
-- Restore from backups
-- Verify integrity
-- Resume operations
-
-**5. Lessons Learned**
-- Document incident
-- Update procedures
-- Implement preventive measures
-
----
-
-## Compliance
-
-### GDPR
-
-**Data Subject Rights:**
-- Right to access
-- Right to rectification
-- Right to erasure
-- Right to data portability
-- Right to object
-
-**Implementation:**
-```typescript
-// API: Export user data (GDPR Article 20)
-export const GET = protectedHandler(async (req, context) => {
-  const studentId = req.params.studentId;
-  
-  // Verify authorization
-  if (!canAccessStudent(context.user, studentId)) {
-    return Response.json({ error: 'Unauthorized' }, { status: 403 });
-  }
-  
-  // Collect all data
-  const data = {
-    student: await getStudent(studentId),
-    attendance: await getAttendance(studentId),
-    behavior: await getBehavior(studentId),
-    health: await getHealthCards(studentId),
-    exits: await getExits(studentId)
-  };
-  
-  // Log access
-  await logAuditEvent({
-    type: 'data_export',
-    userId: context.user.id,
-    resourceType: 'student',
-    resourceId: studentId,
-    action: 'export_data'
-  });
-  
-  return Response.json(data);
-});
-
-// API: Delete user data (GDPR Article 17)
-export const DELETE = protectedHandler(async (req, context) => {
-  const studentId = req.params.studentId;
-  
-  // Verify authorization (admin only)
-  if (context.user.role !== 'admin') {
-    return Response.json({ error: 'Unauthorized' }, { status: 403 });
-  }
-  
-  // Soft delete (retain for legal requirements)
-  await softDeleteStudent(studentId);
-  
-  // Log deletion
-  await logAuditEvent({
-    type: 'data_deletion',
-    userId: context.user.id,
-    resourceType: 'student',
-    resourceId: studentId,
-    action: 'delete_data'
-  });
-  
-  return Response.json({ success: true });
-});
-```
-
-### Data Processing Agreement
-
-**Required for:**
-- Supabase (data processor)
-- Turso (data processor)
-- Vercel (hosting provider)
-
-**Key Terms:**
-- Purpose limitation
-- Data minimization
-- Security measures
-- Sub-processor list
-- Data breach notification
-
----
+1. **Enable HTTPS**: Always use TLS in production
+2. **Rotate secrets**: Regular key rotation schedule
+3. **Monitor logs**: Watch for suspicious activity
+4. **Backup data**: Regular encrypted backups
+5. **Update regularly**: Apply security patches promptly
+6. **Limit access**: Principle of least privilege
+7. **Use strong passwords**: Enforce password policies
+8. **Enable 2FA**: Multi-factor authentication for admins
 
 ## Security Checklist
 
-### Pre-Deployment
+- [x] HTTPS enforced (HSTS)
+- [x] Secure cookie settings
+- [x] CSRF protection
+- [x] XSS protection (CSP)
+- [x] SQL injection prevention
+- [x] Clickjacking protection
+- [x] Rate limiting
+- [x] Input validation
+- [x] Output encoding
+- [x] Error handling
+- [x] Audit logging
+- [x] Session management
+- [x] CORS configuration
+- [x] Security headers
+- [x] Authentication
+- [x] Authorization (RBAC)
+- [x] Row Level Security
 
-- [ ] All environment variables secured
-- [ ] Credentials rotated
-- [ ] RLS policies enabled on all tables
-- [ ] Security headers configured
-- [ ] Rate limiting enabled
-- [ ] CSRF protection enabled
-- [ ] Input validation on all endpoints
-- [ ] Audit logging enabled
-- [ ] Backup strategy tested
-- [ ] Incident response plan documented
+## Vulnerability Reporting
 
-### Post-Deployment
+If you discover a security vulnerability, please:
 
-- [ ] Security scan completed
-- [ ] Penetration test passed
-- [ ] Monitoring configured
-- [ ] Alerts set up
-- [ ] Team trained on security procedures
-- [ ] Compliance requirements met
+1. **DO NOT** open a public issue
+2. Email: dabtcloud@gmail.com
+3. Include:
+   - Description of the vulnerability
+   - Steps to reproduce
+   - Potential impact
+   - Suggested fix (if any)
 
-### Ongoing
+We will respond within 48 hours and work with you to resolve the issue.
 
-- [ ] Weekly security log review
-- [ ] Monthly credential rotation
-- [ ] Quarterly security audit
-- [ ] Annual penetration test
-- [ ] Continuous dependency updates
+## Security Updates
 
----
+### Version 1.0.0 (May 2026)
+- Initial security implementation
+- CSRF protection
+- Rate limiting
+- Enhanced CSP
+- Secure cookie configuration
+- Audit logging
 
-## Security Contacts
+## References
 
-**Security Team**: security@your-domain.com  
-**Incident Response**: +968 XXXX XXXX (24/7)  
-**Vulnerability Disclosure**: security@your-domain.com
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/)
+- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/)
+- [Next.js Security](https://nextjs.org/docs/app/building-your-application/configuring/security)
+- [Supabase Security](https://supabase.com/docs/guides/auth/row-level-security)
+- [MDN Web Security](https://developer.mozilla.org/en-US/docs/Web/Security)
 
-**Response Time:**
-- Critical: 1 hour
-- High: 4 hours
-- Medium: 24 hours
-- Low: 7 days
+## License
 
----
-
-**Document Version**: 1.0  
-**Last Updated**: 2026-05-05  
-**Next Review**: 2026-08-05  
-**Maintained By**: Scientific Innovation and Research Department, Muscat Directorate
+This security documentation is part of Dabt Edu and follows the same license.

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useLanguage } from '@/contexts/language-context';
+import { useTranslation } from '@/lib/i18n';
 import { getAbsenceExitOverlaps } from '@/lib/attendance/exit-attendance-reconciliation';
 import type { ReconciliationResult } from '@/lib/attendance/exit-attendance-reconciliation';
 import { motion } from 'framer-motion';
@@ -13,7 +13,7 @@ interface ReconciliationClientProps {
 }
 
 export function ReconciliationClient({ schoolId }: ReconciliationClientProps) {
-  const { language } = useLanguage();
+  const { language } = useTranslation();
   const router = useRouter();
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [results, setResults] = useState<ReconciliationResult[]>([]);
@@ -164,7 +164,7 @@ export function ReconciliationClient({ schoolId }: ReconciliationClientProps) {
                         {language === 'ar' ? 'وقت الخروج:' : 'Exit time:'}
                       </span>
                       <p className="text-gray-900 font-medium">
-                        {new Date(result.exitDetails.exitTime).toLocaleTimeString()}
+                        {result.exitDetails.exitTime ? new Date(result.exitDetails.exitTime).toLocaleTimeString() : 'N/A'}
                       </p>
                     </div>
                     <div>
@@ -172,7 +172,7 @@ export function ReconciliationClient({ schoolId }: ReconciliationClientProps) {
                         {language === 'ar' ? 'العودة المتوقعة:' : 'Expected return:'}
                       </span>
                       <p className="text-gray-900 font-medium">
-                        {new Date(result.exitDetails.expectedReturn).toLocaleTimeString()}
+                        {result.exitDetails.expectedReturn ? new Date(result.exitDetails.expectedReturn).toLocaleTimeString() : 'N/A'}
                       </p>
                     </div>
                   </div>

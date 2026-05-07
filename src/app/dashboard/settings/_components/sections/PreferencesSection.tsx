@@ -68,7 +68,7 @@ export function PreferencesSection() {
 
       try {
         const { data, error } = await supabase
-          .from("users")
+          .from('profiles')
           .select("preferred_language, theme")
           .eq("id", user.id)
           .single();
@@ -110,7 +110,7 @@ export function PreferencesSection() {
       };
 
       const { error } = await supabase
-        .from("users")
+        .from('profiles')
         // @ts-ignore - Supabase types need regeneration
         .update(updateData)
         .eq("id", user.id);

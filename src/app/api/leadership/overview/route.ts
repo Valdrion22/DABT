@@ -1,11 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import {
-  getReferralOverview,
-  getLiveSchoolMovement,
-  getAttendanceOverview,
-  getCardPermissionSummary,
-} from '@/lib/queries/leadership-dashboard';
 
 const ALLOWED_LEADERSHIP_ROLES = ['principal', 'vice_principal'] as const;
 
@@ -20,9 +14,9 @@ export async function GET(request: NextRequest) {
 
     // Get user's school_id and role
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !userData.school_id) {
@@ -34,68 +28,147 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    // Get teacher activity stats
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const todayISO = today.toISOString();
+    const date = today.toISOString().split('T')[0];
+    const startOfDay = `${date}T00:00:00`;
+    const endOfDay = `${date}T23:59:59`;
 
-    const [referrals, movement, attendance, cards, teacherStats, classStats] = await Promise.all([
-      getReferralOverview(userData.school_id),
-      getLiveSchoolMovement(userData.school_id),
-      getAttendanceOverview(userData.school_id),
-      getCardPermissionSummary(userData.school_id),
+    // Fetch all data in parallel
+    const [
+      studentsResult,
+      attendanceResult,
+      exitsResult,
+      cardsResult,
+      teacherStatsResult,
+      classStatsResult,
+    ] = await Promise.all([
+      // Total students
+      supabase
+        .from('students')
+        .select('id', { count: 'exact', head: true })
+        .eq('school_id', userData.school_id)
+        .eq('is_active', true),
+      
+      // Attendance records for today
+      supabase
+        .from('attendance_records')
+        .select('student_id, status')
+        .eq('school_id', userData.school_id)
+        .gte('marked_at', startOfDay)
+        .lte('marked_at', endOfDay),
+      
+      // Active and overdue exits
+      supabase
+        .from('exit_requests')
+        .select('id, status')
+        .eq('school_id', userData.school_id)
+        .in('status', ['open', 'overdue']),
+      
+      // Active cards
+      supabase
+        .from('student_cards')
+        .select('id, status, expires_at')
+        .eq('school_id', userData.school_id)
+        .eq('status', 'active'),
+      
       // Active teachers today (started attendance session)
       supabase
-        .from('scan_sessions')
-        .select('teacher_id', { count: 'exact', head: false })
+        .from('attendance_sessions')
+        .select('started_by')
         .eq('school_id', userData.school_id)
-        .gte('started_at', todayISO)
-        .then(({ data }) => {
-          const uniqueTeachers = new Set(data?.map(s => s.teacher_id) || []);
-          return uniqueTeachers.size;
-        }),
-      // Classes not marked yet (total classes - classes with attendance today)
+        .gte('started_at', todayISO),
+      
+      // Total classes
       supabase
-        .from('classes')
-        .select('id', { count: 'exact' })
+        .from('sections')
+        .select('id', { count: 'exact', head: true })
         .eq('school_id', userData.school_id)
-        .eq('active', true)
-        .then(async ({ count: totalClasses }) => {
-          const { data: markedClasses } = await supabase
-            .from('scan_sessions')
-            .select('class_id')
-            .eq('school_id', userData.school_id)
-            .gte('started_at', todayISO);
-          const uniqueMarked = new Set(markedClasses?.map(s => s.class_id) || []);
-          return Math.max(0, (totalClasses || 0) - uniqueMarked.size);
-        }),
+        .eq('is_active', true),
     ]);
 
+    const totalStudents = studentsResult.count || 0;
+    const attendanceRecords = attendanceResult.data || [];
+    const exits = exitsResult.data || [];
+    const cards = cardsResult.data || [];
+    const teacherSessions = teacherStatsResult.data || [];
+    const totalClasses = classStatsResult.count || 0;
+
+    // Calculate attendance stats
+    const latestStatusByStudent = new Map<string, string>();
+    for (const record of attendanceRecords) {
+      if (!latestStatusByStudent.has(record.student_id)) {
+        latestStatusByStudent.set(record.student_id, record.status || 'absent');
+      }
+    }
+
+    let presentCount = 0;
+    let lateCount = 0;
+    let excusedCount = 0;
+
+    for (const status of latestStatusByStudent.values()) {
+      if (status === 'present') presentCount++;
+      else if (status === 'late') lateCount++;
+      else if (status === 'excused') excusedCount++;
+    }
+
+    const absentCount = Math.max(0, totalStudents - presentCount - lateCount - excusedCount);
+    const attendanceRate = totalStudents > 0 
+      ? Math.round((presentCount / totalStudents) * 100) 
+      : 0;
+
+    // Calculate exit stats
+    const activeExits = exits.filter(e => e.status === 'open').length;
+    const overdueExits = exits.filter(e => e.status === 'overdue').length;
+
+    // Calculate card stats
+    const now = new Date();
+    const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const expiringCards = cards.filter(c => {
+      if (!c.expires_at) return false;
+      const expiryDate = new Date(c.expires_at);
+      return expiryDate <= thirtyDaysFromNow && expiryDate > now;
+    }).length;
+
+    // Calculate teacher stats
+    const uniqueTeachers = new Set(teacherSessions.map(s => s.started_by));
+    const activeTeachers = uniqueTeachers.size;
+
+    // Calculate classes not marked
+    const markedSessions = await supabase
+      .from('attendance_sessions')
+      .select('section_id')
+      .eq('school_id', userData.school_id)
+      .gte('started_at', todayISO);
+    
+    const uniqueMarkedSections = new Set(markedSessions.data?.map(s => s.section_id) || []);
+    const classesNotMarked = Math.max(0, totalClasses - uniqueMarkedSections.size);
+
     const data = {
-      totalStudents: attendance.totalStudents,
-      activeStudents: Math.max(0, attendance.totalStudents - attendance.absentCount),
-      presentToday: attendance.presentCount,
-      absentToday: attendance.absentCount,
-      lateToday: attendance.lateCount,
-      excusedToday: attendance.excusedCount,
-      attendanceRate: attendance.attendanceRate,
-      activeExits: movement.activeExits,
-      overdueExits: movement.overdueExits,
-      studentsOutside: movement.activeExits + movement.overdueExits,
-      pendingReferrals: referrals.waitingArrival + referrals.pendingDecision,
-      overdueReferrals: referrals.overdueArrival,
-      incidentsToday: referrals.totalToday,
-      urgentAlerts: movement.overdueExits + referrals.overdueArrival,
-      activeHealthCards: cards.activeHealthCards,
-      expiringCards: cards.expiringWithin30Days,
-      highRiskStudents: referrals.overdueArrival,
-      activeTeachers: teacherStats,
-      classesNotMarked: classStats,
+      totalStudents,
+      activeStudents: Math.max(0, totalStudents - absentCount),
+      presentToday: presentCount,
+      absentToday: absentCount,
+      lateToday: lateCount,
+      excusedToday: excusedCount,
+      attendanceRate,
+      activeExits,
+      overdueExits,
+      studentsOutside: activeExits + overdueExits,
+      pendingReferrals: 0, // Referrals not implemented yet
+      overdueReferrals: 0,
+      incidentsToday: 0,
+      urgentAlerts: overdueExits,
+      activeHealthCards: cards.length,
+      expiringCards,
+      highRiskStudents: 0,
+      activeTeachers,
+      classesNotMarked,
     };
 
     return NextResponse.json(data);
   } catch (error) {
-
     console.error('Error fetching leadership overview:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

@@ -205,7 +205,7 @@ export function SupportClient({ userRole, userName, userNameAr }: SupportClientP
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground mb-3">{method.value}</p>
-                <Button variant="outline" size="sm" className="w-full" asChild>
+                <Button variant="outline" size="sm" className="w-full">
                   <a href={method.action}>
                     {language === 'ar' ? 'اتصل' : 'Contact'}
                     <ExternalLink className="w-3 h-3 ml-2" />

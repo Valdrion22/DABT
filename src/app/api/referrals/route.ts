@@ -31,9 +31,9 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: profile } = await supabase
-      .from('users')
-      .select('school_id, role, person_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role, person_id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!profile?.school_id) {
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
 
     // Verify behavior incident exists and belongs to this school
     const { data: incident, error: incidentError } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('id, school_id, student_id, teacher_id')
       .eq('id', behavior_record_id)
       .eq('school_id', profile.school_id)
@@ -146,7 +146,7 @@ export async function POST(request: NextRequest) {
 
     // Update behavior incident to mark as escalated
     await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .update({
         escalation_level: 'administrative_referral',
         visibility_scope: 'admin_priority',

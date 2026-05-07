@@ -15,8 +15,9 @@ function revalidateReferralPaths() {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   const supabase = await createClient();
   const csrfCheck = await withCSRFProtection(request);
   if (!csrfCheck.valid) {
@@ -29,9 +30,9 @@ export async function POST(
   }
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData || !['student_affairs', 'principal', 'admin'].includes(userData.role)) {
@@ -41,7 +42,7 @@ export async function POST(
   const body = await request.json();
   const { arrival_method = 'manual' } = body;
 
-  const referralId = params.id;
+  const referralId = (await params).id;
   const now = new Date();
 
   // Get referral to calculate delay

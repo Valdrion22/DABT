@@ -82,7 +82,7 @@ export function ExitDestinationsSection() {
     );
 
     setEditingId(null);
-    setNewDestination({ nameAr: "", duration: 10, icon: "📍" });
+    setNewDestination({ nameAr: "", nameEn: "", duration: 10, icon: "📍" });
   };
 
   const handleCancelEdit = () => {

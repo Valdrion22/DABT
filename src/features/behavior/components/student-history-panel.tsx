@@ -20,7 +20,7 @@ export function StudentHistoryPanel({
   summary,
   isLoading
 }: StudentHistoryPanelProps) {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   
   // ── Empty State ────────────────────────────────────────────────────────────
 

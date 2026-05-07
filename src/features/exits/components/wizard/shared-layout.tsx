@@ -2,32 +2,56 @@
 
 import { motion } from 'framer-motion';
 import { ArrowLeft, Sparkles } from 'lucide-react';
+import { useWizardKeyboardShortcuts } from '@/lib/hooks/useKeyboardShortcuts';
+import { useButtonHaptic } from '@/lib/hooks/useHapticFeedback';
 
 interface SharedLayoutProps {
   children: React.ReactNode;
   currentStep: number;
   totalSteps: number;
   onBack: () => void;
-  accentColor?: 'purple' | 'orange';
+  accentColor?: 'purple' | 'orange' | 'emerald';
 }
 
 export function SharedLayout({ children, currentStep, totalSteps, onBack, accentColor = 'purple' }: SharedLayoutProps) {
   const progress = ((currentStep + 1) / totalSteps) * 100;
+  const { onPress } = useButtonHaptic();
   
   const colors = {
     purple: { 
       bg: 'from-purple-50', 
       bar: 'from-purple-500 to-purple-600', 
-      text: 'text-purple-600' 
+      text: 'text-purple-600',
+      ring: 'focus:ring-purple-500/30'
     },
     orange: { 
       bg: 'from-orange-50', 
       bar: 'from-orange-500 to-orange-600', 
-      text: 'text-orange-600' 
+      text: 'text-orange-600',
+      ring: 'focus:ring-orange-500/30'
+    },
+    emerald: { 
+      bg: 'from-emerald-50', 
+      bar: 'from-emerald-500 to-emerald-600', 
+      text: 'text-emerald-600',
+      ring: 'focus:ring-emerald-500/30'
     },
   };
 
   const theme = colors[accentColor];
+
+  // Keyboard shortcut for back navigation
+  useWizardKeyboardShortcuts({
+    onBack: () => {
+      onPress();
+      onBack();
+    },
+  });
+
+  const handleBackClick = () => {
+    onPress();
+    onBack();
+  };
 
   return (
     <div className={`fixed inset-0 z-[9999] flex flex-col bg-gradient-to-b ${theme.bg} to-white overflow-y-auto`}>
@@ -36,21 +60,24 @@ export function SharedLayout({ children, currentStep, totalSteps, onBack, accent
         <div className="w-full max-w-2xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between mb-3">
             <button
-              onClick={onBack}
-              className="flex items-center gap-2 text-gray-700 hover:text-gray-900 transition-colors min-h-[44px]"
+              onClick={handleBackClick}
+              className={`flex items-center gap-2 text-gray-700 hover:text-gray-900 transition-colors min-h-[44px] rounded-lg px-3 -ml-3 focus:outline-none focus:ring-2 ${theme.ring}`}
+              aria-label="Go back to previous step"
+              role="button"
+              tabIndex={0}
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               <span className="font-medium">Back</span>
             </button>
 
-            <div className={`flex items-center gap-2 text-sm font-semibold ${theme.text}`}>
-              <Sparkles className="w-4 h-4" />
+            <div className={`flex items-center gap-2 text-sm font-semibold ${theme.text}`} role="status" aria-live="polite" aria-atomic="true">
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
               <span>Step {currentStep + 1} of {totalSteps}</span>
             </div>
           </div>
 
           {/* Progress Bar */}
-          <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label={`Progress: ${Math.round(progress)}%`}>
             <motion.div
               className={`h-full bg-gradient-to-r ${theme.bar}`}
               initial={{ width: 0 }}

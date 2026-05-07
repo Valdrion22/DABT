@@ -25,9 +25,9 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || userData.role !== 'attendance_officer') {
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No students found' }, { status: 404 });
     }
     
-    // Create or update daily_attendance_summary for each student
+    // Create or update attendance_daily_summary for each student
     const summaries = students.map(student => ({
       school_id: schoolId,
       student_id: student.id,
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
     }));
     
     const { error: upsertError } = await (supabase
-      .from('daily_attendance_summary')
+      .from('attendance_daily_summary')
       .upsert(summaries as any, {
         onConflict: 'school_id,student_id,date',
         ignoreDuplicates: false,

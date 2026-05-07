@@ -179,6 +179,12 @@ export async function generateCR100PrintHTML(
   const selectedSlots = settings?.selectedSlots || [];
   const useSlotSelection = selectedSlots.length > 0;
   
+  // Helper function to generate card HTML
+  function generateCR100CardHTML(student: any, language: string): string {
+    // TODO: Implement CR100 card HTML generation
+    return `<div>Card for ${student.name}</div>`;
+  }
+  
   // Generate all cards in parallel
   const cardHTMLs = await Promise.all(
     students.map(student => generateCR100CardHTML(student, language))

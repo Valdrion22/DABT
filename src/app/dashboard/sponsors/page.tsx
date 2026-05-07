@@ -19,7 +19,7 @@ export default async function SponsorsPage() {
 
   // Get user data
   const { data: userData } = await supabase
-    .from("users")
+    .from('profiles')
     .select("school_id")
     .eq("id", user.id)
     .maybeSingle();

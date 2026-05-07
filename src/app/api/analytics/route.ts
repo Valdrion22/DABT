@@ -12,9 +12,9 @@ export async function GET(request: NextRequest) {
 
     // Get user data
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData) {
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     ] = await Promise.all([
       // Attendance trends
       supabase
-        .from('daily_attendance_summary')
+        .from('attendance_daily_summary')
         .select('date, computed_status')
         .eq('school_id', userData.school_id)
         .gte('date', startDate.toISOString().split('T')[0])
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
       
       // Behavior incidents
       supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('incident_time, severity_level, violation_category')
         .eq('school_id', userData.school_id)
         .gte('incident_time', startDate.toISOString())

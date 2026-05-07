@@ -43,6 +43,7 @@ export function AttendanceStudentList({
   
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
 
   // Filtered students based on filter mode and search
   const filteredStudents = useMemo(() => {

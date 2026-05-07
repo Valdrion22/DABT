@@ -52,7 +52,7 @@ export function ProfileSection() {
         setIsLoading(true);
 
         const { data: userData, error } = await supabase
-          .from("users")
+          .from('profiles')
           .select(`
             full_name_ar,
             full_name_en,
@@ -136,7 +136,7 @@ export function ProfileSection() {
       };
 
       const { error } = await supabase
-        .from("users")
+        .from('profiles')
         // @ts-ignore - Supabase types need regeneration
         .update(updateData)
         .eq("id", user.id);

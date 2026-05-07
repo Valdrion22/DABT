@@ -1,6 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
+type TeacherActivityStatus = 'not_started' | 'in_progress' | 'completed';
+
+interface TeacherActivity {
+  teacher_id: string;
+  teacher_name_ar: string | null;
+  teacher_name_en: string | null;
+  classes_count: number;
+  sessions_today: number;
+  scans_today: number;
+  completed_sessions: number;
+  status: TeacherActivityStatus;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -11,12 +24,12 @@ export async function GET(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
-    if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.role)) {
+    if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.active_role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -27,10 +40,10 @@ export async function GET(request: NextRequest) {
 
     // Get all teachers
     const { data: teachers } = await supabase
-      .from('users')
+      .from('profiles')
       .select('id, full_name_ar, full_name_en')
       .eq('school_id', schoolId)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .eq('is_active', true);
 
     if (!teachers) {
@@ -39,7 +52,7 @@ export async function GET(request: NextRequest) {
 
     // Get today's scan sessions per teacher
     const { data: sessions } = await supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .select('teacher_id, class_id, total_scans, ended_at')
       .eq('school_id', schoolId)
       .gte('started_at', todayISO);
@@ -49,13 +62,18 @@ export async function GET(request: NextRequest) {
       .from('classes')
       .select('teacher_id, id')
       .eq('school_id', schoolId)
-      .eq('active', true);
+      .eq('is_active', true);
 
     // Build teacher activity map
-    const teacherMap = new Map(teachers.map(t => [t.id, {
+    const teacherMap = new Map<string, TeacherActivity>(teachers.map(t => [t.id, {
       teacher_id: t.id,
       teacher_name_ar: t.full_name_ar,
-      teacher_name_en: t.full_name_en || 'not_started' as 'not_started' | 'in_progress' | 'completed',
+      teacher_name_en: t.full_name_en,
+      classes_count: 0,
+      sessions_today: 0,
+      scans_today: 0,
+      completed_sessions: 0,
+      status: 'not_started',
     }]));
 
     // Count classes per teacher

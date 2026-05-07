@@ -29,7 +29,7 @@ import {
   Search,
   History
 } from 'lucide-react';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 
 type ExitRequest = Database['public']['Tables']['exit_requests']['Row'];
 type Student = Database['public']['Tables']['students']['Row'];
@@ -100,9 +100,9 @@ export function ExitsClient({ exitRequests: initialExitRequests, students: initi
       if (!user) return;
       
       const { data: userData } = await supabase
-        .from('users')
+        .from('profiles')
         .select('school_id')
-        .eq('id', user.id)
+        .eq('auth_user_id', user.id)
         .single();
       
       if (userData) {

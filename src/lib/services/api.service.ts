@@ -32,7 +32,7 @@ export const apiService = {
   async getStudentAttendanceMetrics(studentId: number, _days = 7): Promise<AttendanceMetricsResponse> {
     const supabase = createClient() as any;
     const { data, error } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select('status')
       .eq('student_id', studentId)
       .order('scanned_at', { ascending: false })
@@ -58,7 +58,7 @@ export const apiService = {
   async getTeachers(schoolId: string): Promise<TeacherRecord[]> {
     const supabase = createClient() as any;
     const { data, error } = await supabase
-      .from('users')
+      .from('profiles')
       .select('id, full_name_ar, full_name_en, role')
       .eq('school_id', schoolId)
       .in('role', ['teacher', 'principal', 'vice_principal']);

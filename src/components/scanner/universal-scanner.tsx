@@ -41,9 +41,33 @@ export function UniversalScanner({
   className = '',
 }: UniversalScannerProps) {
   const [cameraPermission, setCameraPermission] = useState<'granted' | 'denied' | 'prompt'>('prompt');
+  const [error, setError] = useState<string | null>(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [lastScan, setLastScan] = useState<string | null>(null);
   
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const scannerElementId = useRef(`qr-scanner-${Math.random().toString(36).substr(2, 9)}`);
+
+  // Play success sound
+  const playSuccessSound = useCallback(() => {
+    try {
+      const audio = new Audio('/sounds/scan-success.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(() => {
+        // Ignore audio play errors (user interaction required)
+      });
+    } catch (err) {
+      // Ignore audio errors
+    }
+  }, []);
+
+  // Trigger haptic feedback
+  const triggerHaptic = useCallback(() => {
+    if ('vibrate' in navigator) {
+      navigator.vibrate(50);
+    }
+  }, []);
 
   // Initialize scanner
   const initializeScanner = useCallback(async () => {
@@ -123,7 +147,7 @@ export function UniversalScanner({
       setError('Failed to start camera. Please check permissions and try again.');
       setCameraPermission('denied');
     }
-  }, [onScan, pauseAfterScan, lastScan]);
+  }, [onScan, pauseAfterScan, lastScan, playSuccessSound, triggerHaptic]);
 
   // Cleanup scanner
   const cleanupScanner = useCallback(async () => {
@@ -148,26 +172,6 @@ export function UniversalScanner({
       cleanupScanner();
     };
   }, [initializeScanner, cleanupScanner]);
-
-  // Play success sound
-  const playSuccessSound = () => {
-    try {
-      const audio = new Audio('/sounds/scan-success.mp3');
-      audio.volume = 0.5;
-      audio.play().catch(() => {
-        // Ignore audio play errors (user interaction required)
-      });
-    } catch (err) {
-      // Ignore audio errors
-    }
-  };
-
-  // Trigger haptic feedback
-  const triggerHaptic = () => {
-    if ('vibrate' in navigator) {
-      navigator.vibrate(50);
-    }
-  };
 
   // Handle close
   const handleClose = () => {

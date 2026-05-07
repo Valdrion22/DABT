@@ -45,7 +45,7 @@ interface BehaviorEvent {
 export function BehaviorDetailsClient() {
   const searchParams = useSearchParams();
   const flagId = searchParams.get('flagId');
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [behaviorEvent, setBehaviorEvent] = useState<BehaviorEvent | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export function BehaviorDetailsClient() {
     try {
       // Fetch behavior incident with related data
       const { data: incident, error: incidentError } = await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select(`
           *,
           students (
@@ -88,7 +88,7 @@ export function BehaviorDetailsClient() {
 
       // Fetch recent incidents for this student
       const { data: recentIncidents } = await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('*')
         .eq('student_id', incident.student_id)
         .neq('id', flagId)
@@ -100,7 +100,7 @@ export function BehaviorDetailsClient() {
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
       
       const { data: recentCount } = await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('id', { count: 'exact' })
         .eq('student_id', incident.student_id)
         .gte('incident_time', thirtyDaysAgo.toISOString());
@@ -148,6 +148,7 @@ export function BehaviorDetailsClient() {
         adminResponse: incidentData.resolution_notes ? {
           decision: incidentData.resolution_status || 'Pending',
           effectiveDates: incidentData.resolved_at ? `Effective: ${new Date(String(incidentData.resolved_at)).toLocaleDateString()}` : 'Administration',
+          assignedBy: teacher?.full_name_en || teacher?.full_name_ar || 'Administrator',
           office: 'Office of Student Affairs',
           notes: incidentData.resolution_notes
         } : undefined,
@@ -178,7 +179,7 @@ export function BehaviorDetailsClient() {
     if (flagId) {
       loadBehaviorDetail();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [flagId]);
 
   if (error || (!behaviorEvent && !isLoading)) {

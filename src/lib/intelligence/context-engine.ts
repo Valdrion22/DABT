@@ -100,7 +100,7 @@ export const getSmartContext = cache(async (
     
     // Get teacher info
     const { data: teacher } = await (supabase
-      .from('users') as any)
+      .from('profiles') as any)
       .select('role, full_name_ar')
       .eq('id', teacherId)
       .single();

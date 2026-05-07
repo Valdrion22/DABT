@@ -440,7 +440,6 @@ export const QuickActionButton = forwardRef<HTMLButtonElement, QuickActionButton
           className={cn(
             sizes.label,
             'font-semibold tracking-tight',
-            colors.label,
             'text-center',
             'max-w-full px-1',
             'transition-all duration-300',

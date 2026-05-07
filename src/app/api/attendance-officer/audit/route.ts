@@ -15,9 +15,9 @@ export async function GET(request: NextRequest) {
     
     // Verify role
     const { data: userData } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role')
+      .eq('auth_user_id', user.id)
       .single() as { data: { role: string } | null };
     
     if (!userData || userData.role !== 'attendance_officer') {

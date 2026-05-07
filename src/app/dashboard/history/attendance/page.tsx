@@ -1,8 +1,6 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { getTodaysSessions } from '@/lib/queries/attendance';
-import { getCurrentUserSchoolId } from '@/lib/queries/students';
 import AttendanceHistoryLoading from './loading';
 
 export const dynamic = 'force-dynamic';
@@ -16,20 +14,40 @@ async function AttendanceHistoryData() {
     redirect('/auth/login');
   }
 
-  const schoolId = await getCurrentUserSchoolId();
-  const sessions = await getTodaysSessions(schoolId);
+  // Get user's school ID from profile
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('school_id')
+    .eq('auth_user_id', user.id)
+    .single();
+
+  if (!profile?.school_id) {
+    redirect('/auth/login');
+  }
+
+  const schoolId = profile.school_id;
+  const today = new Date().toISOString().split('T')[0];
+
+  // Fetch today's attendance sessions using new schema
+  const { data: sessions } = await supabase
+    .from('attendance_sessions')
+    .select('*')
+    .eq('school_id', schoolId)
+    .gte('started_at', `${today}T00:00:00`)
+    .lte('started_at', `${today}T23:59:59`)
+    .order('started_at', { ascending: false });
 
   return (
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">Attendance History</h1>
       
-      {sessions.length === 0 ? (
+      {(sessions || []).length === 0 ? (
         <div className="text-center py-12 text-gray-500">
           <p>No attendance sessions found for today</p>
         </div>
       ) : (
         <div className="space-y-4">
-          {sessions.map((session) => (
+          {(sessions || []).map((session) => (
             <div
               key={session.id}
               className="bg-white rounded-lg shadow p-6 border border-gray-200"

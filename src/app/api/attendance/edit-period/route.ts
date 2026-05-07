@@ -21,7 +21,7 @@ import { NextRequest, NextResponse } from 'next/server';
  * }
  */
 export async function POST(request: NextRequest) {
-  const supabase = createClient();
+  const supabase = await createClient();
   
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
@@ -61,9 +61,9 @@ export async function POST(request: NextRequest) {
 
     // Get user info for audit
     const { data: userData } = await supabase
-      .from('users')
-      .select('role, school_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role, school_id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData) {
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
     if (recordId) {
       // Editing existing record
       const { data: existingRecord } = await supabase
-        .from('attendance_logs')
+        .from('attendance_records')
         .select('attendance_status, review_status')
         .eq('id', recordId)
         .single();
@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
 
       // Update existing record
       const { error: updateError } = await supabase
-        .from('attendance_logs')
+        .from('attendance_records')
         .update({
           attendance_status: newStatus,
           review_status: 'corrected',
@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
       oldReviewStatus = null;
 
       const { error: insertError } = await supabase
-        .from('attendance_logs')
+        .from('attendance_records')
         .insert({
           school_id: schoolId,
           student_id: studentId,

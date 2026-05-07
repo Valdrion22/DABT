@@ -13,11 +13,12 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   try {
     const supabase = await createClient();
-    const { id } = params;
+    const { id } = await params;
 
     const {
       data: { user },
@@ -51,11 +52,12 @@ export async function GET(
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   try {
     const supabase = await createClient();
-    const { id } = params;
+    const { id } = await params;
 
     const {
       data: { user },
@@ -67,9 +69,9 @@ export async function PATCH(
     }
 
     const { data: profile } = await supabase
-      .from('user_profiles')
-      .select('school_id, role')
-      .eq('user_id', user.id)
+      .from('profiles')
+      .select('school_id, active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!profile) {
@@ -77,7 +79,7 @@ export async function PATCH(
     }
 
     const allowedRoles = ['principal', 'vice_principal', 'student_affairs'];
-    if (!allowedRoles.includes(profile.role)) {
+    if (!allowedRoles.includes(profile.active_role)) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
 
@@ -119,11 +121,12 @@ export async function PATCH(
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   try {
     const supabase = await createClient();
-    const { id } = params;
+    const { id } = await params;
 
     const {
       data: { user },
@@ -135,9 +138,9 @@ export async function DELETE(
     }
 
     const { data: profile } = await supabase
-      .from('user_profiles')
-      .select('school_id, role')
-      .eq('user_id', user.id)
+      .from('profiles')
+      .select('school_id, active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!profile) {
@@ -145,7 +148,7 @@ export async function DELETE(
     }
 
     const allowedRoles = ['principal', 'vice_principal'];
-    if (!allowedRoles.includes(profile.role)) {
+    if (!allowedRoles.includes(profile.active_role)) {
       return NextResponse.json({ error: 'Only principals can delete forms' }, { status: 403 });
     }
 

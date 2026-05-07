@@ -32,8 +32,10 @@ interface StudentCardsClientProps {
 }
 
 export function StudentCardsClient({ schoolId, userId, school }: StudentCardsClientProps) {
-  const [search, setSearch] = useState('all');
+  const [search, setSearch] = useState('');
+  const [gradeFilter, setGradeFilter] = useState('all');
   const [sectionFilter, setSectionFilter] = useState<string>('all');
+  const [selected, setSelected] = useState<Set<number>>(new Set());
   const queryClient = useQueryClient();
 
   // Fetch students with cards
@@ -178,7 +180,7 @@ export function StudentCardsClient({ schoolId, userId, school }: StudentCardsCli
   );
 
   const toggle = (id: number) => {
-    setSelected(prev => {
+    setSelected((prev: Set<number>) => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;

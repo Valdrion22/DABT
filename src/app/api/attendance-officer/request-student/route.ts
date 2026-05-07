@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   
   // Get current teacher for this student (from active scan session)
   const { data: activeSession } = await supabase
-    .from('scan_sessions')
+    .from('attendance_sessions')
     .select('teacher_id, teachers(full_name_ar, full_name_en)')
     .eq('school_id', schoolId)
     .is('ended_at', null)
@@ -42,9 +42,9 @@ export async function POST(request: NextRequest) {
   
   // Get absence officer user ID
   const { data: userData } = await supabase
-    .from('users')
+    .from('profiles')
     .select('id, person_id')
-    .eq('id', user.id)
+    .eq('auth_user_id', user.id)
     .single();
   
   // Create incident queue entry

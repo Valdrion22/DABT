@@ -1,8 +1,6 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { getExitRequests } from '@/lib/queries/exits';
-import { getCurrentUserSchoolId } from '@/lib/queries/students';
 import { Clock, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -16,8 +14,41 @@ async function ExitHistoryData() {
     redirect('/auth/login');
   }
 
-  const schoolId = await getCurrentUserSchoolId();
-  const exits = await getExitRequests(schoolId);
+  // Get user's school ID from profile
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('school_id')
+    .eq('auth_user_id', user.id)
+    .single();
+
+  if (!profile?.school_id) {
+    redirect('/auth/login');
+  }
+
+  const schoolId = profile.school_id;
+
+  // Fetch exit requests using new schema
+  const { data: exits } = await supabase
+    .from('exit_requests')
+    .select(`
+      *,
+      students!inner (
+        id,
+        full_name_en,
+        full_name_ar,
+        student_number,
+        grades(name),
+        classes(name),
+        sections(name)
+      ),
+      exit_destinations (
+        id,
+        name_en,
+        name_ar
+      )
+    `)
+    .eq('school_id', schoolId)
+    .order('requested_at', { ascending: false });
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -53,13 +84,13 @@ async function ExitHistoryData() {
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">Exit Request History</h1>
       
-      {exits.length === 0 ? (
+      {(exits || []).length === 0 ? (
         <div className="text-center py-12 text-gray-500">
           <p>No exit requests found</p>
         </div>
       ) : (
         <div className="space-y-4">
-          {exits.map((exit: any) => (
+          {(exits || []).map((exit: any) => (
             <div
               key={exit.id}
               className="bg-white rounded-lg shadow p-6 border border-gray-200"
@@ -70,7 +101,7 @@ async function ExitHistoryData() {
                     {exit.students?.full_name_en || exit.students?.full_name_ar}
                   </h3>
                   <p className="text-sm text-gray-600">
-                    Grade {exit.students?.grade}-{exit.students?.section}
+                    {exit.students?.grades?.name} - {exit.students?.classes?.name}/{exit.students?.sections?.name}
                   </p>
                 </div>
                 <div className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 ${getStatusColor(exit.status)}`}>

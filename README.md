@@ -258,6 +258,7 @@ npm run clean            # Clean build artifacts
 - **[Architecture Guide](./docs/architecture/ARCHITECTURE_GUIDE.md)** - System design
 - **[Migration Guide](./docs/refactoring/MIGRATION_GUIDE.md)** - Code patterns
 - **[API Documentation](./docs/api/)** - API reference
+- **[Security Documentation](./docs/SECURITY.md)** - Security features & best practices
 
 ### For DevOps
 - **[Production Guide](./docs/production/PRODUCTION_READINESS_UPGRADE_PLAN.md)** - Deployment

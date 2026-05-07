@@ -12,14 +12,19 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-// Enums
+// Enums - synced with database schema
 export type AttendanceStatus = "present" | "absent" | "late" | "excused"
 export type SessionStatus = "active" | "completed" | "cancelled"
-export type ExitStatus = "pending" | "approved" | "rejected" | "returned" | "overdue" | "cancelled" | "outside"
+export type ExitStatus = "pending" | "approved" | "rejected" | "returned" | "overdue" | "cancelled"
 export type Gender = "male" | "female"
 export type BehaviorType = "positive" | "negative"
 export type SeverityLevel = "level_1" | "level_2" | "level_3"
+export type ResolutionStatus = "pending" | "in_progress" | "resolved"
 export type UserRole = "principal" | "vice_principal" | "teacher" | "attendance_officer" | "student_affairs" | "activities_specialist" | "parent" | "staff" | "admin" | "absence_officer"
+export type AlertSeverity = "info" | "low" | "medium" | "high" | "critical"
+export type AlertType = "attendance" | "behavior" | "exit" | "system" | "notification" | "exit_overdue"
+export type DestinationCategory = "restroom" | "clinic" | "office" | "library" | "lab" | "sports" | "other"
+export type PeriodType = "class" | "break" | "lunch" | "assembly"
 
 // Forward declarations for table types (will be properly defined in individual files)
 export interface StudentsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
@@ -47,6 +52,13 @@ export interface ExitCardsTable { Row: any; Insert: any; Update: any; Relationsh
 export interface ClassesTable { Row: any; Insert: any; Update: any; Relationships: any[] }
 export interface SubjectsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
 export interface BehaviorCategoriesTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ScanEventsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ScheduleTemplatesTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ClassSessionsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ExitNotificationsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface AcademicYearsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface SchoolsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
+export interface ScanSessionsTable { Row: any; Insert: any; Update: any; Relationships: any[] }
 
 export type Database = {
   __InternalSupabase: {
@@ -78,6 +90,12 @@ export type Database = {
       classes: ClassesTable
       subjects: SubjectsTable
       behavior_categories: BehaviorCategoriesTable
+      scan_events: ScanEventsTable
+      schedule_templates: ScheduleTemplatesTable
+      class_sessions: ClassSessionsTable
+      exit_notifications: ExitNotificationsTable
+      academic_years: AcademicYearsTable
+      schools: SchoolsTable
     }
     Views: {
       mv_student_risk_assessment: StudentRiskAssessmentView
@@ -102,6 +120,20 @@ export type Database = {
           end_time: string
         }
       }
+      get_student_expected_location: {
+        Args: {
+          p_student_id: number
+          p_school_id: string
+          p_check_time: string
+        }
+        Returns: {
+          expected_location: string
+          location_type: string
+          period_id: number
+          period_number: number
+          room: string
+        }
+      }
     }
     Enums: {
       attendance_status: AttendanceStatus
@@ -110,7 +142,12 @@ export type Database = {
       gender: Gender
       behavior_type: BehaviorType
       severity_level: SeverityLevel
+      resolution_status: ResolutionStatus
       user_role: UserRole
+      alert_severity: AlertSeverity
+      alert_type: AlertType
+      destination_category: DestinationCategory
+      period_type: PeriodType
     }
     CompositeTypes: {}
   }

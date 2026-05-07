@@ -51,12 +51,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       'yard supervisor': 'teacher',
     };
     
-    const activeRole = user?.activeRole || user?.role;
+    const activeRole = user?.role;
     const role = activeRole ? roleMapping[activeRole.toLowerCase()] || 'teacher' : 'teacher';
     const config = getNavigationByRole(role);
     
     return { userRole: role, navigationConfig: config };
-  }, [user?.activeRole, user?.role]); // Recompute when active role changes
+  }, [user?.role]); // Recompute when active role changes
 
   // Map navigation config to NavSection format for AppShell
   const sections: NavSection[] = useMemo(() => {
@@ -94,7 +94,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         await prefetchAll({
           schoolId: session.schoolId,
           personId: typeof session.personId === 'number' ? session.personId : undefined,
-          role: user?.activeRole || user?.role,
+          role: user?.role,
         });
       } catch (error) {
 
@@ -103,7 +103,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     };
     
     prefetch();
-  }, [session?.schoolId, session?.personId, user?.activeRole, user?.role]);
+  }, [session?.schoolId, session?.personId, user?.role]);
 
   // Notification polling removed — useNotificationTracking hook in topbar/topbar-mobile handles it
 
@@ -134,7 +134,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               end_time
             )
           `)
-          .eq('teacher_id', String(session.personId))
+          .eq('started_by', String(session.personId))
           .eq('day_of_week', dayOfWeek)
           .eq('is_active', true);
         
@@ -156,10 +156,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         
         // Get attendance data for this class
         const { data: scanSession } = (await supabase
-          .from('scan_sessions')
+          .from('attendance_sessions')
           .select('present_count, absent_count, late_count, total_students')
-          .eq('teacher_id', String(session.personId))
-          .eq('session_date', today)
+          .eq('started_by', String(session.personId))
+          .eq('attendance_date', today)
           .eq('grade', String(current.grade))
           .eq('section', current.section)
           .eq('period_number', current.schedule_templates.period_number)
@@ -173,6 +173,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           startTime: template.start_time.slice(0, 5),
           endTime: template.end_time.slice(0, 5),
           room: current.room || '',
+          attendanceCount: 0,
+          totalStudents: 0,
         };
         setCurrentClass(classData);
       } catch (error) {
@@ -352,7 +354,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     id: user?.id || '1',
     name: user?.name || 'User',
     nameAr: user?.nameAr || 'مستخدم',
-    role: user?.activeRole || user?.role || 'Teacher',
+    role: user?.role || 'Teacher',
     roleAr: user?.roleAr || 'معلم',
   };
 

@@ -83,7 +83,7 @@ async function getTeacherDashboardOptimized(
 ): Promise<DashboardData> {
   // Get teacher person_id
   const { data: userData } = await supabase
-    .from('users')
+    .from('profiles')
     .select('person_id')
     .eq('id', userId)
     .single();
@@ -125,7 +125,7 @@ async function getTeacherDashboardOptimized(
         end_time
       )
     `)
-    .eq('teacher_id', teacherId)
+    .eq('started_by', teacherId)
     .eq('school_id', schoolId)
     .eq('day_of_week', dayOfWeek)
     .eq('is_active', true)
@@ -133,10 +133,10 @@ async function getTeacherDashboardOptimized(
 
   // OPTIMIZATION 2: Get ALL attendance for today in ONE query
   const { data: attendanceData } = await supabase
-    .from('scan_sessions')
+    .from('attendance_sessions')
     .select('grade, section, subject, period_number, present_count, absent_count, late_count, status')
-    .eq('teacher_id', teacherId)
-    .eq('session_date', today)
+    .eq('started_by', teacherId)
+    .eq('attendance_date', today)
     .eq('mode', 'attendance')
     .eq('status', 'completed');
 
@@ -219,7 +219,7 @@ async function getTeacherDashboardOptimized(
       .eq('school_id', schoolId)
       .eq('status', 'pending'),
     supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('id', { count: 'exact', head: true })
       .eq('school_id', schoolId)
       .eq('resolution_status', 'pending'),
@@ -336,7 +336,7 @@ async function getBasicDashboardStats(
       .eq('school_id', schoolId)
       .eq('status', 'pending'),
     supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('id', { count: 'exact', head: true })
       .eq('school_id', schoolId)
       .eq('resolution_status', 'pending'),

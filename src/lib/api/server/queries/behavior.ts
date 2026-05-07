@@ -27,7 +27,7 @@ export const getBehaviorIncidents = cache(async (filters?: {
     }
     
     let query = supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select(`
         *,
         students (
@@ -46,7 +46,7 @@ export const getBehaviorIncidents = cache(async (filters?: {
     }
     
     if (filters?.severityLevel) {
-      query = query.eq('severity_level', filters.severityLevel);
+      query = query.eq('severity', filters.severityLevel);
     }
     
     if (filters?.studentId) {
@@ -92,7 +92,7 @@ export const getBehaviorIncidentById = cache(async (incidentId: string) => {
     }
     
     const { data, error } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select(`
         *,
         students (
@@ -140,7 +140,7 @@ export const getPendingIncidentsCount = cache(async () => {
     }
     
     const { count, error } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('*', { count: 'exact', head: true })
       .eq('school_id', schoolId)
       .eq('resolution_status', 'pending');
@@ -171,7 +171,7 @@ export const getActiveTimers = cache(async () => {
     }
     
     const { data, error } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select(`
         *,
         students (
@@ -182,7 +182,7 @@ export const getActiveTimers = cache(async () => {
         )
       `)
       .eq('school_id', schoolId)
-      .eq('severity_level', 'level_3')
+      .eq('severity', 'level_3')
       .not('timer_start', 'is', null)
       .eq('resolution_status', 'pending')
       .order('timer_start', { ascending: true });
@@ -228,7 +228,7 @@ export const getStudentBehaviorHistory = cache(async (studentId: number, days: n
     startDate.setDate(startDate.getDate() - days);
     
     const { data, error } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('*')
       .eq('student_id', studentId)
       .eq('school_id', schoolId)
@@ -267,7 +267,7 @@ export const getBehaviorStatistics = cache(async () => {
     
     // Get today's incidents
     const { data: todayIncidents } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('severity_level, resolution_status')
       .eq('school_id', schoolId)
       .gte('incident_time', startOfDay)

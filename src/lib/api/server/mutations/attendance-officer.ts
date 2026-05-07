@@ -32,9 +32,9 @@ export async function updateAttendanceStatus(input: unknown) {
     
     // Get user role and school
     const { data: userRecord } = await (supabase
-      .from('users')
-      .select('role, school_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role, school_id')
+      .eq('auth_user_id', user.id)
       .maybeSingle() as any);
     
     if (!userRecord || userRecord.role !== 'attendance_officer') {
@@ -51,7 +51,7 @@ export async function updateAttendanceStatus(input: unknown) {
     
     // Get current attendance record
     const { data: currentRecord, error: fetchError } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select('*, students!inner(id, school_id)')
       .eq('id', validated.recordId)
       .maybeSingle() as any;
@@ -74,7 +74,7 @@ export async function updateAttendanceStatus(input: unknown) {
     
     // Update attendance record
     const { data: updatedRecord, error: updateError } = await ((supabase
-      .from('attendance_logs') as any)
+      .from('attendance_records') as any)
       .update({
         current_status: validated.newStatus,
         edited_by_user_id: user.id,
@@ -155,7 +155,7 @@ export async function recalculateDailyAttendance(
     
     // Get all period attendance for this student on this date
     const { data: logs, error: logsError } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select(`
         *,
         scan_sessions (
@@ -171,7 +171,7 @@ export async function recalculateDailyAttendance(
     if (logsError || !logs || logs.length === 0) {
       // No records for this date - mark as absent
       await (supabase
-        .from('daily_attendance_summary')
+        .from('attendance_daily_summary')
         .upsert({
           student_id: studentId,
           school_id: schoolId,
@@ -229,7 +229,7 @@ export async function recalculateDailyAttendance(
     
     // Upsert daily summary
     const { error: upsertError } = await (supabase
-      .from('daily_attendance_summary')
+      .from('attendance_daily_summary')
       .upsert({
         student_id: studentId,
         school_id: schoolId,
@@ -285,7 +285,7 @@ export async function calculateLateAbsenceEquivalent(
     
     // Count late days
     let query = supabase
-      .from('daily_attendance_summary')
+      .from('attendance_daily_summary')
       .select('*', { count: 'exact', head: true })
       .eq('student_id', studentId)
       .eq('school_id', schoolId)
@@ -334,9 +334,9 @@ export async function bulkUpdateAttendanceStatus(input: unknown) {
     
     // Get user role and school
     const { data: userRecord } = await (supabase
-      .from('users')
-      .select('role, school_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role, school_id')
+      .eq('auth_user_id', user.id)
       .maybeSingle() as any);
     
     if (!userRecord || userRecord.role !== 'attendance_officer') {

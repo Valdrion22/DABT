@@ -304,7 +304,7 @@ export async function reconcilePeriodAttendance(
   };
 
   const [{ data: attendanceRecord }, { data: exits }, { data: healthCards }] = await Promise.all([
-    (supabase.from('attendance_logs') as any)
+    (supabase.from('attendance_records') as any)
       .select('*')
       .eq('student_id', studentId)
       .eq('school_id', schoolId)

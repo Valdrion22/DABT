@@ -15,9 +15,9 @@ export default async function CardsPage() {
 
   if (user) {
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role, id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role, id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (

@@ -26,6 +26,24 @@ export function ExcuseForm({
   const [excuseType, setExcuseType] = useState<RequestReason>(prefilledReason)
   const [durationMinutes, setDurationMinutes] = useState<number | null>(null)
   const [notes, setNotes] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  
+  const canSubmit = durationMinutes !== null
+  const noteCountColor = notes.length > MAX_EXCUSE_NOTE_CHARS * 0.9 ? 'text-amber-600' : 'text-zinc-500'
+  
+  const handleSubmit = async () => {
+    if (!canSubmit || isSubmitting) return
+    setIsSubmitting(true)
+    try {
+      await onSubmit({
+        excuseType,
+        durationMinutes: durationMinutes!,
+        notes: notes.trim() || undefined,
+      } as any)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
     <motion.div

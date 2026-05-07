@@ -25,9 +25,9 @@ export async function getCurrentUserContext(): Promise<AuthorizedUser | null> {
   if (!user) return null;
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData) return null;
@@ -85,8 +85,8 @@ export async function getStudentsForSchool(
       .from('classes')
       .select('id')
       .eq('school_id', schoolId)
-      .eq('teacher_id', opts.teacherUserId)
-      .eq('active', true);
+      .eq('started_by', opts.teacherUserId)
+      .eq('is_active', true);
 
     classIds = classes?.map((c) => c.id) ?? [];
     if (classIds.length === 0) return [];

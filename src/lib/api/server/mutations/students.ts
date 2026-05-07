@@ -30,10 +30,10 @@ async function getTeacherSchoolId() {
   if (!session) return null;
   
   const { data: teacher } = await (supabase
-    .from('users') as any)
+    .from('profiles') as any)
     .select('school_id')
     .eq('id', session.user.id)
-    .eq('role', 'teacher')
+    .eq('active_role', 'teacher')
     .single();
   
   return teacher?.school_id || null;

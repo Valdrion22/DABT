@@ -36,7 +36,7 @@ interface RecentEvent {
 export default function StudentHistoryPage() {
   const searchParams = useSearchParams();
   const studentId = searchParams.get('studentId');
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [student, setStudent] = useState<StudentInfo | null>(null);
   const [attendanceHistory, setAttendanceHistory] = useState<AttendanceDay[]>([]);
   const [recentEvents, setRecentEvents] = useState<RecentEvent[]>([]);
@@ -71,7 +71,7 @@ export default function StudentHistoryPage() {
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
       
       const { data: attendanceLogs } = await supabase
-        .from('attendance_logs')
+        .from('attendance_records')
         .select(`
           *,
           scan_sessions ( session_date )
@@ -90,7 +90,7 @@ export default function StudentHistoryPage() {
 
       // Fetch behavior incidents
       const { data: behaviorIncidents } = await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('*')
         .eq('student_id', studentIdNum)
         .order('incident_time', { ascending: false })
@@ -188,7 +188,7 @@ export default function StudentHistoryPage() {
     if (studentId) {
       loadStudentHistory();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [studentId]);
 
   const getStatusColor = (status: string) => {

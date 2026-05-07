@@ -74,10 +74,13 @@ export function StudentCheckClient() {
       } else {
         // Error case
         const errorCheck: StatusCheck = {
-          studentId: 0,
-          studentName: 'Error',
-          studentNameAr: 'خطأ',
-          className: 'unauthorized',
+          studentId: data.student.id,
+          studentName: data.student.name,
+          studentNameAr: data.student.nameAr,
+          className: data.student.className,
+          photoUrl: data.student.photoUrl,
+          checkedAt: new Date(),
+          currentStatus: 'unauthorized',
           shouldBeInClass: true,
           message: data.message || 'Failed to check status',
           messageAr: data.messageAr || 'فشل في التحقق من الحالة',
@@ -93,7 +96,9 @@ export function StudentCheckClient() {
         studentId: 0,
         studentName: 'Error',
         studentNameAr: 'خطأ',
-        className: 'unauthorized',
+        className: '',
+        checkedAt: new Date(),
+        currentStatus: 'unauthorized',
         shouldBeInClass: true,
         message: 'Failed to process scan',
         messageAr: 'فشل في معالجة المسح',

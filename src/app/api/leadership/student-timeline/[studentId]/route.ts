@@ -3,8 +3,9 @@ import { createClient } from '@/lib/supabase/server';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { studentId: string } }
+  context: { params: Promise<{ studentId: string }> }
 ) {
+  const params = await context.params;
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -14,9 +15,9 @@ export async function GET(
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !['principal', 'vice_principal', 'admin'].includes(userData.role)) {
@@ -42,7 +43,7 @@ export async function GET(
     const [attendance, exits, behavior, healthCards] = await Promise.all([
       // Attendance logs
       supabase
-        .from('attendance_logs')
+        .from('attendance_records')
         .select('*')
         .eq('student_id', studentId)
         .eq('school_id', schoolId)
@@ -63,7 +64,7 @@ export async function GET(
       
       // Behavior incidents
       supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('*')
         .eq('student_id', studentId)
         .eq('school_id', schoolId)

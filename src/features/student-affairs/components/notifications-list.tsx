@@ -54,39 +54,10 @@ export function NotificationsList({ schoolId, isRTL = true }: NotificationsListP
   const queryClient = useQueryClient();
 
   // Fetch notifications with student data
-  // TODO: Enable after running migration add_student_affairs_notifications.sql
-  const { data: notifications = [], isLoading } = useQuery({
+  const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ['student-affairs-notifications', schoolId, filter],
     queryFn: async () => {
       // Temporarily return empty array until migration is run
-      // const supabase = createClient();
-      // let query = supabase
-      //   .from('student_affairs_notifications')
-      //   .select(`
-      //     *,
-      //     student:students!student_id (
-      //       full_name_ar,
-      //       full_name_en,
-      //       grade,
-      //       section
-      //     )
-      //   `)
-      //   .eq('school_id', schoolId)
-      //   .order('created_at', { ascending: false });
-
-      // if (filter === 'unread') {
-      //   query = query.eq('is_read', false);
-      // } else if (filter === 'resolved') {
-      //   query = query.eq('is_resolved', true);
-      // }
-
-      // const { data, error } = await query;
-      // if (error) throw error;
-      
-      // return (data || []).map(n => ({
-      //   ...n,
-      //   student: Array.isArray(n.student) ? n.student[0] : n.student
-      // })) as Notification[];
       return [];
     },
     refetchInterval: 30000, // Poll every 30 seconds

@@ -11,9 +11,19 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "dist/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "c/dev/**",
     "next-env.d.ts",
+    "**/*.backup.*",
+    "**/backup/**",
+    "**/_backup/**",
     // Additional ignores:
     "src/lib/supabase/types.ts",
+    "src/lib/supabase/types-generated.ts",
+    "src/lib/supabase/types/**",
   ]),
   {
     rules: {

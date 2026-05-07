@@ -7,7 +7,7 @@ export default async function BehaviorDebugPage() {
 
   // Test behavior incidents query
   const { data: incidents, error: incidentsError } = await supabase
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select('*')
     .limit(5);
 
@@ -20,7 +20,7 @@ export default async function BehaviorDebugPage() {
   // Test with school filter
   const { data: incidentsWithSchool, error: incidentsSchoolError } = schoolId
     ? await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('*')
         .eq('school_id', schoolId)
         .limit(5)

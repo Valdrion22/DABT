@@ -16,9 +16,9 @@ export default async function DailyAbsencesPage({
   if (!user) redirect('/login');
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('role, school_id, full_name_ar, full_name_en')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('role:active_role, school_id, full_name_ar, full_name_en')
+    .eq('auth_user_id', user.id)
     .single() as { data: { role: string; school_id: string | null; full_name_ar?: string; full_name_en?: string } | null };
 
   if (!userData || userData.role !== 'attendance_officer' || !userData.school_id) {

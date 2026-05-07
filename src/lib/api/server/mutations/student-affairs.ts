@@ -24,9 +24,9 @@ async function requireAccess(): Promise<
   if (!user) return { ok: false, error: 'UNAUTHORIZED' };
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single();
   if (!userData) return { ok: false, error: 'UNAUTHORIZED' };
   if (!STUDENT_AFFAIRS_ROLES.includes(userData.role as StudentAffairsRole)) {
@@ -58,9 +58,9 @@ export async function generateStudentCards(studentIds: number[]) {
   if (!user) return { success: false, error: 'UNAUTHORIZED' };
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single();
   if (!userData) return { success: false, error: 'UNAUTHORIZED' };
 
@@ -168,9 +168,9 @@ export async function generateCardTokens(studentIds: number[]) {
   if (!user) return { success: false, error: 'UNAUTHORIZED' };
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single();
   if (!userData) return { success: false, error: 'UNAUTHORIZED' };
 
@@ -183,8 +183,8 @@ export async function generateCardTokens(studentIds: number[]) {
       .from('classes')
       .select('id')
       .eq('school_id', schoolId)
-      .eq('teacher_id', user.id)
-      .eq('active', true);
+      .eq('started_by', user.id)
+      .eq('is_active', true);
     const classIds = (classes ?? []).map((c) => c.id);
     if (classIds.length === 0) return { success: false, error: 'NO_CLASSES' };
 
@@ -269,7 +269,7 @@ export async function logCardPrint(studentIds: number[]) {
 /* -------------------------------------------------------------- */
 
 export interface HealthCardCreateInput {
-  student_id: number;
+  student_id: string;
   template_key?: string | null;
   condition_type?: string | null;
   condition_details?: string | null;

@@ -51,6 +51,7 @@ export function AttendanceReviewClient({
   
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedGrade, setSelectedGrade] = useState('');
+  const [selectedSection, setSelectedSection] = useState('');
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editData, setEditData] = useState<EditPeriodData | null>(null);
 
@@ -60,9 +61,17 @@ export function AttendanceReviewClient({
   });
 
   const classes = classesData?.data || [];
-  const grades = Array.from(new Set(classes.map((c: any) => c.grade))).sort();
+  const grades: string[] = Array.from(
+    new Set<string>(classes.map((c: any) => String(c.grade)))
+  ).sort();
   const sections = selectedGrade
-    ? Array.from(new Set(classes.filter((c: any) => c.grade === selectedGrade).map((c: any) => c.section))).sort()
+    ? Array.from(
+        new Set<string>(
+          classes
+            .filter((c: any) => String(c.grade) === selectedGrade)
+            .map((c: any) => String(c.section))
+        )
+      ).sort()
     : [];
 
   const handleEditPeriod = (data: EditPeriodData) => {

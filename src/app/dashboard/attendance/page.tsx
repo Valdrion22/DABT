@@ -3,7 +3,6 @@ import { Suspense } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { AttendancePageClient } from './attendance-client';
 import AttendanceLoading from './loading';
-import { getTeacherScheduleToday, type ScheduleClass } from '@/lib/queries/attendance';
 import { AttendanceOverviewClient as PrincipalAttendanceOverviewClient } from '@/app/dashboard/principal/attendance/attendance-overview-client';
 
 export const dynamic = 'force-dynamic';
@@ -14,18 +13,9 @@ export const metadata: Metadata = {
 };
 
 async function AttendancePageWrapper() {
-  // Fetch schedule data on the server
-  let schedule: ScheduleClass[] = [];
-  let error: string | null = null;
-  
-  try {
-    schedule = await getTeacherScheduleToday();
-  } catch (err) {
-    console.error('Error fetching schedule:', err);
-    error = err instanceof Error ? err.message : 'Failed to load schedule';
-  }
-  
-  return <AttendancePageClient initialSchedule={schedule} initialError={error} />;
+  // This page now delegates to the client component
+  // The client will fetch schedule data using the API
+  return <AttendancePageClient initialSchedule={[]} initialError={null} />;
 }
 
 export default async function AttendancePage() {
@@ -34,9 +24,9 @@ export default async function AttendancePage() {
 
   if (user) {
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role, id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role, id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (

@@ -69,7 +69,7 @@ export function ClassDetailClient({
 
       // Get periods for this day
       const { data: periodsData, error: periodsError } = await supabase
-        .from('schedule_templates')
+        .from('day_templates') /* TODO: Review if periods table is needed */
         .select('id, period_number, period_name, start_time, end_time')
         .eq('school_id', schoolId)
         .eq('day_of_week', dayOfWeek)
@@ -94,7 +94,7 @@ export function ClassDetailClient({
 
       // Get attendance logs for this date
       const { data: attendanceData } = await supabase
-        .from('attendance_logs')
+        .from('attendance_records')
         .select('student_id, period_id, status, scanned_at')
         .eq('school_id', schoolId)
         .gte('scanned_at', `${selectedDate}T00:00:00`)
@@ -102,7 +102,7 @@ export function ClassDetailClient({
 
       // Get daily summaries for overall status
       const { data: summariesData } = await supabase
-        .from('daily_attendance_summary')
+        .from('attendance_daily_summary')
         .select('student_id, computed_status, late_count_today')
         .eq('school_id', schoolId)
         .eq('date', selectedDate);

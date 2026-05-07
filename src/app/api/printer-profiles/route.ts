@@ -11,9 +11,9 @@ export async function GET(request: NextRequest) {
   }
 
   const { data: userData } = await supabase
-    .from('users')
+    .from('profiles')
     .select('school_id')
-    .eq('id', user.id)
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData?.school_id) {
@@ -70,9 +70,9 @@ export async function POST(request: NextRequest) {
 
   // Verify user belongs to school
   const { data: userData } = await supabase
-    .from('users')
+    .from('profiles')
     .select('school_id')
-    .eq('id', user.id)
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData?.school_id) {

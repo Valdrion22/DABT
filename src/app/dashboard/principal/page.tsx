@@ -9,9 +9,9 @@ export default async function PrincipalDashboardPage() {
   if (!user) redirect('/login');
   
   const { data: userData } = await supabase
-    .from('users')
+    .from('profiles')
     .select('school_id, full_name_en, full_name_ar, role')
-    .eq('id', user.id)
+    .eq('auth_user_id', user.id)
     .single();
   
   if (!userData) redirect('/login');

@@ -46,7 +46,7 @@ export async function getScheduleTemplates(schoolId: string) {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('schedule_templates')
+    .from('day_templates') /* TODO: Review if periods table is needed */
     .select('*')
     .eq('school_id', schoolId)
     .eq('is_active', true)
@@ -63,7 +63,7 @@ export async function getDaySchedule(schoolId: string, dayOfWeek: number) {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('schedule_templates')
+    .from('day_templates') /* TODO: Review if periods table is needed */
     .select('*')
     .eq('school_id', schoolId)
     .eq('day_of_week', dayOfWeek)
@@ -83,7 +83,7 @@ export async function getTeacherClassSessions(teacherId: string) {
   const { data, error } = await supabase
     .from('class_sessions')
     .select('*')
-    .eq('teacher_id', teacherId)
+    .eq('started_by', teacherId)
     .eq('is_active', true)
     .order('day_of_week')
     .order('period_id')
@@ -111,7 +111,7 @@ export async function getTeacherTodaySchedule(teacherId: string) {
         duration_minutes
       )
     `)
-    .eq('teacher_id', teacherId)
+    .eq('started_by', teacherId)
     .eq('day_of_week', today)
     .eq('is_active', true)
     .order('period_id')
@@ -130,7 +130,7 @@ export async function getCurrentPeriod(schoolId: string) {
   const dayOfWeek = now.getDay()
 
   const { data, error } = await supabase
-    .from('schedule_templates')
+    .from('day_templates') /* TODO: Review if periods table is needed */
     .select('*')
     .eq('school_id', schoolId)
     .eq('day_of_week', dayOfWeek)

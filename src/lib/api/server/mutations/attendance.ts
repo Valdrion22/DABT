@@ -33,10 +33,10 @@ export async function submitAttendanceBulk(scans: unknown[]) {
 
     // Get teacher info from users table
     const { data: teacher } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id, person_id')
       .eq('id', session.user.id)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .single();
 
     if (!teacher) {
@@ -129,10 +129,10 @@ export async function getStudentAttendanceHistory(
 
     // Get teacher's school from users table
     const { data: teacher } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
       .eq('id', session.user.id)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .single();
 
     if (!teacher) {
@@ -157,7 +157,7 @@ export async function getStudentAttendanceHistory(
     const { data, error } = await supabase
       .from('scan_events')
       .select('*')
-      .eq('person_id', student.id)
+      .eq('id', student.id)
       .eq('school_id', teacher.school_id)
       .gte('timestamp', startDate.toISOString())
       .order('timestamp', { ascending: false });

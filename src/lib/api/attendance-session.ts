@@ -164,7 +164,8 @@ export async function saveAttendance(
     console.error('❌ Save attendance error:', error);
     return {
       success: false,
-      sessionId: sessionId || 'Failed to save attendance'
+      sessionId: sessionId || '',
+      message: 'Failed to save attendance'
     };
   }
 }

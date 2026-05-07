@@ -71,6 +71,8 @@ export function EditPeriodModal({
 }: EditPeriodModalProps) {
   const [newStatus, setNewStatus] = useState<string>('');
   const [notes, setNotes] = useState('');
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
 
   const queryClient = useQueryClient();
 

@@ -24,9 +24,9 @@ interface IncidentListProps {
 }
 
 export function IncidentList({ incidents, isLoading = false, onIncidentClick }: IncidentListProps) {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [filter, setFilter] = useState<'all' | 'positive' | 'negative'>('all');
-  const [search, setSearch] = useState<'all' | 'positive' | 'negative'>('all');
+  const [search, setSearch] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredIncidents = incidents.filter((incident) => {

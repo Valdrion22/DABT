@@ -27,7 +27,7 @@ export const getAttendanceLogs = cache(async (filters?: {
     }
     
     let query = supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select(`
         *,
         students (
@@ -104,7 +104,7 @@ export const getScanSessions = cache(async (filters?: {
     }
     
     let query = supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .select(`
         *,
         teachers:teacher_id (
@@ -116,7 +116,7 @@ export const getScanSessions = cache(async (filters?: {
       .eq('school_id', schoolId);
     
     if (filters?.teacherId) {
-      query = query.eq('teacher_id', filters.teacherId);
+      query = query.eq('started_by', filters.teacherId);
     }
     
     if (filters?.status) {
@@ -175,7 +175,7 @@ export const getTodayAttendanceSummary = cache(async () => {
     
     // Get today's attendance logs
     const { data: logs } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select('status')
       .eq('school_id', schoolId)
       .gte('scanned_at', startOfDay)
@@ -245,7 +245,7 @@ export const getStudentAttendanceHistory = cache(async (studentId: number, days:
     startDate.setDate(startDate.getDate() - days);
     
     const { data, error } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select(`
         *,
         scan_sessions (
@@ -298,7 +298,7 @@ export const getAttendanceByGrade = cache(async () => {
     
     // Get today's attendance
     const { data: attendance } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select('student_id, status')
       .eq('school_id', schoolId)
       .gte('scanned_at', startOfDay)
@@ -367,10 +367,10 @@ export async function getActiveSession() {
     
     // Get teacher info from users table
     const { data: teacher } = await (supabase
-      .from('users') as any)
+      .from('profiles') as any)
       .select('id, person_id')
-      .eq('id', user.id)
-      .eq('role', 'teacher')
+      .eq('auth_user_id', user.id)
+      .eq('active_role', 'teacher')
       .single();
     
     if (!teacher) {
@@ -379,10 +379,10 @@ export async function getActiveSession() {
     
     // Get active session
     const { data, error } = await supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .select('*')
       .eq('school_id', schoolId)
-      .eq('teacher_id', teacher.id)
+      .eq('started_by', teacher.id)
       .eq('status', 'active')
       .order('started_at', { ascending: false })
       .limit(1)

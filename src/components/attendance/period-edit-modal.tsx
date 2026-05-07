@@ -81,6 +81,7 @@ export function PeriodEditModal({
   const visibleCurrentStatus = normalizeAttendanceStatus(currentStatus);
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus>(visibleCurrentStatus);
   const [reason, setReason] = useState('');
+  const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

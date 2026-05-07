@@ -17,9 +17,9 @@ export async function POST(request: NextRequest) {
 
     // Get user data
     const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select('role, school_id, full_name_en, full_name_ar')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role, school_id, full_name_en, full_name_ar')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (userError || !userData) {
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     if (based_on_incidents && based_on_incidents.length > 0) {
       const { data: incidents } = await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('type')
         .in('id', based_on_incidents)
         .eq('is_honorable', true);
@@ -149,9 +149,9 @@ export async function GET(request: NextRequest) {
 
     // Get user data
     const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select('school_id, role, person_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role, person_id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (userError || !userData) {
@@ -224,9 +224,9 @@ export async function PATCH(request: NextRequest) {
 
     // Verify user is principal
     const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select('role, school_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('role:active_role, school_id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (userError || !userData || userData.role !== 'principal') {

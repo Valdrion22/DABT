@@ -15,7 +15,7 @@ export async function getAttendanceEvents(filters: HistoryFilters): Promise<Hist
 
   try {
     let query = supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .select(`
         id,
         school_id,
@@ -37,7 +37,7 @@ export async function getAttendanceEvents(filters: HistoryFilters): Promise<Hist
     }
 
     if (filters.teacherId) {
-      query = query.eq('teacher_id', String(filters.teacherId));
+      query = query.eq('started_by', String(filters.teacherId));
     }
 
     if (filters.dateRange === 'today') {

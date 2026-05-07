@@ -11,9 +11,9 @@ export default async function StudentsSearchPage() {
   if (!user) redirect('/login');
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('role, school_id')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('role:active_role, school_id')
+    .eq('auth_user_id', user.id)
     .single() as { data: { role: string; school_id: string | null } | null };
 
   if (!userData || userData.role !== 'attendance_officer' || !userData.school_id) {

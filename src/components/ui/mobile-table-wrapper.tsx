@@ -19,8 +19,7 @@ export function MobileTableWrapper({
   children,
   className = '',
 }: MobileTableWrapperProps) {
-  const { t, language } = useLanguage();
-  const isRTL = language === 'ar';
+  const { t, language, isRTL } = useTranslation();
   const [showHint, setShowHint] = useState(true);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);

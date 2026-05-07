@@ -23,9 +23,9 @@ export async function POST(request: NextRequest) {
     
     // Get user details
     const { data: userDetails } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
     
     if (!userDetails) {
@@ -56,7 +56,6 @@ export async function POST(request: NextRequest) {
         reasonDetails,
         priority,
         location,
-        expectedArrivalMinutes,
       });
       
       return NextResponse.json(result, { status: result.ok ? 200 : 400 });

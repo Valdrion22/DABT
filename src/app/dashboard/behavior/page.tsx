@@ -1,8 +1,6 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { getRecentBehaviorIncidents } from '@/lib/queries/behavior';
-import { getStudents, getCurrentUserSchoolId } from '@/lib/queries/students';
 import { BehaviorClient } from './behavior-client';
 import BehaviorLoading from './loading';
 
@@ -17,15 +15,57 @@ async function BehaviorData() {
     redirect('/auth/login');
   }
 
-  const schoolId = await getCurrentUserSchoolId();
+  // Get user's school ID from profile
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('school_id')
+    .eq('auth_user_id', user.id)
+    .single();
+
+  if (!profile?.school_id) {
+    redirect('/auth/login');
+  }
+
+  const schoolId = profile.school_id;
   
-  const [incidents, students] = await Promise.all([
-    getRecentBehaviorIncidents(schoolId, 50),
-    getStudents(schoolId),
+  // Fetch behavior incidents and students using new schema
+  const [incidentsResult, studentsResult] = await Promise.all([
+    supabase
+      .from('behavior_records')
+      .select(`
+        *,
+        students!inner (
+          id,
+          full_name_en,
+          full_name_ar,
+          student_number,
+          photo_url,
+          grades(name),
+          classes(name),
+          sections(name)
+        ),
+        profiles!behavior_records_recorded_by_fkey (
+          id,
+          full_name_en,
+          full_name_ar
+        )
+      `)
+      .eq('school_id', schoolId)
+      .order('occurred_at', { ascending: false })
+      .limit(50),
+    supabase
+      .from('students')
+      .select('*, grades(name), classes(name), sections(name)')
+      .eq('school_id', schoolId)
+      .eq('is_active', true)
+      .order('full_name_ar')
   ]);
 
+  const incidents = incidentsResult.data || [];
+  const students = studentsResult.data || [];
+
   return (
-    <BehaviorClient incidents={incidents || []} students={students as any || []} />
+    <BehaviorClient incidents={incidents as any || []} students={students as any || []} />
   );
 }
 

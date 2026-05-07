@@ -52,6 +52,7 @@ export function StudentAffairsDashboard({
   userName = 'User',
   userNameAr = 'المستخدم',
   schoolId = '',
+  userId = '',
   role = 'student_affairs',
 }: StudentAffairsDashboardProps) {
   const router = useRouter();
@@ -60,6 +61,7 @@ export function StudentAffairsDashboard({
   // Enable unified realtime for Student Affairs
   useUnifiedRealtime({
     schoolId: schoolId || '',
+    userId: userId || '',
     role: role || 'student_affairs',
   });
 
@@ -151,9 +153,9 @@ export function StudentAffairsDashboard({
       
       if (!printLogs) return [];
       
-      return printLogs.map(log => ({
+      return printLogs.map((log: any) => ({
         type: 'print' as const,
-        student: log.students.full_name_ar,
+        student: log.students?.full_name_ar || 'Unknown',
         timestamp: log.printed_at,
         action: 'QR Code Printed',
         actionAr: 'طُبع رمز QR'

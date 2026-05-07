@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 
     // Get teacher info
     const { data: teacher, error: teacherError } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
       .eq('id', session.user.id)
       .single();

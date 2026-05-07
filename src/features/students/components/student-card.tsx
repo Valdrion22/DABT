@@ -1,7 +1,7 @@
 'use client';
 
 import { Award, AlertTriangle, TrendingUp, History } from 'lucide-react';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 
 type Student = Database['public']['Tables']['students']['Row'];
 
@@ -53,14 +53,16 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
   const initials = student.full_name_en
     ?.split(' ')
     .slice(0, 2)
-    .map((n) => n[0])
+    .map((n: string) => n[0])
     .join('') || 'ST';
 
   // Gender display
-  const genderDisplay = {
+  const genderDisplay: Record<string, { en: string; ar: string }> = {
     male: { en: 'Male', ar: 'ذكر' },
     female: { en: 'Female', ar: 'أنثى' },
-  }[student.gender] || { en: 'N/A', ar: 'غير محدد' };
+  };
+  
+  const displayGender = genderDisplay[student.gender] || { en: 'N/A', ar: 'غير محدد' };
 
   return (
     <button
@@ -97,7 +99,7 @@ export function StudentCard({ student, onClick }: StudentCardProps) {
             <span className="text-blue-700 font-bold text-xs">Section {student.section}</span>
           </div>
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100">
-            <span className="text-slate-700 font-bold text-xs">{genderDisplay.en}</span>
+            <span className="text-slate-700 font-bold text-xs">{displayGender.en}</span>
           </div>
         </div>
 

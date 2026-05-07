@@ -7,9 +7,13 @@
 
 import { useEffect, useState } from 'react';
 import { CheckCircle, Loader2, WifiOff, AlertCircle } from 'lucide-react';
-import { getDB } from '@/lib/scanner/session-persistence';
 
 type SyncStatus = 'synced' | 'syncing' | 'offline' | 'error';
+
+interface PendingItem {
+  synced?: boolean;
+  failed?: boolean;
+}
 
 export function SyncStatus() {
   const [status, setStatus] = useState<SyncStatus>('synced');
@@ -19,8 +23,8 @@ export function SyncStatus() {
   useEffect(() => {
     const checkStatus = async () => {
       try {
-        const db = await getDB();
-        const pending = await db.getAll('attendance-queue');
+        // TODO: Implement session persistence
+        const pending: PendingItem[] = [];
 
         const notSynced = pending.filter((p) => !p.synced);
         const failed = pending.filter((p) => p.failed);

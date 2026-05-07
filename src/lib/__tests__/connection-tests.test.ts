@@ -9,17 +9,32 @@
  * Run with: npm test -- --testPathPattern="connection-tests"
  */
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
+import { describe, it, expect } from '@jest/globals';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:54321';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'your-service-key';
-const TURSO_URL = process.env.TURSO_URL || 'http://localhost:8080';
-const TURSO_TOKEN = process.env.TURSO_TOKEN || 'test-token';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+const TURSO_URL = process.env.TURSO_URL;
+const TURSO_TOKEN = process.env.TURSO_TOKEN;
 
-describe('Supabase Connection Tests', () => {
+const SUPABASE_READY = Boolean(SUPABASE_URL && SUPABASE_SERVICE_KEY);
+const TURSO_READY = Boolean(TURSO_URL && TURSO_URL.includes('libsql') && TURSO_TOKEN);
+
+const describeIfSupabase = SUPABASE_READY ? describe : describe.skip;
+const describeIfTurso = TURSO_READY ? describe : describe.skip;
+
+if (!SUPABASE_READY) {
+   
+  console.warn('[integration] SUPABASE env not set; Supabase suites will be skipped');
+}
+if (!TURSO_READY) {
+   
+  console.warn('[integration] TURSO env not set; Turso suites will be skipped');
+}
+
+describeIfSupabase('Supabase Connection Tests', () => {
   it('should connect to Supabase with service role key', async () => {
     const { createClient } = await import('@supabase/supabase-js');
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_KEY!);
 
     const { data, error } = await supabase.from('schools').select('id').limit(1);
 
@@ -29,7 +44,7 @@ describe('Supabase Connection Tests', () => {
 
   it('should enforce RLS policies for authenticated users', async () => {
     const { createClient } = await import('@supabase/supabase-js');
-    const supabase = createClient(SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'test-anon-key');
+    const supabase = createClient(SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'test-anon-key');
 
     const { data, error } = await supabase.from('students').select('id, school_id').limit(1);
 
@@ -42,7 +57,7 @@ describe('Supabase Connection Tests', () => {
 
   it('should target correct schemas from current.sql', async () => {
     const { createClient } = await import('@supabase/supabase-js');
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_KEY!);
 
     const expectedTables = [
       'schools', 'users', 'students', 'teachers', 'class_sessions',
@@ -58,36 +73,31 @@ describe('Supabase Connection Tests', () => {
 
   it('should have RLS policies enabled on all tables', async () => {
     const { createClient } = await import('@supabase/supabase-js');
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_KEY!);
 
     const { data: policies } = await supabase.rpc('check_rls_enabled');
 
-    if (data && Array.isArray(data)) {
-      const tablesWithoutRls = data.filter((p: any) => !p.rls_enabled);
+    if (policies && Array.isArray(policies)) {
+      const tablesWithoutRls = policies.filter((p: any) => !p.rls_enabled);
       expect(tablesWithoutRls).toHaveLength(0);
     }
   });
 });
 
-describe('Turso Connection Tests', () => {
+describeIfTurso('Turso Connection Tests', () => {
   it('should initialize libsql client with correct URL and auth', async () => {
-    if (!TURSO_URL.includes('libsql')) {
-      console.warn('Skipping Turso tests - not configured');
-      return;
-    }
-
     const { createClient } = await import('@libsql/client');
     const turso = createClient({
-      url: TURSO_URL,
-      authToken: TURSO_TOKEN,
+      url: TURSO_URL!,
+      authToken: TURSO_TOKEN!,
     });
 
     expect(turso).toBeDefined();
   });
 
   it('should enable WAL mode for Turso database', async () => {
-    if (!TURSO_URL.includes('libsql')) {
-      console.warn('Skipping Turso tests - not configured');
+    if (!TURSO_URL || !TURSO_TOKEN) {
+      console.warn('Skipping Turso WAL test - not configured');
       return;
     }
 
@@ -104,8 +114,8 @@ describe('Turso Connection Tests', () => {
   });
 
   it('should replicate Supabase tables in Turso', async () => {
-    if (!TURSO_URL.includes('libsql')) {
-      console.warn('Skipping Turso tests - not configured');
+    if (!TURSO_URL || !TURSO_TOKEN) {
+      console.warn('Skipping Turso replication test - not configured');
       return;
     }
 
@@ -121,17 +131,18 @@ describe('Turso Connection Tests', () => {
       try {
         await turso.execute({ sql: `SELECT 1 FROM ${table} LIMIT 1;` });
       } catch {
+         
         console.warn(`Table ${table} may not exist in Turso`);
       }
     }
   });
 });
 
-describe('Cache Performance Tests', () => {
+describeIfSupabase('Cache Performance Tests', () => {
   it('should achieve >90% cache hit ratio for hot queries', async () => {
     const { getCached } = await import('@/lib/cache/turso');
     const { createClient } = await import('@supabase/supabase-js');
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_KEY!);
 
     const schoolId = 'test-school-id';
     const hotQueryKey = 'dashboard_stats';
@@ -181,7 +192,7 @@ describe('Cache Performance Tests', () => {
   });
 });
 
-describe('Latency Performance Tests', () => {
+describeIfSupabase('Latency Performance Tests', () => {
   it('should achieve p95 ≤ 200ms for cached reads', async () => {
     const latencies: number[] = [];
     const iterations = 100;
@@ -200,7 +211,7 @@ describe('Latency Performance Tests', () => {
 
   it('should achieve p95 ≤ 800ms for direct Supabase reads', async () => {
     const { createClient } = await import('@supabase/supabase-js');
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_KEY!);
     const latencies: number[] = [];
     const iterations = 50;
 
@@ -217,7 +228,8 @@ describe('Latency Performance Tests', () => {
   }, 60000);
 
   it('should achieve p95 ≤ 400ms for Turso reads under 1k rps', async () => {
-    if (!TURSO_URL.includes('libsql')) {
+    if (!TURSO_READY || !TURSO_URL || !TURSO_TOKEN) {
+       
       console.warn('Skipping Turso latency test - not configured');
       return;
     }
@@ -246,16 +258,16 @@ describe('Latency Performance Tests', () => {
   }, 30000);
 });
 
-describe('Schema Validation Tests', () => {
+describeIfSupabase('Schema Validation Tests', () => {
   it('should have all tables from current.sql accessible via Supabase client', async () => {
     const { createClient } = await import('@supabase/supabase-js');
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_KEY!);
 
     const tablesInSchema = [
       'academic_years', 'achievement_certificates', 'administrative_referrals',
       'alert_log', 'analytics_snapshots', 'attendance_audit_log',
       'attendance_logs', 'audit_trail', 'behavior_incidents',
-      'card_print_log', 'class_sessions', 'daily_attendance_summary',
+      'card_print_log', 'class_sessions', 'attendance_daily_summary',
       'data_modifications', 'encrypted_fields', 'encryption_keys',
       'exit_cards', 'exit_destinations', 'exit_notifications',
       'exit_requests', 'health_card_templates', 'health_cards',

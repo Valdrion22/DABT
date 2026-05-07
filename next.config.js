@@ -37,7 +37,7 @@ const nextConfig = {
   ],
 
   /**
-   * 🚀 NVIDIA-LEVEL PERFORMANCE OPTIMIZATIONS
+   * Performance options
    */
   reactStrictMode: false, // Disable in dev for faster renders
   generateEtags: false, // Skip ETag generation in dev
@@ -45,17 +45,25 @@ const nextConfig = {
   poweredByHeader: false,
   
   /**
-   * Optimized headers for network access and camera
+   * Security headers for production and development
    */
   async headers() {
     try {
+      const isDev = process.env.NODE_ENV === 'development';
+      
+      // In development, allow local network IPs for testing
+      // In production, restrict to same origin
+      const allowedOrigins = isDev 
+        ? process.env.ALLOWED_DEV_ORIGINS || 'http://localhost:3000'
+        : process.env.NEXT_PUBLIC_APP_URL || 'https://dabtedu.vercel.app';
+
       return [
         {
-          source: '/:path*',
+          source: '/api/:path*',
           headers: [
             {
               key: 'Access-Control-Allow-Origin',
-              value: '*'
+              value: allowedOrigins
             },
             {
               key: 'Access-Control-Allow-Methods',
@@ -63,9 +71,58 @@ const nextConfig = {
             },
             {
               key: 'Access-Control-Allow-Headers',
-              value: 'X-Requested-With, Content-Type, Authorization'
+              value: 'X-Requested-With, Content-Type, Authorization, X-CSRF-Token'
+            },
+            {
+              key: 'Access-Control-Allow-Credentials',
+              value: 'true'
             },
           ],
+        },
+        {
+          source: '/:path*',
+          headers: [
+            {
+              key: 'X-Frame-Options',
+              value: 'DENY'
+            },
+            {
+              key: 'X-Content-Type-Options',
+              value: 'nosniff'
+            },
+            {
+              key: 'X-XSS-Protection',
+              value: '1; mode=block'
+            },
+            {
+              key: 'Referrer-Policy',
+              value: 'strict-origin-when-cross-origin'
+            },
+            {
+              key: 'Permissions-Policy',
+              value: 'camera=(self), microphone=(), geolocation=(), payment=()'
+            },
+            // HSTS: Force HTTPS in production
+            ...(process.env.NODE_ENV === 'production' ? [{
+              key: 'Strict-Transport-Security',
+              value: 'max-age=31536000; includeSubDomains; preload'
+            }] : []),
+            // Content Security Policy
+            {
+              key: 'Content-Security-Policy',
+              value: [
+                "default-src 'self'",
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // unsafe-eval needed for Next.js dev
+                "style-src 'self' 'unsafe-inline'",
+                "img-src 'self' data: blob: https:",
+                "font-src 'self' data:",
+                "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+                "frame-ancestors 'none'",
+                "base-uri 'self'",
+                "form-action 'self'",
+              ].join('; ')
+            },
+          ].filter(Boolean),
         },
         {
           source: '/dashboard/scanner/:path*',
@@ -84,7 +141,7 @@ const nextConfig = {
   },
   
   /**
-   * 🔥 EXTREME PERFORMANCE OPTIMIZATIONS
+   * Experimental Next.js options
    */
   experimental: {
     optimizePackageImports: [
@@ -102,7 +159,7 @@ const nextConfig = {
   },
   
   /**
-   * 💨 ULTRA-FAST DEV MODE SETTINGS
+   * Dev-mode settings
    */
   onDemandEntries: {
     maxInactiveAge: 120 * 1000, // 2 minutes - keep pages hot
@@ -196,10 +253,6 @@ const nextConfig = {
     removeConsole: process.env.NODE_ENV === 'production' ? {
       exclude: ['error', 'warn'],
     } : false,
-  },
-  
-  typescript: {
-    ignoreBuildErrors: true, // Database type imports cause module errors - non-blocking
   },
   
   images: {

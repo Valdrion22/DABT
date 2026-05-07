@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/contexts/auth-context';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 import { useTranslation } from '@/lib/i18n';
 import { BehaviorStats } from '@/features/behavior/components/dashboard/behavior-stats';
 import { IncidentList } from '@/features/behavior/components/dashboard/incident-list';
@@ -61,6 +61,7 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
 
   useUnifiedRealtime({
     schoolId: session?.schoolId ?? '',
+    userId: session?.userId ?? '',
     role: session?.role ?? 'teacher',
   });
 
@@ -72,7 +73,7 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
       
       const supabase = createClient();
       const { data, error } = await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select('*')
         .eq('school_id', session.schoolId)
         .order('incident_time', { ascending: false })

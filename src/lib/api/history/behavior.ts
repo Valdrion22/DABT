@@ -15,7 +15,7 @@ export async function getBehaviorEvents(filters: HistoryFilters): Promise<Histor
 
   try {
     let query = supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select(`
         id,
         school_id,
@@ -65,7 +65,8 @@ export async function getBehaviorEvents(filters: HistoryFilters): Promise<Histor
         const studentName = incident.students?.full_name_en || incident.students?.full_name_ar || 'Unknown';
         const grade = incident.students?.grade;
         const section = incident.students?.section;
-        const classInfo = grade && section ? `Grade ${grade}${section}` : 'level_1' ? 'Level 1' :
+        const classInfo = grade && section ? `Grade ${grade}${section}` : 'Unknown';
+  const severityLabel = 'Medium'; // TODO: Get from data
                               incident.severity_level === 'level_2' ? 'Level 2' :
                               incident.severity_level === 'level_3' ? 'Level 3' : 'Unknown';
 

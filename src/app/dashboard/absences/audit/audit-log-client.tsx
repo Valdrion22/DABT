@@ -45,6 +45,7 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
     endDate: new Date().toISOString().split('T')[0],
     studentSearch: '',
     oldStatus: '',
+    newStatus: '',
   });
   const [page, setPage] = useState(1);
   const pageSize = 20;
@@ -105,7 +106,7 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
       
       if (userIds.length > 0) {
         const { data: usersData } = await supabase
-          .from('users')
+          .from('profiles')
           .select('id, full_name_ar, full_name_en')
           .in('id', userIds);
         

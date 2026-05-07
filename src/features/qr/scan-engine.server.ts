@@ -29,9 +29,9 @@ export async function scanDabtQr({
   }
 
   const { data: userProfile, error: profileError } = await (supabase as any)
-    .from('users')
-    .select('role, school_id')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('role:active_role, school_id')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (profileError || !userProfile) {

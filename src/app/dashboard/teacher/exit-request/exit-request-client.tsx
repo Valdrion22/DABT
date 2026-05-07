@@ -38,6 +38,7 @@ export function ExitRequestClient() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [requests, setRequests] = useState<ExitRequest[]>([]);
   const [selectedDestination, setSelectedDestination] = useState<string>('');
+  const [destinations, setDestinations] = useState<any[]>([]);
   const [mode, setMode] = useState<'create' | 'return'>('create');
 
   // Load destinations

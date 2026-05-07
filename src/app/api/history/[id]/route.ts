@@ -8,10 +8,11 @@ import { getAttendanceDetailById } from '@/lib/api/history';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   try {
-    const { id } = params;
+    const { id } = await params;
     const detail = await getAttendanceDetailById(id);
 
     if (!detail) {

@@ -112,7 +112,7 @@ export function useSupabaseAuth(): AuthHook {
       subscription.unsubscribe();
       mounted = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []); // Empty deps - only run once
 
   const signOut = async () => {

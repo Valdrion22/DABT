@@ -98,12 +98,12 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
   const getCountdown = (cls: ScheduleClass): string => {
     if (cls.status !== 'upcoming') return '';
     const now = new Date();
-    const [startHour, startMin] = cls.startTime.split(':').map(Number);
+    const [startHour, startMin] = cls.start_time.split(':').map(Number);
     const startMinutes = startHour * 60 + startMin;
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
     const diff = startMinutes - currentMinutes;
     
-    if (diff < 0) return 'ar' ? `يبدأ خلال ${diff} دقيقة` : `Starts in ${diff} min`;
+    if (diff < 0) return language === 'ar' ? `يبدأ خلال ${Math.abs(diff)} دقيقة` : `Starts in ${Math.abs(diff)} min`;
     const hours = Math.floor(diff / 60);
     const mins = diff % 60;
     return language === 'ar' ? `يبدأ خلال ${hours}س ${mins}د` : `Starts in ${hours}h ${mins}m`;

@@ -2,18 +2,21 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Search, Loader2, Sparkles } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useSmartStudents } from '@/lib/intelligence/smart-student-loader';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 import { useTranslation } from '@/lib/i18n';
+import { SkeletonGrid } from '@/components/ui/skeleton';
+import { useSearchKeyboardShortcuts, useWizardKeyboardShortcuts } from '@/lib/hooks/useKeyboardShortcuts';
+import { useSelectionHaptic } from '@/lib/hooks/useHapticFeedback';
 
 type Student = Database['public']['Tables']['students']['Row'];
 
 interface Step1StudentProps {
   mode: 'single' | 'group';
-  selectedIds: number[];
-  onToggle: (id: number) => void;
+  selectedIds: string[];
+  onToggle: (id: string) => void;
   onContinue: () => void;
 }
 
@@ -23,14 +26,22 @@ export function Step1Student({
   onToggle, 
   onContinue
 }: Step1StudentProps) {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentTeacherClass, setCurrentTeacherClass] = useState<{ grade: number; section: string } | null>(null);
   const [teacherId, setTeacherId] = useState<string | undefined>();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const { onToggle: hapticToggle } = useSelectionHaptic();
   
   // Filters
   const [selectedGrade, setSelectedGrade] = useState<number | 'all'>('all');
   const [selectedSection, setSelectedSection] = useState<string | 'all'>('all');
+
+  // Keyboard shortcuts
+  useSearchKeyboardShortcuts({
+    onFocus: () => searchInputRef.current?.focus(),
+  });
 
   // Debounce search
   useEffect(() => {
@@ -117,7 +128,14 @@ export function Step1Student({
     [students]
   );
 
+  // Calculate if user can continue (must be declared before use in keyboard shortcuts)
   const canContinue = selectedIds.length > 0;
+
+  // Keyboard shortcuts (must come after canContinue declaration)
+  useWizardKeyboardShortcuts({
+    onContinue: mode === 'group' && canContinue ? onContinue : undefined,
+    canContinue: mode === 'group' && selectedIds.length > 0,
+  });
 
   const getInitials = (nameAr: string | null) => {
     if (!nameAr) return '؟';
@@ -129,7 +147,9 @@ export function Step1Student({
   };
 
   // Auto-advance for single mode
-  const handleStudentClick = (id: number) => {
+  const handleStudentClick = (id: string) => {
+    hapticToggle(selectedIds.includes(id));
+    
     if (mode === 'single') {
       onToggle(id);
       // Auto-advance after brief delay for visual feedback
@@ -175,15 +195,21 @@ export function Step1Student({
         transition={{ delay: 0.2 }}
       >
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none z-10" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none z-10" aria-hidden="true" />
           <input
+            ref={searchInputRef}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or ID..."
             className="w-full pl-12 pr-5 py-4 bg-white border-0 rounded-2xl shadow-[0_4px_0_0_#E5E5E5] focus:shadow-[0_6px_0_0_#E5E5E5] focus:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all text-lg placeholder:text-gray-400"
+            aria-label="Search students by name or ID"
+            role="searchbox"
           />
         </div>
+        <p className="text-xs text-gray-500 mt-2" role="status" aria-live="polite">
+          Press <kbd className="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono">Cmd+K</kbd> or <kbd className="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono">/</kbd> to focus search
+        </p>
       </motion.div>
 
       {/* Filters */}
@@ -192,6 +218,8 @@ export function Step1Student({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.25 }}
         className="flex gap-3"
+        role="group"
+        aria-label="Filter students by grade and section"
       >
         {/* Grade Filter */}
         <div className="flex-1">
@@ -199,6 +227,7 @@ export function Step1Student({
             value={selectedGrade}
             onChange={(e) => setSelectedGrade(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
             className="w-full px-4 py-3 bg-white border-0 rounded-xl shadow-[0_2px_0_0_#E5E5E5] focus:shadow-[0_4px_0_0_#E5E5E5] focus:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all text-base font-semibold text-gray-700"
+            aria-label="Filter by grade"
           >
             <option value="all">All Grades</option>
             {availableGrades.map(grade => (
@@ -216,6 +245,7 @@ export function Step1Student({
             value={selectedSection}
             onChange={(e) => setSelectedSection(e.target.value)}
             className="w-full px-4 py-3 bg-white border-0 rounded-xl shadow-[0_2px_0_0_#E5E5E5] focus:shadow-[0_4px_0_0_#E5E5E5] focus:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all text-base font-semibold text-gray-700"
+            aria-label="Filter by section"
           >
             <option value="all">All Sections</option>
             {availableSections.map(section => (
@@ -255,7 +285,17 @@ export function Step1Student({
         </motion.div>
       )}
 
-      {/* Student List */}
+      {/* Student List - Replace loading spinner with skeleton */}
+      {isLoading && (
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+        >
+          <SkeletonGrid count={8} columns={4} itemClassName="h-32" />
+        </motion.div>
+      )}
+
       {!isLoading && !error && filteredStudents.length > 0 && (
         <motion.div 
           initial={{ opacity: 0 }}
@@ -283,11 +323,15 @@ export function Step1Student({
                   whileHover={{ scale: 1.05, y: -4 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => handleStudentClick(student.id)}
-                  className={`w-full rounded-2xl p-4 transition-all border-0 flex flex-col items-center text-center ${
+                  className={`w-full rounded-2xl p-4 transition-all border-0 flex flex-col items-center text-center min-h-[44px] ${
                     isSelected
                       ? 'bg-gradient-to-br from-purple-500 to-purple-600 text-white shadow-[0_6px_0_0_#7E22CE]'
                       : 'bg-white shadow-[0_4px_0_0_#E5E5E5] hover:shadow-[0_6px_0_0_#E5E5E5]'
-                  }`}
+                  } focus:outline-none focus:ring-4 focus:ring-purple-500/30`}
+                  aria-label={`${isSelected ? 'Deselect' : 'Select'} student ${student?.full_name_ar || student.full_name_en}`}
+                  aria-pressed={isSelected}
+                  role="button"
+                  tabIndex={0}
                 >
                   <div className="relative mb-3">
                     <motion.div 
@@ -296,6 +340,7 @@ export function Step1Student({
                       }`}
                       animate={isSelected ? { rotate: [0, -10, 10, 0] } : {}}
                       transition={{ duration: 0.5 }}
+                      aria-hidden="true"
                     >
                       {initials}
                     </motion.div>
@@ -307,6 +352,7 @@ export function Step1Student({
                           exit={{ scale: 0, rotate: 180 }}
                           transition={{ type: "spring", bounce: 0.5 }}
                           className="absolute -top-1 -right-1"
+                          aria-hidden="true"
                         >
                           <CheckCircle2 className="w-6 h-6 text-white" strokeWidth={2.5} fill="currentColor" />
                         </motion.div>
@@ -345,11 +391,13 @@ export function Step1Student({
               disabled={!canContinue || isLoading}
               whileHover={canContinue ? { scale: 1.02, y: -2 } : {}}
               whileTap={canContinue ? { scale: 0.98 } : {}}
-              className={`w-full py-5 rounded-2xl font-bold text-lg transition-all border-0 ${
+              className={`w-full py-5 rounded-2xl font-bold text-lg transition-all border-0 min-h-[44px] ${
                 canContinue && !isLoading
                   ? 'bg-gradient-to-r from-purple-500 to-purple-600 text-white shadow-[0_6px_0_0_#7E22CE] hover:shadow-[0_8px_0_0_#7E22CE] active:shadow-[0_3px_0_0_#7E22CE]'
                   : 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-[0_4px_0_0_#D1D5DB]'
-              }`}
+              } focus:outline-none focus:ring-4 focus:ring-purple-500/30`}
+              aria-label={canContinue ? `Continue with ${selectedIds.length} selected student${selectedIds.length > 1 ? 's' : ''}` : 'Select at least one student to continue'}
+              aria-disabled={!canContinue || isLoading}
             >
               {canContinue 
                 ? `Continue with ${selectedIds.length} student${selectedIds.length > 1 ? 's' : ''}`

@@ -1,18 +1,21 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Loader2, User, Check } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { Search, User, Check } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useInstantStudents } from '@/lib/hooks/use-data';
 import { useTranslation } from '@/lib/i18n';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
+import { SkeletonGrid } from '@/components/ui/skeleton';
+import { useSearchKeyboardShortcuts } from '@/lib/hooks/useKeyboardShortcuts';
+import { useSelectionHaptic } from '@/lib/hooks/useHapticFeedback';
 
 type Student = Database['public']['Tables']['students']['Row'];
 
 interface Step1StudentProps {
-  selectedStudentId: number | null;
-  onSelectStudent: (id: number) => void;
+  selectedStudentId: string | null;
+  onSelectStudent: (id: string) => void;
   onContinue: () => void;
 }
 
@@ -21,12 +24,20 @@ export function Step1Student({
   onSelectStudent,
   onContinue,
 }: Step1StudentProps) {
-  const { t, language } = useLanguage();
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentTeacherClass, setCurrentTeacherClass] = useState<{ grade: number; section: string } | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<number | 'all'>('all');
   const [selectedSection, setSelectedSection] = useState<string | 'all'>('all');
   const [teacherId, setTeacherId] = useState<string | undefined>();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const { onToggle: hapticToggle } = useSelectionHaptic();
+
+  // Keyboard shortcuts
+  useSearchKeyboardShortcuts({
+    onFocus: () => searchInputRef.current?.focus(),
+  });
 
   // Debounce search input
   useEffect(() => {
@@ -53,7 +64,7 @@ export function Step1Student({
         const { data: scheduleData } = await supabase
           .from('schedules')
           .select('grade, section')
-          .eq('teacher_id', user.id)
+          .eq('started_by', user.id)
           .eq('day_of_week', dayOfWeek)
           .lte('start_time', currentTime)
           .gte('end_time', currentTime)
@@ -84,9 +95,9 @@ export function Step1Student({
       supabase.auth.getUser().then(({ data: { user } }) => {
         if (!user) return;
         supabase
-          .from('users')
+          .from('profiles')
           .select('school_id')
-          .eq('id', user.id)
+          .eq('auth_user_id', user.id)
           .single<{ school_id: string }>()
           .then(({ data: userData }) => {
             if (!userData?.school_id) return;
@@ -104,7 +115,10 @@ export function Step1Student({
     }
   }, [fromCache, isFetching, fetchedStudents.length]);
   
-  const students = useMemo(() => cachedStudents.length > 0 ? cachedStudents : fetchedStudents, [cachedStudents, fetchedStudents]);
+  const students = useMemo<Student[]>(
+    () => (cachedStudents?.length > 0 ? cachedStudents : fetchedStudents),
+    [cachedStudents, fetchedStudents]
+  );
   const isLoading = isFetching && students.length === 0;
   const error = null;
 
@@ -131,12 +145,12 @@ export function Step1Student({
   }, [students, selectedGrade, selectedSection, debouncedSearch]);
 
   const availableGrades = useMemo(() => 
-    Array.from(new Set(students.map((s: any) => s.grade))).sort((a: any, b: any) => a - b),
+    Array.from(new Set(students.map((s: Student) => s.grade as number))).sort((a, b) => a - b),
     [students]
   );
   
   const availableSections = useMemo(() => 
-    Array.from(new Set(students.map((s: any) => s.section).filter(Boolean))).sort(),
+    Array.from(new Set(students.map((s: Student) => s.section as string).filter(Boolean))).sort(),
     [students]
   );
 
@@ -146,7 +160,8 @@ export function Step1Student({
     return parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : nameAr.substring(0, 2);
   };
 
-  const handleStudentClick = (id: number) => {
+  const handleStudentClick = (id: string) => {
+    hapticToggle(selectedStudentId === id);
     onSelectStudent(id);
     setTimeout(() => onContinue(), 350);
   };
@@ -171,17 +186,24 @@ export function Step1Student({
         className="flex gap-2.5 mb-4"
       >
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" aria-hidden="true" />
           <input
+            ref={searchInputRef}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.behaviorWizard.searchByNameOrId}
-            className="w-full pl-10 pr-4 py-3 bg-white border-2 border-gray-200 rounded-2xl focus:border-indigo-400 focus:outline-none transition-colors text-[15px] placeholder:text-gray-400"
+            className="w-full pl-10 pr-4 py-3 bg-white border-2 border-gray-200 rounded-2xl focus:border-indigo-400 focus:outline-none transition-colors text-[15px] placeholder:text-gray-400 focus:ring-4 focus:ring-indigo-500/20"
             disabled={isLoading}
+            aria-label="Search students by name or ID"
+            role="searchbox"
           />
         </div>
       </motion.div>
+
+      <p className="text-xs text-gray-500 mb-4" role="status" aria-live="polite">
+        Press <kbd className="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono">Cmd+K</kbd> or <kbd className="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono">/</kbd> to focus search
+      </p>
 
       {/* Filters */}
       <motion.div
@@ -189,12 +211,15 @@ export function Step1Student({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
         className="flex gap-2.5 mb-5"
+        role="group"
+        aria-label="Filter students by grade and section"
       >
         <select
           value={selectedGrade}
           onChange={(e) => setSelectedGrade(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
-          className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-200 rounded-xl focus:border-indigo-400 focus:outline-none transition-colors text-sm font-semibold text-gray-700"
+          className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-200 rounded-xl focus:border-indigo-400 focus:outline-none transition-colors text-sm font-semibold text-gray-700 focus:ring-4 focus:ring-indigo-500/20"
           disabled={isLoading}
+          aria-label="Filter by grade"
         >
           <option value="all">{t.behaviorWizard.allGrades}</option>
           {availableGrades.map((g) => (
@@ -206,8 +231,9 @@ export function Step1Student({
         <select
           value={selectedSection}
           onChange={(e) => setSelectedSection(e.target.value)}
-          className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-200 rounded-xl focus:border-indigo-400 focus:outline-none transition-colors text-sm font-semibold text-gray-700"
+          className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-200 rounded-xl focus:border-indigo-400 focus:outline-none transition-colors text-sm font-semibold text-gray-700 focus:ring-4 focus:ring-indigo-500/20"
           disabled={isLoading}
+          aria-label="Filter by section"
         >
           <option value="all">{t.behaviorWizard.allSections}</option>
           {availableSections.map((s) => (
@@ -220,7 +246,7 @@ export function Step1Student({
 
       {/* Error - No loading spinner, instant display */}
       {error && (
-        <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-5 text-center">
+        <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-5 text-center" role="alert">
           <p className="text-red-600 font-bold mb-1">{t.behaviorWizard.failedToLoadStudents}</p>
           <p className="text-sm text-red-500">{error}</p>
         </div>
@@ -228,11 +254,22 @@ export function Step1Student({
 
       {/* Empty */}
       {!isLoading && !error && filteredStudents.length === 0 && (
-        <div className="bg-gray-50 border-2 border-dashed border-gray-200 rounded-2xl p-10 text-center">
-          <User className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+        <div className="bg-gray-50 border-2 border-dashed border-gray-200 rounded-2xl p-10 text-center" role="status">
+          <User className="w-10 h-10 text-gray-300 mx-auto mb-3" aria-hidden="true" />
           <p className="text-gray-600 font-bold mb-1">{t.behaviorWizard.noStudentsFound}</p>
           <p className="text-gray-400 text-sm">{search ? t.behaviorWizard.tryDifferentSearch : t.behaviorWizard.noStudentsAvailable}</p>
         </div>
+      )}
+
+      {/* Student Grid - Replace loading with skeleton */}
+      {isLoading && (
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+        >
+          <SkeletonGrid count={8} columns={2} itemClassName="h-28" />
+        </motion.div>
       )}
 
       {/* Student Grid */}
@@ -253,12 +290,16 @@ export function Step1Student({
                   transition={{ delay: Math.min(index * 0.02, 0.2) }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => handleStudentClick(student.id)}
-                  className="relative group"
+                  className="relative group focus:outline-none focus:ring-4 focus:ring-indigo-500/30"
+                  aria-label={`${isSelected ? 'Deselect' : 'Select'} student ${student?.full_name_ar || student.full_name_en}`}
+                  aria-pressed={isSelected}
+                  role="button"
+                  tabIndex={0}
                 >
                   {/* 3D shadow */}
                   <div className={`absolute inset-0 rounded-2xl translate-y-[3px] ${
                     isSelected ? 'bg-indigo-300' : 'bg-gray-200'
-                  }`} />
+                  }`} aria-hidden="true" />
                   <div className={`relative rounded-2xl p-3.5 transition-all flex flex-col items-center text-center ${
                     isSelected
                       ? 'bg-indigo-500 text-white'
@@ -268,7 +309,7 @@ export function Step1Student({
                     <div className="relative mb-2.5">
                       <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm ${
                         isSelected ? 'bg-white/20 text-white' : 'bg-indigo-50 text-indigo-600'
-                      }`}>
+                      }`} aria-hidden="true">
                         {initials}
                       </div>
                       {isSelected && (
@@ -276,6 +317,7 @@ export function Step1Student({
                           initial={{ scale: 0 }}
                           animate={{ scale: 1 }}
                           className="absolute -top-1 -right-1 w-5 h-5 bg-white rounded-full flex items-center justify-center"
+                          aria-hidden="true"
                         >
                           <Check className="w-3.5 h-3.5 text-indigo-500" strokeWidth={3} />
                         </motion.div>

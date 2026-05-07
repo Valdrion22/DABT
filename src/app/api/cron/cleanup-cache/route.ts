@@ -1,8 +1,9 @@
 /**
  * Cache Cleanup Cron Job
- * Runs every 6 hours to delete expired Turso cache entries
+ * Runs every 6 hours via Supabase pg_cron to delete expired Turso cache entries
  * 
- * Supabase Cron: 0 *\/6 * * *
+ * Schedule: every 6 hours
+ * Triggered by: Supabase pg_cron
  */
 
 import { NextRequest, NextResponse } from 'next/server';

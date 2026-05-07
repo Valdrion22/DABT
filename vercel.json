@@ -14,6 +14,20 @@
       "NODE_OPTIONS": "--max-old-space-size=4096"
     }
   },
+  "functions": {
+    "src/app/api/**/*.ts": {
+      "maxDuration": 10
+    },
+    "src/app/api/attendance/scan-card/route.ts": {
+      "maxDuration": 5
+    },
+    "src/app/api/consent/submit/route.ts": {
+      "maxDuration": 10
+    },
+    "src/app/api/student-affairs/consent-forms/route.ts": {
+      "maxDuration": 10
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

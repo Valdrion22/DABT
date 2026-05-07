@@ -16,6 +16,7 @@ type Student = {
   full_name_ar: string;
   grade: string;
   section: string;
+  studentNumber?: string;
 };
 interface TopbarProps {
   /** Callback when mobile menu button is clicked */
@@ -78,9 +79,9 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
 
         // Get user's school_id
         const { data: userData } = await supabase
-          .from('users')
+          .from('profiles')
           .select('school_id')
-          .eq('id', user.id)
+          .eq('auth_user_id', user.id)
           .single<{ school_id: string }>();
 
         if (!userData?.school_id) {
@@ -151,7 +152,8 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
       if (searchTerm) {
         filtered = filtered.filter(student =>
           student?.full_name_ar.toLowerCase().includes(searchTerm) ||
-          (student.full_name_en || '').toLowerCase().includes(searchTerm)
+          (student.full_name_en || '').toLowerCase().includes(searchTerm) ||
+          (student.studentNumber || '').toLowerCase().includes(searchTerm)
         );
       }
       
@@ -180,7 +182,8 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
       if (searchTerm) {
         filtered = filtered.filter(student =>
           student?.full_name_ar.toLowerCase().includes(searchTerm) ||
-          (student.full_name_en || '').toLowerCase().includes(searchTerm)
+          (student.full_name_en || '').toLowerCase().includes(searchTerm) ||
+          (student.studentNumber || '').toLowerCase().includes(searchTerm)
         );
       }
       
@@ -194,7 +197,7 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
       const filtered = allStudents.filter(student =>
         student?.full_name_ar.toLowerCase().includes(query) ||
         (student.full_name_en || '').toLowerCase().includes(query) ||
-        student.student_id?.toLowerCase().includes(query)
+        (student.studentNumber || '').toLowerCase().includes(query)
       );
       setShowResults(true);
       setFilteredStudents(filtered);
@@ -396,7 +399,7 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
               {/* Clear button - Only show when there's text */}
               {searchQuery && (
                 <button
-                  onClick={clearSearch}
+                  onClick={handleClearSearch}
                   className="w-6 h-6 flex items-center justify-center hover:bg-zinc-100 rounded-full transition-colors"
                   aria-label="Clear search"
                 >
@@ -625,7 +628,7 @@ export function Topbar({ onMenuClick, notificationCount = 0 }: TopbarProps) {
                     {user?.name || 'User'}
                   </span>
                   <span className="text-[10px] text-zinc-500 leading-tight">
-                    {user?.activeRole || user?.role || 'Teacher'}
+                    {user?.role || 'Teacher'}
                   </span>
                 </div>
               </>

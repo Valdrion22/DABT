@@ -51,7 +51,7 @@ const getStatusIcon = (status: StudentStatus["status"]) => {
 function SessionDetailsContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get('sessionId');
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const supabase = createClient();
@@ -64,7 +64,7 @@ function SessionDetailsContent() {
     try {
       // Fetch scan session with related data
       const { data: scanSession, error: sessionError } = await supabase
-        .from('scan_sessions')
+        .from('attendance_sessions')
         .select(`
           *,
           users!scan_sessions_teacher_id_fkey (
@@ -81,7 +81,7 @@ function SessionDetailsContent() {
 
       // Fetch attendance logs for this session
       const { data: logs, error: logsError } = await supabase
-        .from('attendance_logs')
+        .from('attendance_records')
         .select(`
           *,
           students (
@@ -110,7 +110,7 @@ function SessionDetailsContent() {
 
       // Fetch behavior incidents for this session
       const { data: behaviors } = studentIds.length > 0 ? await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select(`
           *,
           students ( full_name_en, full_name_ar )
@@ -195,7 +195,7 @@ function SessionDetailsContent() {
     if (sessionId) {
       loadSessionDetail();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [sessionId]);
 
   const statusCounts = session ? {
@@ -411,7 +411,7 @@ function SessionDetailsContent() {
 }
 
 export default function SessionDetailsPage() {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   
   return (
     <Suspense fallback={

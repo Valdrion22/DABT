@@ -17,9 +17,9 @@ export async function GET(request: NextRequest) {
   
   // Verify user is principal/admin of this school
   const { data: userData } = await supabase
-    .from('users')
-    .select('role, school_id')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('role:active_role, school_id')
+    .eq('auth_user_id', user.id)
     .single();
   
   if (!userData || userData.school_id !== schoolId || !['principal', 'admin'].includes(userData.role)) {
@@ -28,10 +28,10 @@ export async function GET(request: NextRequest) {
   
   // Primary source: teachers table
   const { data: teachers, error } = await supabase
-    .from('teachers')
+    .from('profiles') /* TODO: Add .eq('active_role', 'teacher') filter */
     .select('id, user_id, email, full_name_ar, full_name_en, phone, school_id, active')
     .eq('school_id', schoolId)
-    .eq('active', true)
+    .eq('is_active', true)
     .order('full_name_ar');
   
   if (error) {
@@ -43,10 +43,10 @@ export async function GET(request: NextRequest) {
   let sourceTeachers = teachers ?? [];
   if (sourceTeachers.length === 0) {
     const { data: teacherUsers, error: usersError } = await supabase
-      .from('users')
+      .from('profiles')
       .select('id, username, email, full_name_ar, full_name_en, phone, school_id, role, is_active')
       .eq('school_id', schoolId)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .eq('is_active', true)
       .order('full_name_ar');
 

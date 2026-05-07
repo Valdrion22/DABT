@@ -66,7 +66,7 @@ export async function getTeacherScheduleForDay(
   const { data: teacherSessions, error: teacherError } = await supabase
     .from('class_sessions')
     .select('id, day_of_week, subject')
-    .eq('teacher_id', teacherId);
+    .eq('started_by', teacherId);
   
   console.log('Teacher sessions check:', {
     teacherId,
@@ -101,7 +101,7 @@ export async function getTeacherScheduleForDay(
         period_type
       )
     `)
-    .eq('teacher_id', teacherId)
+    .eq('started_by', teacherId)
     .eq('day_of_week', dayOfWeek)
     .eq('is_active', true);
 
@@ -134,10 +134,10 @@ export async function getTeacherScheduleForDay(
 
   // Get attendance sessions for today
   const { data: scanSessions, error: scanError } = await supabase
-    .from('scan_sessions')
+    .from('attendance_sessions')
     .select('*')
-    .eq('teacher_id', teacherId)
-    .eq('session_date', date.toISOString().split('T')[0])
+    .eq('started_by', teacherId)
+    .eq('attendance_date', date.toISOString().split('T')[0])
     .in('status', ['active', 'completed']);
 
   if (scanError) {

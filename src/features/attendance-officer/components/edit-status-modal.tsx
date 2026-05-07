@@ -16,6 +16,7 @@ export function EditStatusModal({ record, onClose, onSuccess }: EditStatusModalP
   const { language } = useTranslation();
   const [newStatus, setNewStatus] = useState(record.computed_status || 'absent');
   const [reason, setReason] = useState('');
+  const [notes, setNotes] = useState('');
   
   const mutation = useMutation({
     mutationFn: async (data: { recordId: string; newStatus: string; reason: string; notes?: string }) => {

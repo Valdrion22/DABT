@@ -56,7 +56,7 @@ export function ClassesViewClient({ schoolId }: ClassesViewClientProps) {
         .from('classes')
         .select('id, grade, section, name_ar, name_en, teacher_id')
         .eq('school_id', schoolId)
-        .eq('active', true)
+        .eq('is_active', true)
         .order('grade', { ascending: true })
         .order('section', { ascending: true }) as any;
 
@@ -79,7 +79,7 @@ export function ClassesViewClient({ schoolId }: ClassesViewClientProps) {
       const teacherMap = new Map<string, { full_name_ar: string; full_name_en: string }>();
       if (teacherIds.length) {
         const { data: usersData } = await supabase
-          .from('users')
+          .from('profiles')
           .select('id, full_name_ar, full_name_en')
           .in('id', teacherIds);
         (usersData || []).forEach((u: any) => {
@@ -96,7 +96,7 @@ export function ClassesViewClient({ schoolId }: ClassesViewClientProps) {
 
       // Get attendance summaries for selected date
       const { data: summariesData } = await supabase
-        .from('daily_attendance_summary')
+        .from('attendance_daily_summary')
         .select('student_id, computed_status')
         .eq('school_id', schoolId)
         .eq('date', selectedDate);

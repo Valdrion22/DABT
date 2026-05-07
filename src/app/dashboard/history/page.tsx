@@ -36,9 +36,9 @@ export default async function HistoryPage() {
 
   // Get user role and person_id for teacher-scoped queries
   const { data: userData } = await supabase
-    .from('users')
+    .from('profiles')
     .select('role, person_id, full_name_en, full_name_ar')
-    .eq('id', user.id)
+    .eq('auth_user_id', user.id)
     .maybeSingle() as any;
 
   if (!userData) {
@@ -52,7 +52,7 @@ export default async function HistoryPage() {
   // Fetch initial summary stats in parallel
   const [attendanceCount, exitCount, behaviorCount] = await Promise.all([
     supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .select('id', { count: 'exact', head: true })
       .eq('school_id', schoolId)
       .eq('mode', 'attendance')
@@ -63,7 +63,7 @@ export default async function HistoryPage() {
       .eq('school_id', schoolId)
       .gte('requested_at', `${today}T00:00:00`),
     supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('id', { count: 'exact', head: true })
       .eq('school_id', schoolId)
       .gte('created_at', `${today}T00:00:00`),

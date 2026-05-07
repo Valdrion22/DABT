@@ -14,6 +14,7 @@ export interface ReferralContext {
   reasonDetails?: string;
   priority?: 'low' | 'medium' | 'high' | 'urgent';
   location?: string;
+  expectedArrivalMinutes?: number;
 }
 
 export interface ReferralResult {
@@ -27,7 +28,7 @@ export interface ReferralResult {
   message: string;
   messageAr: string;
   student?: {
-    id: number;
+    id: string;
     name: string;
     nameAr: string;
     className: string;
@@ -79,16 +80,16 @@ export async function createReferral(
     
     const student = resolution.student;
     
-    // Calculate expected arrival time (5 minutes from now)
+    // Calculate expected arrival time.
     const now = new Date();
-    const expectedArrivalAt = new Date(now.getTime() + 5 * 60000);
+    const expectedArrivalAt = new Date(now.getTime() + (context.expectedArrivalMinutes ?? 5) * 60000);
     
     // Create referral
     const { data: referral, error: referralError } = await supabase
       .from('student_affairs_referrals')
       .insert({
         school_id: context.schoolId,
-        student_id: student.id,
+        student_id: String(student.id),
         referred_by_user_id: context.teacherId,
         reason: context.reason,
         reason_details: context.reasonDetails,
@@ -96,7 +97,7 @@ export async function createReferral(
         location: context.location,
         referred_at: now.toISOString(),
         expected_arrival_at: expectedArrivalAt.toISOString(),
-        status: 'pending',
+        status: 'pending_arrival',
       })
       .select('id, status, priority, reason, expected_arrival_at')
       .single();
@@ -113,7 +114,7 @@ export async function createReferral(
     // Create notification for student affairs
     await supabase.from('student_affairs_notifications').insert({
       school_id: context.schoolId,
-      student_id: student.id,
+      student_id: String(student.id),
       notification_type: 'referral',
       severity: context.priority === 'urgent' ? 'high' : context.priority === 'high' ? 'medium' : 'low',
       title: `Student Referral - ${student.name}`,
@@ -129,7 +130,7 @@ export async function createReferral(
     // Create student event
     await supabase.from('student_events').insert({
       school_id: context.schoolId,
-      student_id: student.id,
+      student_id: String(student.id),
       event_type: 'referral',
       event_subtype: 'student_affairs',
       title: 'Referred to Student Affairs',
@@ -157,7 +158,7 @@ export async function createReferral(
       message: `Referral created. Student expected to arrive by ${expectedArrivalAt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`,
       messageAr: `تم إنشاء الإحالة. من المتوقع وصول الطالب بحلول ${expectedArrivalAt.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}`,
       student: {
-        id: student.id,
+        id: String(student.id),
         name: student.name,
         nameAr: student.nameAr,
         className: student.className,
@@ -224,7 +225,7 @@ export async function recordReferralArrival(
       .select('id, status, priority, reason, expected_arrival_at, referred_at')
       .eq('student_id', student.id)
       .eq('school_id', schoolId)
-      .eq('status', 'pending')
+      .eq('status', 'pending_arrival')
       .order('referred_at', { ascending: false })
       .limit(1)
       .single();
@@ -236,7 +237,7 @@ export async function recordReferralArrival(
         message: 'No pending referral found for this student',
         messageAr: 'لا توجد إحالة معلقة لهذا الطالب',
         student: {
-          id: student.id,
+          id: String(student.id),
           name: student.name,
           nameAr: student.nameAr,
           className: student.className,
@@ -291,7 +292,7 @@ export async function recordReferralArrival(
         ? `وصل الطالب متأخراً ${delayMinutes} دقيقة`
         : 'وصل الطالب في الوقت المحدد',
       student: {
-        id: student.id,
+        id: String(student.id),
         name: student.name,
         nameAr: student.nameAr,
         className: student.className,
@@ -364,7 +365,7 @@ export async function getStudentComprehensiveInfo(
       message: `Student information retrieved successfully`,
       messageAr: `تم استرجاع معلومات الطالب بنجاح`,
       student: {
-        id: student.id,
+        id: String(student.id),
         name: student.name,
         nameAr: student.nameAr,
         className: student.className,

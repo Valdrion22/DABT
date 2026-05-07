@@ -39,8 +39,7 @@ import { useLanguage } from '@/contexts/language-context';
  */
 export const Sidebar = memo(function Sidebar() {
   const pathname = usePathname() ?? '/';
-  const { language  } = useLanguage();
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   
   // Sidebar state with localStorage persistence
   const { isExpanded, toggleSidebar } = useSidebarState();
@@ -64,12 +63,12 @@ export const Sidebar = memo(function Sidebar() {
         return new Set(JSON.parse(stored));
       } catch {
         // Fallback: all sections expanded
-        const allSectionIds = navigationConfig.sections.map(s => s.id);
+        const allSectionIds = getNavigationByRole('teacher').sections.map(s => s.id);
         return new Set(allSectionIds);
       }
     }
     // Default: all sections expanded
-    const allSectionIds = navigationConfig.sections.map(s => s.id);
+    const allSectionIds = getNavigationByRole('teacher').sections.map(s => s.id);
     return new Set(allSectionIds);
   });
 
@@ -114,7 +113,7 @@ export const Sidebar = memo(function Sidebar() {
     'yard supervisor': 'teacher',
   };
   
-  const activeRole = user?.activeRole || user?.role;
+  const activeRole = user?.role;
   const userRole = activeRole ? roleMapping[activeRole.toLowerCase()] || 'teacher' : 'teacher';
   const navigationConfig = getNavigationByRole(userRole);
 

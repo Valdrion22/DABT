@@ -48,7 +48,7 @@ interface ClassReview {
 export default function ClassReviewPage() {
   const searchParams = useSearchParams();
   const classId = searchParams.get('classId');
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [classReview, setClassReview] = useState<ClassReview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,12 +67,12 @@ export default function ClassReviewPage() {
       
       // Fetch today's scan sessions
       const { data: sessions, error: sessionsError } = await supabase
-        .from('scan_sessions')
+        .from('attendance_sessions')
         .select(`
           *,
           users!scan_sessions_teacher_id_fkey ( full_name_en, full_name_ar )
         `)
-        .eq('session_date', today)
+        .eq('attendance_date', today)
         .order('started_at', { ascending: true }) as { data: any[]; error: any };
 
       if (sessionsError) throw sessionsError;
@@ -90,7 +90,7 @@ export default function ClassReviewPage() {
 
       // Fetch today's behavior incidents
       const { data: behaviors } = await supabase
-        .from('behavior_incidents')
+        .from('behavior_records')
         .select(`
           *,
           students ( full_name_en, full_name_ar )
@@ -102,7 +102,7 @@ export default function ClassReviewPage() {
       const allLogs: any[] = [];
       for (const session of (sessions || [])) {
         const { data: logs } = await supabase
-          .from('attendance_logs')
+          .from('attendance_records')
           .select('*')
           .eq('session_id', (session as any).id);
         allLogs.push(...(logs || []));

@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 import { useTranslation } from '@/lib/i18n';
 
 type Student = Database['public']['Tables']['students']['Row'];
@@ -14,16 +14,16 @@ interface DestinationWithTime {
 }
 
 interface StudentAssignment {
-  studentId: number;
+  studentId: string;
   destinationId: string | null;
 }
 
 interface Step3AssignProps {
   mode: 'single' | 'group';
-  selectedStudentIds: number[];
+  selectedStudentIds: string[];
   selectedDestinations: DestinationWithTime[];
   assignments: StudentAssignment[];
-  onUpdateAssignment: (studentId: number, destinationId: string) => void;
+  onUpdateAssignment: (studentId: string, destinationId: string) => void;
   onContinue: () => void;
 }
 
@@ -58,10 +58,10 @@ export function Step3Assign({
   onUpdateAssignment,
   onContinue,
 }: Step3AssignProps) {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [draggedStudent, setDraggedStudent] = useState<number | null>(null);
+  const [draggedStudent, setDraggedStudent] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchStudents() {
@@ -93,7 +93,7 @@ export function Step3Assign({
     return nameAr.substring(0, 2);
   };
 
-  const getStudentAssignment = (studentId: number) => {
+  const getStudentAssignment = (studentId: string) => {
     return assignments.find(a => a.studentId === studentId);
   };
 
@@ -104,7 +104,7 @@ export function Step3Assign({
       .filter(Boolean) as Student[];
   };
 
-  const handleDragStart = (studentId: number) => {
+  const handleDragStart = (studentId: string) => {
     setDraggedStudent(studentId);
   };
 
@@ -226,7 +226,7 @@ export function Step3Assign({
                 onDragStart={() => handleDragStart(student.id)}
                 onDragEnd={handleDragEnd}
                 className={`bg-white rounded-xl p-4 cursor-move transition-all ${
-                  isDraggisDragging ? 'opacity-50 scale-95' : 'hover:shadow-lg hover:scale-105'}`}
+                  isDragging ? 'opacity-50 scale-95' : 'hover:shadow-lg hover:scale-105'}`}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center font-bold text-purple-700">

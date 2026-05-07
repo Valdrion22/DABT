@@ -39,9 +39,9 @@ export async function POST(request: NextRequest): Promise<NextResponse<GenerateC
 
     // Get user data
     const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (userError || !userData) {

@@ -12,7 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { HealthCardTemplateRow } from '@/lib/api/server/queries/student-affairs';
 
 interface HealthCardInlineFormProps {
-  studentId: number;
+  studentId: string;
   studentName: string;
   templates: HealthCardTemplateRow[];
   onCreated?: () => void;
@@ -86,13 +86,15 @@ export function HealthCardInlineForm({
   const [step, setStep] = useState<Step>(2);
   const [error, setError] = useState<string | null>(null);
   const [cardType, setCardType] = useState<CardType>('temporary');
+  const [startDate, setStartDate] = useState('');
   const [permissions, setPermissions] = useState<PracticalPermissions>(
     defaultPracticalPermissions
   );
+  const [teacherVisibleNote, setTeacherVisibleNote] = useState('');
   const [internalNote, setInternalNote] = useState('');
   const [emergencyInstruction, setEmergencyInstruction] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [conflictResolution, setConflictResolution] = useState<'block' | 'replace'>('block');
+  const [existingHandling, setExistingHandling] = useState<'block' | 'replace'>('block');
 
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
@@ -595,4 +597,3 @@ function TypeCard({
     </button>
   );
 }
-

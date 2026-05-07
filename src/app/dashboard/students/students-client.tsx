@@ -6,7 +6,7 @@ import { StudentCard } from '@/features/students/components/student-card';
 import { StudentListItem } from '@/features/students/components/student-list-item';
 import { StudentProfileModal } from '@/features/students/components/student-profile-modal';
 import { useTranslation } from '@/lib/i18n';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 
 type Student = Database['public']['Tables']['students']['Row'];
 type ViewMode = 'cards' | 'list';

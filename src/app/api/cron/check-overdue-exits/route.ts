@@ -1,12 +1,13 @@
 /**
  * Cron Job: Check Overdue Exits
  * 
- * Runs every 5 minutes to check for overdue exit requests
+ * Runs every 3 minutes via Supabase pg_cron to check for overdue exit requests
  * Updates status and creates alerts for late returns
  * 
- * SECURITY: Protected by CRON_SECRET
+ * SECURITY: Protected by CRON_SECRET (stored in Supabase Vault)
  * 
- * Supabase Cron: *\/5 * * * *
+ * Schedule: every 3 minutes
+ * Triggered by: Supabase pg_cron
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -96,6 +97,7 @@ async function checkOverdueExits(request: NextRequest) {
     const alerts: any[] = [];
     
     for (const exit of overdueExits) {
+      const student = Array.isArray(exit.students) ? exit.students[0] : exit.students;
       const expectedReturn = new Date(exit.expected_return_at);
       const overdueMinutes = Math.floor((Date.now() - expectedReturn.getTime()) / 60000);
       
@@ -127,8 +129,8 @@ async function checkOverdueExits(request: NextRequest) {
       
       // Create alert for critical overdue
       if (overdueLevel === 'red') {
-        const studentName = exit.students?.full_name_ar || exit.students?.full_name_en || 'Student';
-        const gradeSection = `${exit.students?.grade}${exit.students?.section}`;
+        const studentName = student?.full_name_ar || student?.full_name_en || 'Student';
+        const gradeSection = `${student?.grade}${student?.section}`;
         
         alerts.push({
           school_id: exit.school_id,

@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 interface ExitRequestInput {
-  studentId: number;
+  studentId: string;
   reason: string;
   destinationId: string | null;
   durationMinutes: number;
@@ -39,9 +39,9 @@ export async function POST(request: NextRequest) {
 
     // Get user profile
     const { data: profile } = await supabase
-      .from('users')
-      .select('school_id, role, person_id, id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, active_role, person_id, id')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!profile?.school_id) {
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     // Check role permissions
     const allowedRoles = ['teacher', 'student_affairs', 'principal', 'vice_principal', 'admin'];
-    if (!allowedRoles.includes(profile.role)) {
+    if (!profile.active_role || !allowedRoles.includes(profile.active_role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -74,14 +74,14 @@ export async function POST(request: NextRequest) {
 
     const now = new Date();
     const created: any[] = [];
-    const failed: Array<{ studentId: number; error: string }> = [];
+    const failed: Array<{ studentId: string; error: string }> = [];
 
     // Process all exits in parallel with error handling
     const results = await Promise.allSettled(
       body.exits.map(async (exit) => {
         try {
           // Validate input
-          if (!exit.studentId || typeof exit.studentId !== 'number') {
+          if (!exit.studentId || typeof exit.studentId !== 'string') {
             throw new Error('Invalid student ID');
           }
 
@@ -168,11 +168,11 @@ export async function POST(request: NextRequest) {
       } else if (result.status === 'fulfilled' && !result.value.success) {
         failed.push({
           studentId: result.value.studentId,
-          error: result.value.error,
+          error: result.value.error ?? 'Unknown error',
         });
       } else if (result.status === 'rejected') {
         failed.push({
-          studentId: 0,
+          studentId: '',
           error: result.reason?.message || 'Unknown error',
         });
       }

@@ -9,9 +9,9 @@ export default async function AttendanceReviewPage() {
   if (!user) redirect('/login');
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role, full_name_ar')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role, full_name_ar')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData) redirect('/login');

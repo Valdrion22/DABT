@@ -21,7 +21,7 @@ export async function getSchoolHours(
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from('schedule_templates')
+    .from('day_templates') /* TODO: Review if periods table is needed */
     .select('start_time, end_time')
     .eq('school_id', schoolId)
     .eq('day_of_week', dayOfWeek)

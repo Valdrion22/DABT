@@ -77,7 +77,7 @@ const EVENT_ICONS = {
 } as const;
 
 export function HistoryClient({ role, schoolId, teacherId, initialStats }: HistoryClientProps) {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [dateRange, setDateRange] = useState<DateRange>('today');
   const [selectedType, setSelectedType] = useState<EventType | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -117,7 +117,7 @@ export function HistoryClient({ role, schoolId, teacherId, initialStats }: Histo
         promises.push(
           (async () => {
             let q = supabase
-              .from('scan_sessions')
+              .from('attendance_sessions')
               .select('id, school_id, teacher_id, mode, started_at, ended_at, total_scans, unique_students, location, created_at')
               .eq('school_id', String(schoolId))
               .eq('mode', 'attendance')
@@ -190,7 +190,7 @@ export function HistoryClient({ role, schoolId, teacherId, initialStats }: Histo
         promises.push(
           (async () => {
             let q = supabase
-              .from('behavior_incidents')
+              .from('behavior_records')
               .select('*, students(full_name_ar, full_name_en, grade, section)')
               .eq('school_id', String(schoolId))
               .gte('created_at', dateFilter)
@@ -207,6 +207,7 @@ export function HistoryClient({ role, schoolId, teacherId, initialStats }: Histo
             for (const i of (data || []) as any[]) {
               const name = i.students?.full_name_en || i.students?.full_name_ar || 'Student';
               const classInfo = i.students?.grade && i.students?.section ? `Grade ${i.students.grade}${i.students.section}` : 'Behavior Incident';
+              const violation = i.incident_type ? i.incident_type.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()) : 'Violation';
               allEvents.push({
                 id: i.id,
                 type: 'behavior',

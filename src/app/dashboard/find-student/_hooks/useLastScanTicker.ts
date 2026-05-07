@@ -7,6 +7,13 @@ export function useLastScanTicker(lastScanAt: string | undefined, locale: 'ar' |
   const [formattedTime, setFormattedTime] = useState<string>(() => {
     if (!lastScanAt) return ''
     return formatScanTime(lastScanAt, locale)
+  })
+
+  useEffect(() => {
+    if (!lastScanAt) {
+      setFormattedTime('')
+      return
+    }
 
     // Update immediately
     setFormattedTime(formatScanTime(lastScanAt, locale))

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { getStudentsByClass } from '@/lib/queries/students';
 import { withCSRFProtection } from '@/lib/middleware/csrf-protection';
 
 /**
@@ -33,9 +32,9 @@ export async function GET(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
-      .eq('id', user.id)
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData?.school_id) {
@@ -45,12 +44,27 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const students = await getStudentsByClass(userData.school_id, grade, section);
+    const schoolId = userData.school_id;
+
+    // Fetch students using new schema
+    const { data: students, error: studentsError } = await supabase
+      .from('students')
+      .select('*, grades(name), classes(name), sections(name)')
+      .eq('school_id', schoolId)
+      .eq('is_active', true)
+      .order('full_name_ar');
+
+    if (studentsError) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to fetch students' },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
-      students: students,
-      total: students.length,
+      students: students || [],
+      total: students?.length || 0,
     });
 
   } catch (error) {
@@ -105,7 +119,7 @@ export async function POST(request: NextRequest) {
 
     // Get school_id from users table
     const { data: userData, error: userDataError } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
       .eq('id', userId)
       .single();
@@ -120,8 +134,8 @@ export async function POST(request: NextRequest) {
     const schoolId = (userData as any).school_id as string;
 
     const { data: roleData } = await supabase
-      .from('users')
-      .select('role')
+      .from('profiles')
+      .select('role:active_role')
       .eq('id', userId)
       .single();
 
@@ -134,7 +148,7 @@ export async function POST(request: NextRequest) {
 
     // Get teacher info (person_id may be null for some users)
     const { data: teacher } = await supabase
-      .from('users')
+      .from('profiles')
       .select('person_id')
       .eq('id', userId)
       .single();
@@ -147,7 +161,7 @@ export async function POST(request: NextRequest) {
     if (!finalSessionId && classData) {
       // Create new scan session
       const { data: newSession, error: sessionError } = await supabase
-        .from('scan_sessions')
+        .from('attendance_sessions')
         .insert({
           school_id: schoolId,
           teacher_id: teacherPersonId,
@@ -182,7 +196,7 @@ export async function POST(request: NextRequest) {
 
     if (finalSessionId) {
       const { data: existingSession } = await supabase
-        .from('scan_sessions')
+        .from('attendance_sessions')
         .select('id')
         .eq('id', finalSessionId)
         .eq('school_id', schoolId)
@@ -221,7 +235,7 @@ export async function POST(request: NextRequest) {
 
     // Update scan session stats
     await supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .update({
         ended_at: new Date().toISOString(),
         total_scans: scannedPersonIds.length,

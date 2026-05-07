@@ -41,6 +41,10 @@ export function TeacherCardsClient({ schoolId, teacherId, userId, school, classe
   const [printMode, setPrintMode] = useState<PrintMode | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedStudents, setSelectedStudents] = useState<Set<number>>(new Set());
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
+  const [studentsForPrint, setStudentsForPrint] = useState<CR100CardData[]>([]);
 
   // Fetch students based on mode
   const { data: students, isLoading, refetch } = useQuery({

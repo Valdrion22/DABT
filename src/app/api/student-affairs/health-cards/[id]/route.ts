@@ -16,8 +16,9 @@ function revalidateHealthCardPaths() {
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   const supabase = await createClient();
   const csrfCheck = await withCSRFProtection(request);
   if (!csrfCheck.valid) {
@@ -30,9 +31,9 @@ export async function PATCH(
   }
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData || !['student_affairs', 'principal', 'admin'].includes(userData.role)) {
@@ -40,7 +41,7 @@ export async function PATCH(
   }
 
   const body = await request.json();
-  const { id } = params;
+  const { id } = await params;
 
   const { data, error } = await supabase
     .from('health_cards')
@@ -64,8 +65,9 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   const supabase = await createClient();
   const csrfCheck = await withCSRFProtection(request);
   if (!csrfCheck.valid) {
@@ -78,16 +80,16 @@ export async function DELETE(
   }
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData || !['student_affairs', 'principal', 'admin'].includes(userData.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  const { id } = params;
+  const { id } = await params;
 
   // Soft delete by setting is_active = false
   const { data, error } = await supabase

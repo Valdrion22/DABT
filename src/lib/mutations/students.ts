@@ -25,7 +25,7 @@ async function getSchoolId() {
   if (!session) return null;
   
   const { data: user } = await (supabase
-    .from('users') as any)
+    .from('profiles') as any)
     .select('school_id')
     .eq('id', session.user.id)
     .single();

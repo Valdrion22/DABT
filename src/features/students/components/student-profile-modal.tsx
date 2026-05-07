@@ -5,7 +5,7 @@ import { useRef,  useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { motion } from 'framer-motion';
 import { HealthCardDisplay } from './health-card-display';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 
 type Student = Database['public']['Tables']['students']['Row'];
 type BehaviorIncident = Database['public']['Tables']['behavior_incidents']['Row'];
@@ -73,7 +73,7 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
         const [incidentsData, scansData, exitsData, healthCardsData, exitCardsData] = await Promise.all([
           // Get behavior incidents
           supabase
-            .from('behavior_incidents')
+            .from('behavior_records')
             .select('*')
             .eq('student_id', student.id)
             .order('incident_date', { ascending: false })

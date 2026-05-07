@@ -8,7 +8,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 interface OverdueExit {
   id: string;
   school_id: string;
-  student_id: number;
+  student_id: string;
   expected_return_at: string;
   expected_duration_minutes: number;
   requested_by: string;
@@ -62,7 +62,7 @@ export async function checkOverdueExits() {
     // Process each overdue exit
     const notifications = [];
     
-    for (const exit of overdueExits as OverdueExit[]) {
+    for (const exit of overdueExits as unknown as OverdueExit[]) {
       const expectedReturn = new Date(exit.expected_return_at);
       const now = new Date();
       let minutesOverdue = Math.floor((now.getTime() - expectedReturn.getTime()) / 60000);

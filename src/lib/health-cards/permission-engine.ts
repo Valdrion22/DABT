@@ -93,9 +93,11 @@ export async function getTeacherVisibleHealthPermissions(
   
   // Get teacher's school_id
   const { data: teacher } = await supabase
-    .from('teachers')
+    .from('profiles')
     .select('school_id')
-    .eq('user_id', teacherId)
+    .eq('auth_user_id', teacherId)
+    .eq('active_role', 'teacher')
+    .eq('is_active', true)
     .single();
   
   if (!teacher) return null;
@@ -285,7 +287,7 @@ export async function calculateExitAllowedDurationWithHealthCard(
     
     // Get last period number
     const { data: lastPeriod } = await supabase
-      .from('schedule_templates')
+      .from('day_templates') /* TODO: Review if periods table is needed */
       .select('period_number')
       .eq('school_id', schoolId)
       .eq('period_type', 'class')
@@ -390,7 +392,7 @@ export async function checkAttendanceCorrectionWithHealthCard(
     // Get gate open time
     const supabase = await createClient();
     const { data: schedule } = await supabase
-      .from('schedule_templates')
+      .from('day_templates') /* TODO: Review if periods table is needed */
       .select('start_time')
       .eq('school_id', schoolId)
       .eq('period_number', 1)

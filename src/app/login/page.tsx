@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { useTranslation } from '@/lib/i18n';
 import { isEmailLike, isPlaceholderEmail, normalizeUsername } from "@/lib/auth/identity";
 import {
   Eye,
@@ -399,13 +398,15 @@ export default function LoginPage() {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [mode, setMode] = useState<"login" | "forgot" | "check-email" | "no-account">("login");
-  const [lang, setLang] = useState<"ar" | "en">("ar");
+  const [language, setLanguage] = useState<"ar" | "en">("ar");
   const [usernameOrEmail, setUsernameOrEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [showTestAccounts, setShowTestAccounts] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   // Load rememberMe preference on mount
@@ -496,9 +497,10 @@ export default function LoginPage() {
       });
 
       if (signInError) {
-        // eslint-disable-next-line no-console
+         
         console.error('[login] signIn failed', { code: signInError.code, status: signInError.status, message: signInError.message });
         const code = signInError.code ?? '';
+        const msg = signInError.message ?? '';
         let userMsg: string;
         if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) {
           userMsg = language === 'ar'
@@ -610,7 +612,7 @@ export default function LoginPage() {
   };
 
   // Translation helper
-  const t = (ar: string, en: string) => (lang === "ar" ? ar : en);
+  const t = (ar: string, en: string) => (language === "ar" ? ar : en);
 
   // Show loading while checking auth
   if (checkingAuth) {

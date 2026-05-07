@@ -14,7 +14,7 @@ import { NextRequest, NextResponse } from 'next/server';
  * - schoolId: UUID
  */
 export async function GET(request: NextRequest) {
-  const supabase = createClient();
+  const supabase = await createClient();
   
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     // 2. Get schedule periods for this date
     const dayOfWeek = new Date(date).getDay();
     const { data: periods, error: periodsError } = await supabase
-      .from('schedule_templates')
+      .from('day_templates') /* TODO: Review if periods table is needed */
       .select('id, period_number, period_name, start_time, end_time, period_type')
       .eq('school_id', schoolId)
       .eq('day_of_week', dayOfWeek)
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
     // 3. Get all attendance records for this date/class
     const studentIds = students?.map(s => s.id) || [];
     const { data: attendanceRecords, error: attendanceError } = await supabase
-      .from('attendance_logs')
+      .from('attendance_records')
       .select(`
         id,
         student_id,

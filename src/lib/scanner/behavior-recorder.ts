@@ -78,7 +78,7 @@ export async function recordBehaviorFromQr(
     
     // Create behavior incident
     const { data: incident, error: incidentError } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .insert({
         school_id: context.schoolId,
         student_id: student.id,
@@ -213,7 +213,7 @@ export async function recordBehaviorManual(
     const requiresAdminDecision = context.requiresAdminDecision ?? (severityLevel === 'level_3');
     
     const { data: incident, error: incidentError } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .insert({
         school_id: context.schoolId,
         student_id: student.id,

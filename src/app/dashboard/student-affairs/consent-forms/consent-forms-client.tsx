@@ -192,7 +192,6 @@ export default function ConsentFormsClient() {
           </div>
           <Button 
             onClick={() => setShowCreateModal(true)}
-            size="lg"
             className="gap-2"
           >
             <Plus className="h-5 w-5" />

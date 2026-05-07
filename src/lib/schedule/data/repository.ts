@@ -43,7 +43,7 @@ export async function fetchClassSessions(
         period_type
       )
     `)
-    .eq('teacher_id', teacherId)
+    .eq('started_by', teacherId)
     .eq('day_of_week', dayOfWeek)
     .eq('is_active', true)
     .order('period_id', { ascending: true });
@@ -150,9 +150,9 @@ export async function fetchAttendanceSnapshots(
   
   // Build query with school_id if provided
   let query = supabase
-    .from('scan_sessions')
+    .from('attendance_sessions')
     .select('id,grade,section,subject,period_number,unique_students,present_count,absent_count,late_count,total_students,created_at')
-    .eq('session_date', dateStr)
+    .eq('attendance_date', dateStr)
     .eq('mode', 'attendance')
     .eq('status', 'completed');
   
@@ -161,7 +161,7 @@ export async function fetchAttendanceSnapshots(
     query = query.eq('school_id', schoolId);
   }
   if (teacherId) {
-    query = query.eq('teacher_id', teacherId);
+    query = query.eq('started_by', teacherId);
   }
   
   const { data, error } = await query;

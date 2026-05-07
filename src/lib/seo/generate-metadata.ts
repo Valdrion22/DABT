@@ -13,6 +13,7 @@ export function generateMetadata({
   title,
   description,
   path = '/opengraph-image',
+  image,
   noIndex = false,
   keywords = [],
 }: GenerateMetadataProps): Metadata {
@@ -34,14 +35,16 @@ export function generateMetadata({
       description,
       url,
       siteName: 'Dabt Edu',
-      images: [
-        {
-          url: image,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
+      images: image
+        ? [
+            {
+              url: image,
+              width: 1200,
+              height: 630,
+              alt: title,
+            },
+          ]
+        : [],
       locale: 'ar_OM',
       type: 'website',
     },
@@ -49,7 +52,7 @@ export function generateMetadata({
       card: 'summary_large_image',
       title,
       description,
-      images: [image],
+      images: image ? [image] : [],
     },
     alternates: {
       canonical: url,

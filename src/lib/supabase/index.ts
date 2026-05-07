@@ -3,4 +3,6 @@
  */
 
 export { createClient } from './client'
-export type { Database } from './types'
+export { createClient as createServerClient } from './server'
+export { createAdminClient, createServiceClient } from './admin'
+export type { Database } from '@/types/database.types'

@@ -78,7 +78,7 @@ export function PrintAllClient({ schoolId, school }: PrintAllClientProps) {
             academic_year: '2025-2026',
           } as CR100CardData)),
           language as 'ar' | 'en',
-          cardsPerPage
+          { cardsPerPage, selectedSlots: [] }
         );
 
         // Open print window
@@ -105,7 +105,7 @@ export function PrintAllClient({ schoolId, school }: PrintAllClientProps) {
             academic_year: '2025-2026',
           } as CR100CardData)),
           language as 'ar' | 'en',
-          cardsPerPage
+          { cardsPerPage, selectedSlots: [] }
         );
 
         const printWindow = window.open('_blank');

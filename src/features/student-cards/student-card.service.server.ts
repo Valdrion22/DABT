@@ -8,7 +8,7 @@ export async function issueStudentCard(studentId: number) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Unauthorized');
 
-  const { data: profile } = await supabase.from('users').select('school_id').eq('id', user.id).single();
+  const { data: profile } = await supabase.from('profiles').select('school_id').eq('auth_user_id', user.id).single();
   if (!profile) throw new Error('User profile not found');
 
   const schoolId = profile.school_id;
@@ -43,7 +43,7 @@ export async function reissueStudentCard(studentId: number) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Unauthorized');
 
-  const { data: profile } = await supabase.from('users').select('school_id').eq('id', user.id).single();
+  const { data: profile } = await supabase.from('profiles').select('school_id').eq('auth_user_id', user.id).single();
   if (!profile) throw new Error('User profile not found');
 
   const schoolId = profile.school_id;

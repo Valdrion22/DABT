@@ -44,7 +44,7 @@ export async function getRecentBehaviorIncidents(
   const effectiveSchoolId = schoolId || await getCurrentUserSchoolId()
 
   const { data, error } = await supabase
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select(`
       *,
       students!behavior_incidents_student_id_fkey (
@@ -81,7 +81,7 @@ export async function getStudentBehaviorIncidents(
   const supabase = await createClient()
 
   let query = supabase
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select(`
       *,
       users!behavior_incidents_created_by_fkey (
@@ -104,8 +104,7 @@ export async function getStudentBehaviorIncidents(
   const { data, error } = await query
 
   if (error) throw error
-  
-  // Map to expected format
+
   return (data as any[]).map((incident: any) => ({
     id: incident.id,
     school_id: incident.school_id,
@@ -121,6 +120,8 @@ export async function getStudentBehaviorIncidents(
     room: incident.location,
     timestamp: incident.incident_time,
     severity_level: incident.severity_level,
+    action_taken: incident.resolution_notes || '',
+    status: incident.resolution_status || 'pending',
     parent_notified: incident.parent_notified,
     created_at: incident.created_at,
     updated_at: incident.updated_at,
@@ -134,7 +135,7 @@ export async function getBehaviorIncidentById(id: string) {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select(`
       *,
       students!behavior_incidents_student_id_fkey (
@@ -170,7 +171,7 @@ export async function getStudentBehaviorStats(
   const supabase = await createClient()
 
   let query = supabase
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select('*')
     .eq('student_id', studentId)
 
@@ -220,7 +221,7 @@ export async function getBehaviorIncidentsByType(
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select(`
       *,
       students!behavior_incidents_student_id_fkey (
@@ -248,7 +249,7 @@ export async function getPendingBehaviorIncidents(schoolId?: string) {
   const effectiveSchoolId = schoolId || await getCurrentUserSchoolId()
 
   const { data, error } = await supabase
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select(`
       *,
       students!behavior_incidents_student_id_fkey (
@@ -277,7 +278,7 @@ export async function getIncidentsRequiringNotification(schoolId?: string) {
   const effectiveSchoolId = schoolId || await getCurrentUserSchoolId()
 
   const { data, error } = await supabase
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select(`
       *,
       students!behavior_incidents_student_id_fkey (
@@ -311,7 +312,7 @@ export async function getBehaviorTrends(
   startDate.setDate(startDate.getDate() - days)
 
   const { data, error } = await supabase
-    .from('behavior_incidents')
+    .from('behavior_records')
     .select('incident_time, type, severity_level')
     .eq('school_id', schoolId)
     .gte('incident_time', startDate.toISOString())

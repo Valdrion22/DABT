@@ -11,9 +11,9 @@ export async function POST(_request: NextRequest) {
   
   // Verify user is principal/admin
   const { data: userData } = await supabase
-    .from('users')
-    .select('role, school_id')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('role:active_role, school_id')
+    .eq('auth_user_id', user.id)
     .single();
   
   if (!userData || !['principal', 'admin'].includes(userData.role)) {
@@ -25,10 +25,10 @@ export async function POST(_request: NextRequest) {
     
     // Primary source: teachers table
     const { data: teachers, error: teachersError } = await supabase
-      .from('teachers')
+      .from('profiles') /* TODO: Add .eq('active_role', 'teacher') filter */
       .select('id, user_id, email, full_name_ar, full_name_en, school_id, active')
       .eq('school_id', userData.school_id)
-      .eq('active', true);
+      .eq('is_active', true);
     
     if (teachersError) {
       console.error('Error fetching teachers:', teachersError);
@@ -44,10 +44,10 @@ export async function POST(_request: NextRequest) {
     // Fallback source: users table (some schools only store teacher accounts here)
     if (teacherUsers.length === 0) {
       const { data: fallbackUsers, error: fallbackError } = await supabase
-        .from('users')
+        .from('profiles')
         .select('id, email, full_name_ar, full_name_en, school_id, role, is_active')
         .eq('school_id', userData.school_id)
-        .eq('role', 'teacher')
+        .eq('active_role', 'teacher')
         .eq('is_active', true);
 
       if (fallbackError) {

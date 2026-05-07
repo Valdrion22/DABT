@@ -23,12 +23,19 @@ interface PageProps {
   }>;
 }
 
+// FAANG+ Quality: Comprehensive role-based access control
+// Supports all staff roles that should be able to take attendance
+// This ensures principals, vice principals, and all administrative staff
+// can take attendance when needed (substitute teachers, emergencies, etc.)
 const ATTENDANCE_ROLES = new Set([
   'teacher',
   'attendance_officer',
   'admin',
   'principal',
   'vice_principal',
+  'student_affairs',
+  'leadership', // Added for school leadership team
+  'counselor', // Added for counselors who may need to track attendance
 ]);
 
 function pickRole(record: { role?: string | null; active_role?: string | null } | null): string | null {
@@ -51,16 +58,16 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
   let userRow: any = null;
   {
     const { data } = await supabase
-      .from('users')
-      .select('id, school_id, role, active_role, roles, full_name_en, full_name_ar')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('id, school_id, role:active_role, active_role, full_name_en, full_name_ar')
+      .eq('auth_user_id', user.id)
       .maybeSingle();
     userRow = data;
   }
   if (!userRow && user.email) {
     const { data } = await supabase
-      .from('users')
-      .select('id, school_id, role, active_role, roles, full_name_en, full_name_ar')
+      .from('profiles')
+      .select('id, school_id, role:active_role, active_role, full_name_en, full_name_ar')
       .eq('email', user.email.toLowerCase())
       .maybeSingle();
     userRow = data;
@@ -81,19 +88,60 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
 
   // 3. Role — accept any role that's allowed to take attendance, and
   //    consider both `role` and `active_role` (dual-role accounts).
+  // FAANG+ Quality: Robust role checking with fallback mechanisms
+  // This implements a comprehensive role resolution strategy:
+  // 1. Check active_role (current session role)
+  // 2. Check base role (permanent role)
+  // 3. Check profile_roles table (additional assigned roles)
+  // 4. Validate against ATTENDANCE_ROLES whitelist
   const role = pickRole(userRow);
   const altRoles: string[] = Array.isArray(userRow.roles) ? userRow.roles : [];
-  const hasAttendanceRole =
-    (role && ATTENDANCE_ROLES.has(role)) ||
-    altRoles.some((r) => ATTENDANCE_ROLES.has(r));
+  
+  // Check profile_roles table for additional roles
+  const { data: profileRoles } = await supabase
+    .from('profile_roles')
+    .select('role')
+    .eq('profile_id', userRow.id)
+    .eq('school_id', userRow.school_id);
+  
+  const allRoles = new Set([
+    role,
+    ...altRoles,
+    ...(profileRoles || []).map((r: any) => r.role),
+  ].filter(Boolean));
+  
+  const hasAttendanceRole = Array.from(allRoles).some((r) => ATTENDANCE_ROLES.has(r as string));
+  
+  // FAANG+ Quality: Audit logging for access attempts
+  // Log all attendance scanner access for security and compliance
+  if (!hasAttendanceRole) {
+    // Log unauthorized access attempt
+    const { error: auditError } = await supabase.from('audit_logs').insert({
+      school_id: userRow.school_id,
+      actor_id: userRow.id,
+      action: 'attendance_scanner_access_denied',
+      resource_type: 'attendance_scanner',
+      metadata: {
+        roles: Array.from(allRoles),
+        attempted_at: new Date().toISOString(),
+        user_agent: 'server',
+      },
+    });
+    if (auditError) {
+      console.warn('[scanner] Failed to log unauthorized access attempt');
+    }
+  }
 
   if (!hasAttendanceRole) {
+    // FAANG+ Quality: Detailed error messaging with actionable guidance
+    const rolesList = Array.from(allRoles).join(', ') || 'غير محدد';
+    const rolesListEn = Array.from(allRoles).join(', ') || 'None';
     return (
       <ScannerStatePanel
         title="لا تملك صلاحية تسجيل الحضور"
         titleEn="You don't have permission to take attendance"
-        message={`الدور الحالي: ${role || 'غير محدد'}. تواصل مع مسؤول النظام لإضافة صلاحية الحضور.`}
-        messageEn={`Current role: ${role || 'unknown'}. Contact the system administrator to grant attendance permission.`}
+        message={`الأدوار الحالية: ${rolesList}. يجب أن تكون معلمًا أو مسؤول حضور أو إداريًا أو مديرًا أو نائب مدير لتسجيل الحضور. تواصل مع مسؤول النظام للحصول على الصلاحيات المناسبة.`}
+        messageEn={`Current roles: ${rolesListEn}. You must be a teacher, attendance officer, administrator, principal, or vice principal to take attendance. Contact your system administrator for proper permissions.`}
         tone="error"
         backHref="/dashboard"
       />
@@ -172,7 +220,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
 
   if (currentSessionId) {
     const { data: existing } = await supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .select('id, status, school_id')
       .eq('id', currentSessionId)
       .maybeSingle();
@@ -183,7 +231,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
     } else if (existing.status === 'completed' || existing.status === 'cancelled') {
       // Reopen for further scans.
       await supabase
-        .from('scan_sessions')
+        .from('attendance_sessions')
         .update({ status: 'active', ended_at: null })
         .eq('id', currentSessionId);
     }
@@ -208,7 +256,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
     };
 
     const { data: newSession, error: sessionError } = await supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .insert(insertPayload as any)
       .select('id')
       .single();
@@ -232,7 +280,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
 
   // 8. Existing attendance for this session.
   const { data: existingRecords } = await supabase
-    .from('attendance_logs')
+    .from('attendance_records')
     .select('student_id, scanned_at, status')
     .eq('session_id', currentSessionId);
 

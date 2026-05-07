@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, User, MapPin, Clock, FileText, Loader2, Users, Calendar, ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 import { useTranslation } from '@/lib/i18n';
 
 type Student = Database['public']['Tables']['students']['Row'];
@@ -15,13 +15,13 @@ interface DestinationWithTime {
 }
 
 interface StudentAssignment {
-  studentId: number;
+  studentId: string;
   destinationId: string | null;
 }
 
 interface Step5ReviewProps {
   mode: 'single' | 'group';
-  selectedStudentIds: number[];
+  selectedStudentIds: string[];
   selectedDestinations: DestinationWithTime[];
   assignments: StudentAssignment[];
   reason: string;
@@ -47,7 +47,7 @@ export function Step5Review({
   isSubmitting,
   onSubmit 
 }: Step5ReviewProps) {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -83,7 +83,7 @@ export function Step5Review({
     return selectedDestinations.find(d => d.id === destId)?.duration || 0;
   };
 
-  const getStudentDestination = (studentId: number) => {
+  const getStudentDestination = (studentId: string) => {
     return assignments.find(a => a.studentId === studentId)?.destinationId || selectedDestinations[0]?.id;
   };
 

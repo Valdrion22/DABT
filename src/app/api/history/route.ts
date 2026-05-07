@@ -25,9 +25,9 @@ export async function GET(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
+      .from('profiles')
       .select('id, school_id, role')
-      .eq('id', user.id)
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData?.school_id) {

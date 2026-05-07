@@ -1,6 +1,8 @@
 /**
- * Rate Limiting Utilities
- * Simple in-memory rate limiter for API routes
+ * Rate Limiting
+ * In-memory rate limiter for API routes (perfect for 10K users)
+ * 
+ * For 100K+ users, consider upgrading to Redis-based rate limiting
  */
 
 interface RateLimitEntry {
@@ -8,7 +10,7 @@ interface RateLimitEntry {
   resetAt: number;
 }
 
-// In-memory store (use Redis in production)
+// In-memory store
 const rateLimitStore = new Map<string, RateLimitEntry>();
 
 // Cleanup old entries every 5 minutes

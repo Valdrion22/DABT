@@ -58,7 +58,7 @@ export async function getTodaysSessions(schoolId?: string) {
     effectiveSchoolId,
     async () => {
       const result = await supabase
-        .from('scan_sessions')
+        .from('attendance_sessions')
         .select('*')
         .eq('school_id', effectiveSchoolId)
         .gte('started_at', `${today}T00:00:00`)
@@ -85,9 +85,9 @@ export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
   }
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single()
 
   if (!(userData as any)?.school_id) {
@@ -116,7 +116,7 @@ export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
       end_time
     `)
     .eq('school_id', schoolId)
-    .eq('teacher_id', teacherId)
+    .eq('started_by', teacherId)
     .eq('day_of_week', dayOfWeek)
     .eq('is_active', true)
     .order('period_number')
@@ -132,7 +132,7 @@ export async function getTeacherScheduleToday(): Promise<ScheduleClass[]> {
     (schedule || []).map(async (cls: any) => {
       // Check for existing session
       const { data: sessions } = await supabase
-        .from('scan_sessions')
+        .from('attendance_sessions')
         .select('id, status, unique_students')
         .eq('school_id', schoolId)
         .eq('grade', cls.grade)
@@ -195,7 +195,7 @@ export async function getAttendanceLogsBySession(sessionId: string) {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('attendance_logs')
+    .from('attendance_records')
     .select(`
       *,
       students (
@@ -224,7 +224,7 @@ export async function getAttendanceLogsByStudent(
   const supabase = await createClient()
 
   let query = supabase
-    .from('attendance_logs')
+    .from('attendance_records')
     .select(`
       *,
       scan_sessions (
@@ -275,7 +275,7 @@ export async function getClassAttendanceStats(
     schoolId,
     async () => {
       const { data: sessions, error: sessionsError } = await supabase
-        .from('scan_sessions')
+        .from('attendance_sessions')
         .select('id, unique_students, started_at')
         .eq('school_id', schoolId)
         .eq('grade', grade)

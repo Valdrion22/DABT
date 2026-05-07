@@ -288,7 +288,7 @@ export const getMultipleTeacherSchedules = cache(async (
   const schedules = await Promise.all(
     teacherIds.map(async (teacherId) => {
       const { data: teacher } = await supabase
-        .from('users')
+        .from('profiles')
         .select('id, full_name_ar, full_name_en')
         .eq('id', teacherId)
         .single();
@@ -298,6 +298,7 @@ export const getMultipleTeacherSchedules = cache(async (
       return {
         teacher_id: teacherId,
         teacher_name_ar: teacher?.full_name_ar || '',
+        teacher_name_en: teacher?.full_name_en || '',
         periods,
       };
     })
@@ -470,11 +471,11 @@ export const getScheduleAuditLog = cache(async (
 export const getSystemScheduleTemplates = cache(async (schoolId: string) => {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from('schedule_templates')
+  const { data, error } = await (supabase as any)
+    .from('day_templates') /* TODO: Review if periods table is needed */
     .select('*')
     .eq('school_id', schoolId)
-    .eq('is_system_template' as any, true)
+    .eq('is_system_template', true)
     .eq('is_active', true)
     .order('template_name');
 

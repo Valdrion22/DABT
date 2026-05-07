@@ -40,9 +40,9 @@ export async function POST(request: NextRequest) {
 
     // Get school_id from users table
     const { data: userData, error: userDataError } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
-      .eq('id', user.id)
+      .eq('auth_user_id', user.id)
       .single();
 
     if (userDataError || !userData?.school_id) {

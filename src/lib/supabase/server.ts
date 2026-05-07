@@ -8,9 +8,8 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import type { Database } from './types';
 
-export type TypedSupabaseClient = SupabaseClient<Database>;
+export type TypedSupabaseClient = SupabaseClient<any>;
 
 export const createClient = cache(async (): Promise<TypedSupabaseClient> => {
   const cookieStore = await cookies();
@@ -22,7 +21,7 @@ export const createClient = cache(async (): Promise<TypedSupabaseClient> => {
     throw new Error('Missing Supabase environment variables. Please check your .env file.');
   }
 
-  return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+  return createServerClient<any>(supabaseUrl, supabaseAnonKey, {
     cookies: {
       get(name: string) {
         return cookieStore.get(name)?.value;
@@ -66,9 +65,9 @@ export const getUserSchoolId = cache(async (): Promise<string | null> => {
   }
 
   const supabase = await createClient();
-  const { data: userData, error } = await (supabase.from('users') as any)
+  const { data: userData, error } = await (supabase.from('profiles') as any)
     .select('school_id')
-    .eq('id', user.id)
+    .eq('auth_user_id', user.id)
     .single();
 
   if (error || !userData) {
@@ -91,9 +90,9 @@ export async function requireRole(allowedRoles: string[]) {
   const user = await requireAuth();
   const supabase = await createClient();
 
-  const { data: userRecord } = await (supabase.from('users') as any)
-    .select('role, school_id, is_active')
-    .eq('id', user.id)
+  const { data: userRecord } = await (supabase.from('profiles') as any)
+    .select('id, active_role, school_id, is_active')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userRecord) {
@@ -104,11 +103,17 @@ export async function requireRole(allowedRoles: string[]) {
     throw new Error('Unauthorized: Account is inactive');
   }
 
-  if (!allowedRoles.includes(userRecord.role)) {
+  const { data: roleRows } = await (supabase.from('profile_roles') as any)
+    .select('role:active_role')
+    .eq('profile_id', userRecord.id);
+  const roles = (roleRows ?? []).map((entry: { role: string }) => entry.role);
+  const activeRole = userRecord.active_role ?? roles[0] ?? null;
+
+  if (!activeRole || !allowedRoles.some((role) => roles.includes(role) || role === activeRole)) {
     throw new Error(`Unauthorized: Requires one of: ${allowedRoles.join(', ')}`);
   }
 
-  return { user, role: userRecord.role, schoolId: userRecord.school_id };
+  return { user, role: activeRole, schoolId: userRecord.school_id, profileId: userRecord.id, roles };
 }
 
 export async function requireSchoolAccess(schoolId: string) {
@@ -133,7 +138,7 @@ export const getCurrentTeacher = cache(async () => {
   }
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.from('users').select('*').eq('id', user.id).single();
+  const { data: userData } = await (supabase.from('profiles') as any).select('*').eq('auth_user_id', user.id).single();
   return userData;
 });
 

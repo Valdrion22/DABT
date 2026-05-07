@@ -11,9 +11,9 @@ export default async function AuditLogPage() {
   if (!user) redirect('/login');
   
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role')
+    .eq('auth_user_id', user.id)
     .single();
   
   if (!userData || userData.role !== 'attendance_officer') {

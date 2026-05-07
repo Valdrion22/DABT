@@ -39,8 +39,12 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
   const Back = isRTL ? ArrowRight : ArrowLeft;
 
   const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [showWizard, setShowWizard] = useState(false);
+  const [studentsForPrint, setStudentsForPrint] = useState<CR100CardData[]>([]);
+  const [pending, startTransition] = useTransition();
 
-  const { data: students, isLoading } = useQuery({
+  const { data: students, isLoading, refetch } = useQuery({
     queryKey: ['print-student-search', schoolId, search],
     queryFn: async (): Promise<Student[]> => {
       const supabase = createClient();
@@ -67,7 +71,7 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
   });
 
   const selectedStudents = useMemo(
-    () => students.filter((s) => selected.has(s.id)),
+    () => (students || []).filter((s) => selected.has(s.id)),
     [students, selected]
   );
 
@@ -78,7 +82,7 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
       return next;
     });
 
-  const selectAll = () => setSelected(new Set(students.map((s) => s.id)));
+  const selectAll = () => setSelected(new Set((students || []).map((s) => s.id)));
   const clearAll = () => setSelected(new Set());
 
   const handlePrint = () => {
@@ -158,10 +162,10 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={selected.size === students.length ? clearAll : selectAll}
+              onClick={selected.size === (students?.length || 0) ? clearAll : selectAll}
               className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border-2 border-slate-200 hover:border-primary-300 hover:bg-primary-50 transition-all shadow-sm"
             >
-              {selected.size === students.length && students.length > 0
+              {selected.size === (students?.length || 0) && (students?.length || 0) > 0
                 ? isRTL
                   ? 'إلغاء الكل'
                   : 'Clear all'
@@ -207,7 +211,7 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
               {isRTL ? 'جاري التحميل...' : 'Loading...'}
             </p>
           </div>
-        ) : students.length === 0 ? (
+        ) : !students || students.length === 0 ? (
           <div className="text-center py-16 rounded-2xl bg-white border-2 border-dashed border-slate-300">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
               <Search className="w-8 h-8 text-slate-400" />
@@ -221,7 +225,7 @@ export function PrintStudentClient({ school, schoolId, userId }: PrintStudentCli
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-            {students.map((s) => {
+            {(students || []).map((s) => {
               const isSelected = selected.has(s.id);
               return (
                 <button

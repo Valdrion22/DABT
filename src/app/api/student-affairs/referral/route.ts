@@ -10,7 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 const CreateReferralSchema = z.object({
-  studentId: z.number(),
+  studentId: z.string().uuid(),
   reason: z.enum(['no_permission', 'overdue_exit', 'behavior_issue', 'health_concern', 'other']),
   reasonDetails: z.string().max(500).optional(),
   location: z.string().max(100).optional(),
@@ -33,9 +33,9 @@ export async function POST(request: NextRequest) {
     
     // Get user role and school
     const { data: userData } = await supabase
-      .from('users')
-      .select('role, school_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('active_role, school_id')
+      .eq('auth_user_id', user.id)
       .single() as any;
     
     if (!userData || !userData.school_id) {
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     
     // Only teachers and leadership can create referrals
     const allowedRoles = ['teacher', 'principal', 'vice_principal', 'yard_supervisor'];
-    if (!allowedRoles.includes(userData.role)) {
+    if (!allowedRoles.includes(userData.active_role)) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
     
@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation error', details: error.errors },
+        { error: 'Validation error', details: error.issues },
         { status: 400 }
       );
     }
@@ -150,9 +150,9 @@ export async function PATCH(request: NextRequest) {
     
     // Get user role and school
     const { data: userData } = await supabase
-      .from('users')
-      .select('role, school_id')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('active_role, school_id')
+      .eq('auth_user_id', user.id)
       .single() as any;
     
     if (!userData || !userData.school_id) {
@@ -160,7 +160,7 @@ export async function PATCH(request: NextRequest) {
     }
     
     // Only Student Affairs can confirm arrival
-    if (userData.role !== 'student_affairs' && userData.role !== 'principal' && userData.role !== 'vice_principal') {
+    if (userData.active_role !== 'student_affairs' && userData.active_role !== 'principal' && userData.active_role !== 'vice_principal') {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
     
@@ -226,7 +226,7 @@ export async function PATCH(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation error', details: error.errors },
+        { error: 'Validation error', details: error.issues },
         { status: 400 }
       );
     }

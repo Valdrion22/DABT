@@ -5,14 +5,14 @@ import { Check, User, Tag, Star, AlertTriangle, FileText, Loader2 } from 'lucide
 import { useState, useEffect } from 'react';
 import { useCachedStudent } from '@/lib/hooks/use-data';
 import { createClient } from '@/lib/supabase/client';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/database.types';
 import { useTranslation } from '@/lib/i18n';
 
 type Student = Database['public']['Tables']['students']['Row'];
 
 interface Step5ReviewProps {
   behaviorType: 'positive' | 'negative';
-  studentId: number | null;
+  studentId: string | null;
   behaviorId: string | null;
   severityLevel: number;
   details: string;
@@ -82,7 +82,7 @@ export function Step5Review({
   onSubmit,
   startTime,
 }: Step5ReviewProps) {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   
   // Use cached student data for instant loading, fallback to fetch
   const { data: cachedStudent } = useCachedStudent(studentId || undefined);

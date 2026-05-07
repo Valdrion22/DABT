@@ -29,9 +29,9 @@ export async function GET(request: NextRequest) {
     }
 
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     const schoolId = userData?.school_id;
@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
           end_time
         )
       `)
-      .eq('teacher_id', teacherId)
+      .eq('started_by', teacherId)
       .eq('school_id', schoolId)
       .eq('day_of_week', dayOfWeek)
       .eq('is_active', true)
@@ -92,10 +92,10 @@ export async function GET(request: NextRequest) {
 
     // QUERY 2: Get ALL attendance for today (ONE query, not N queries)
     const { data: attendance, error: attendanceError } = await supabase
-      .from('scan_sessions')
+      .from('attendance_sessions')
       .select('id, grade, section, subject, period_number, present_count, absent_count, late_count, status')
-      .eq('teacher_id', teacherId)
-      .eq('session_date', todayStr)
+      .eq('started_by', teacherId)
+      .eq('attendance_date', todayStr)
       .eq('mode', 'attendance')
       .eq('status', 'completed');
 

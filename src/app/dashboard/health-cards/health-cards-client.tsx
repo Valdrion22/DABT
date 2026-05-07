@@ -22,7 +22,7 @@ import type { HealthCardTemplateRow } from '@/lib/api/server/queries/student-aff
 import { useUnifiedRealtime } from '@/lib/realtime/unified-realtime';
 
 interface Student {
-  id: number;
+  id: string;
   student_id_number: string | null;
   full_name_ar: string;
   full_name_en: string | null;
@@ -45,6 +45,7 @@ export function HealthCardsClient({ schoolId, userId, role, templates }: HealthC
   useUnifiedRealtime({ schoolId, userId, role });
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [showForm, setShowForm] = useState(false);
 

@@ -201,7 +201,7 @@ export function DashboardClient({
             .eq('school_id', schoolId)
             .eq('status', 'pending'),
           supabase
-            .from('behavior_incidents')
+            .from('behavior_records')
             .select('id', { count: 'exact', head: true })
             .eq('school_id', schoolId)
             .eq('resolution_status', 'pending'),

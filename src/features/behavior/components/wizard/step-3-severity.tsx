@@ -86,7 +86,7 @@ export function Step3Severity({
   onSelectLevel,
   onContinue,
 }: Step3SeverityProps) {
-  const { t, language } = useLanguage();
+  const { t, language } = useTranslation();
   const levels = behaviorType === 'positive' ? POSITIVE_LEVELS : NEGATIVE_LEVELS;
 
   const handleClick = (level: number) => {

@@ -21,7 +21,7 @@ interface CurrentPeriodInfo {
   period_name?: string | null;
 }
 
-async function getActiveHealthCard(supabase: any, studentId: number) {
+async function getActiveHealthCard(supabase: any, studentId: string) {
   const now = new Date().toISOString();
   
   const { data } = await supabase
@@ -47,7 +47,7 @@ async function getCurrentPeriodInfo(supabase: any, schoolId: string) {
   const dayOfWeek = now.getDay();
 
   const { data } = await supabase
-    .from('schedule_templates')
+    .from('day_templates') /* TODO: Review if periods table is needed */
     .select('period_type, period_name')
     .eq('school_id', schoolId)
     .eq('day_of_week', dayOfWeek)
@@ -59,7 +59,7 @@ async function getCurrentPeriodInfo(supabase: any, schoolId: string) {
   return (data ?? null) as CurrentPeriodInfo | null;
 }
 
-async function getStudentExitCountForToday(supabase: any, schoolId: string, studentId: number) {
+async function getStudentExitCountForToday(supabase: any, schoolId: string, studentId: string) {
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
 
@@ -94,10 +94,10 @@ export async function approveExit(exitId: number) {
 
     // Get teacher info from users table
     const { data: teacher, error: teacherError } = await supabase
-      .from('users')
+      .from('profiles')
       .select('person_id, school_id')
       .eq('id', session.user.id)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .single();
 
     if (teacherError || !teacher) {
@@ -166,10 +166,10 @@ export async function rejectExit(exitId: number) {
 
     // Get teacher info from users table
     const { data: teacher, error: teacherError } = await supabase
-      .from('users')
+      .from('profiles')
       .select('person_id, school_id')
       .eq('id', session.user.id)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .single();
 
     if (teacherError || !teacher) {
@@ -223,7 +223,7 @@ export async function rejectExit(exitId: number) {
 }
 
 export async function createExitRequest(
-  studentId: number, 
+  studentId: string, 
   reason: string,
   destinationId: string | null = null,
   durationMinutes: number = 15
@@ -254,7 +254,7 @@ export async function createExitRequest(
       // Log audit event
       const { logRateLimitExceeded } = await import('@/lib/audit/audit-logger');
       const { data: teacher } = await supabase
-        .from('users')
+        .from('profiles')
         .select('school_id')
         .eq('id', session.user.id)
         .single();
@@ -274,10 +274,10 @@ export async function createExitRequest(
 
     // Get teacher info from users table
     const { data: teacher, error: teacherError } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id, person_id')
       .eq('id', session.user.id)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .single();
 
     if (teacherError || !teacher) {
@@ -310,7 +310,7 @@ export async function createExitRequest(
     if (activeExits && activeExits > 0) {
       // Log audit event
       const { logConcurrentExitBlock } = await import('@/lib/audit/audit-logger');
-      await logConcurrentExitBlock(studentId, session.user.id, teacher.school_id, 'active_exit');
+      await logConcurrentExitBlock(String(studentId), session.user.id, teacher.school_id, 'active_exit');
       
       return { success: false, error: 'Student already has an active exit' };
     }
@@ -324,7 +324,7 @@ export async function createExitRequest(
     
     try {
       durationResult = await calculateExitAllowedDuration({
-        studentId,
+        studentId: String(studentId),
         schoolId: teacher.school_id,
         destinationId: destinationId || 'other',
         teacherId: session.user.id
@@ -365,7 +365,7 @@ export async function createExitRequest(
         
         // Log audit event
         const { logSchoolHoursBlock } = await import('@/lib/audit/audit-logger');
-        await logSchoolHoursBlock(studentId, session.user.id, teacher.school_id, {
+        await logSchoolHoursBlock(String(studentId), session.user.id, teacher.school_id, {
           expectedReturnAt: expectedReturnAt.toISOString(),
           schoolEndTime: schoolHours.endTime,
           remainingMinutes,
@@ -409,7 +409,7 @@ export async function createExitRequest(
 
     // Log auto-approval audit event
     const { logExitAutoApproval } = await import('@/lib/audit/audit-logger');
-    await logExitAutoApproval(data.id, studentId, session.user.id, teacher.school_id, {
+    await logExitAutoApproval(data.id, String(studentId), session.user.id, teacher.school_id, {
       destinationId: destinationId || 'other',
       durationMinutes: minDuration,
       requiresScanReturn,
@@ -446,8 +446,8 @@ export async function markExitReturned(
 
     // Get user info
     const { data: user, error: userError } = await supabase
-      .from('users')
-      .select('school_id, role')
+      .from('profiles')
+      .select('school_id, role:active_role')
       .eq('id', session.user.id)
       .single();
 
@@ -567,7 +567,7 @@ export async function markExitReturnedByQR(studentQRData: string, expectedExitId
 
     // Get teacher info
     const { data: teacher, error: teacherError } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
       .eq('id', session.user.id)
       .single();

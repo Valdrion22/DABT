@@ -9,9 +9,9 @@ export default async function TeacherCardsPage() {
   if (!user) redirect('/login');
 
   const { data: userData } = await supabase
-    .from('users')
-    .select('school_id, role, person_id')
-    .eq('id', user.id)
+    .from('profiles')
+    .select('school_id, role:active_role, person_id')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (!userData || userData.role !== 'teacher') {
@@ -30,8 +30,8 @@ export default async function TeacherCardsPage() {
     .from('classes')
     .select('id, grade, section, name_ar, name_en')
     .eq('school_id', userData.school_id)
-    .eq('teacher_id', userData.person_id)
-    .eq('active', true);
+    .eq('started_by', userData.person_id)
+    .eq('is_active', true);
 
   return (
     <TeacherCardsClient

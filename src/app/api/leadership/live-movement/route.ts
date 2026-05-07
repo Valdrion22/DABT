@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { getLiveSchoolMovement } from '@/lib/queries/leadership-dashboard';
+import { getLiveSchoolMovement } from '@/db/queries/leadership.queries';
 
 const ALLOWED_LEADERSHIP_ROLES = ['principal', 'vice_principal'] as const;
 
@@ -13,27 +13,24 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get user's school_id and role
     const { data: userData } = await supabase
-      .from('users')
-      .select('school_id, role')
-      .eq('id', user.id)
+      .from('profiles')
+      .select('school_id, role:active_role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (!userData || !userData.school_id) {
       return NextResponse.json({ error: 'School not found' }, { status: 404 });
     }
 
-    // Check if user is principal or vice_principal
     if (!ALLOWED_LEADERSHIP_ROLES.includes(userData.role as (typeof ALLOWED_LEADERSHIP_ROLES)[number])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const data = await getLiveSchoolMovement(userData.school_id);
+    const data = await getLiveSchoolMovement(supabase, { schoolId: userData.school_id });
 
     return NextResponse.json(data);
   } catch (error) {
-
     console.error('Error fetching live movement:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

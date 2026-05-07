@@ -60,7 +60,7 @@ export async function createBehaviorIncident(incident: unknown) {
       // Log audit event
       const { logRateLimitExceeded } = await import('@/lib/audit/audit-logger');
       const { data: teacher } = await supabase
-        .from('users')
+        .from('profiles')
         .select('school_id')
         .eq('id', session.user.id)
         .single();
@@ -80,10 +80,10 @@ export async function createBehaviorIncident(incident: unknown) {
 
     // Get teacher info from users table
     const { data: teacher } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id, person_id, id')
       .eq('id', session.user.id)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .single();
 
     if (!teacher) {
@@ -114,7 +114,7 @@ export async function createBehaviorIncident(incident: unknown) {
       const { data: recentLesson } = await supabase
         .from('schedules')
         .select('end_time, period_name')
-        .eq('teacher_id', session.user.id)
+        .eq('started_by', session.user.id)
         .eq('grade', student.grade)
         .eq('section', student.section)
         .eq('day_of_week', dayOfWeek)
@@ -160,7 +160,7 @@ export async function createBehaviorIncident(incident: unknown) {
 
     // Create incident - use created_by (UUID) not person_id
     const { data, error } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .insert({
         ...validatedIncident,
         school_id: teacher.school_id,
@@ -209,10 +209,10 @@ export async function updateBehaviorIncidentStatus(
 
     // Get teacher info from users table
     const { data: teacher } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
       .eq('id', session.user.id)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .single();
 
     if (!teacher) {
@@ -221,7 +221,7 @@ export async function updateBehaviorIncidentStatus(
 
     // Get current incident status
     const { data: incident } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('resolution_status')
       .eq('id', incidentId)
       .eq('school_id', teacher.school_id)
@@ -255,7 +255,7 @@ export async function updateBehaviorIncidentStatus(
 
     // Update incident
     const { error } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .update({
         resolution_status: status,
         ...(status === 'resolved' && { timer_start: null }),
@@ -292,10 +292,10 @@ export async function getStudentBehaviorHistory(studentId: number) {
 
     // Get teacher's school from users table
     const { data: teacher } = await supabase
-      .from('users')
+      .from('profiles')
       .select('school_id')
       .eq('id', session.user.id)
-      .eq('role', 'teacher')
+      .eq('active_role', 'teacher')
       .single();
 
     if (!teacher) {
@@ -315,7 +315,7 @@ export async function getStudentBehaviorHistory(studentId: number) {
 
     // Get behavior history
     const { data, error } = await supabase
-      .from('behavior_incidents')
+      .from('behavior_records')
       .select('*')
       .eq('student_id', studentId)
       .eq('school_id', teacher.school_id)
