@@ -70,6 +70,11 @@ export default async function AttendanceViolationsPage() {
   }
 
   // Group violations by teacher
+  type TeacherViolationData = {
+    teacher: any;
+    violations: any[];
+  };
+
   const violationsByTeacher = (violations || []).reduce((acc, violation) => {
     const teacherId = violation.teacher_profile_id;
     if (!acc[teacherId]) {
@@ -80,9 +85,9 @@ export default async function AttendanceViolationsPage() {
     }
     acc[teacherId].violations.push(violation);
     return acc;
-  }, {} as Record<string, { teacher: any; violations: any[] }>);
+  }, {} as Record<string, TeacherViolationData>);
 
-  const teacherStats = Object.entries(violationsByTeacher).map(([teacherId, data]: [string, { teacher: any; violations: any[] }]) => ({
+  const teacherStats = (Object.entries(violationsByTeacher) as [string, TeacherViolationData][]).map(([teacherId, data]) => ({
     teacherId,
     teacherName: data.teacher?.full_name_ar || data.teacher?.full_name_en || 'معلم',
     totalViolations: data.violations.length,
