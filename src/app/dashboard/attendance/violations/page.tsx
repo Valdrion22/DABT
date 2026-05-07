@@ -82,7 +82,7 @@ export default async function AttendanceViolationsPage() {
     return acc;
   }, {} as Record<string, { teacher: any; violations: any[] }>);
 
-  const teacherStats = Object.entries(violationsByTeacher).map(([teacherId, data]) => ({
+  const teacherStats = Object.entries(violationsByTeacher).map(([teacherId, data]: [string, { teacher: any; violations: any[] }]) => ({
     teacherId,
     teacherName: data.teacher?.full_name_ar || data.teacher?.full_name_en || 'معلم',
     totalViolations: data.violations.length,
