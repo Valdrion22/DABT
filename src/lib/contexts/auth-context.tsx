@@ -86,6 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAuthenticated = true;
   }
 
+  // Always render children immediately - don't block on auth loading
+  // Pages that need auth will handle their own loading states
   return (
     <AuthContext.Provider
       value={{
@@ -112,7 +114,10 @@ export function useRequireAuth(): AuthContextValue & { user: User | null; sessio
   const router = useRouter();
 
   useEffect(() => {
-    if (!auth.isLoading && !auth.isAuthenticated) {
+    // Wait for auth to finish loading before redirecting
+    if (auth.isLoading) return;
+    
+    if (!auth.isAuthenticated) {
       router.push('/login');
     }
   }, [auth.isLoading, auth.isAuthenticated, router]);

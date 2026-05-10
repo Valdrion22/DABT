@@ -19,6 +19,7 @@ export const BEHAVIOR_ROLES: UserRole[] = [
   "principal",
   "vice_principal",
   "teacher",
+  "yard_supervisor",
   "student_affairs",
   "counselor",
 ];

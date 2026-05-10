@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createClient } from "./server";
+import { createAdminClient } from "./admin";
 import type { AuthContext, UserRole } from "@/types";
 
 export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
@@ -13,17 +14,31 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
     return null;
   }
 
-  const { data: profile } = await (supabase.from("profiles") as any)
+  // The auth check above must use the request-bound client. Profile lookup is
+  // server-only and uses the service client so broken/recursive profile RLS
+  // cannot make authenticated users look anonymous to API routes.
+  const admin = createAdminClient();
+
+  let { data: profile } = await (admin.from("profiles") as any)
     .select("*")
     .eq("auth_user_id", user.id)
     .eq("is_active", true)
-    .single();
+    .maybeSingle();
+
+  if (!profile && user.email) {
+    const { data: byEmail } = await (admin.from("profiles") as any)
+      .select("*")
+      .eq("email", user.email.trim().toLowerCase())
+      .eq("is_active", true)
+      .maybeSingle();
+    profile = byEmail;
+  }
 
   if (!profile) {
     return null;
   }
 
-  const { data: roles } = await (supabase.from("profile_roles") as any)
+  const { data: roles } = await (admin.from("profile_roles") as any)
     .select("role")
     .eq("profile_id", profile.id);
 

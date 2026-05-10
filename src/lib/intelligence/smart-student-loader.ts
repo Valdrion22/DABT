@@ -71,7 +71,6 @@ export function useSmartStudents(
             }
           }
         } catch (error) {
-
           console.error('Failed to get smart context:', error);
         }
       }
@@ -87,16 +86,16 @@ export function useSmartStudents(
         { ttl: CACHE_CONFIG.TTL.SEMI_STATIC }
       );
       
-      if (cached) {
+      if (cached && cached.length > 0) {
         // Filter cached data
         let filtered = cached;
         
         if (contextFilters?.grade) {
-          filtered = filtered.filter((s: any) => s.grade === contextFilters.grade);
+          filtered = filtered.filter((s: any) => String(s.grade) === String(contextFilters.grade));
         }
         
         if (contextFilters?.section) {
-          filtered = filtered.filter((s: any) => s.section === contextFilters.section);
+          filtered = filtered.filter((s: any) => String(s.section) === String(contextFilters.section));
         }
         
         if (contextFilters?.search) {
@@ -104,11 +103,12 @@ export function useSmartStudents(
           filtered = filtered.filter((s: any) =>
             s?.full_name_ar?.toLowerCase().includes(searchLower) ||
             s.full_name_en?.toLowerCase().includes(searchLower) ||
-            s.student_id_number?.includes(searchLower)
+            s.student_number?.includes(searchLower)
           );
         }
         
         const endTime = performance.now();
+        console.log(`✓ Loaded ${filtered.length} students from cache in ${(endTime - startTime).toFixed(2)}ms`);
         
         return {
           students: filtered,
@@ -118,45 +118,38 @@ export function useSmartStudents(
         };
       }
       
-      // Cache miss - fetch from database
-      let query = supabase
-        .from('students')
-        .select('*')
-        .eq('school_id', schoolId)
-        .eq('is_active', true);
+      // Use optimized fast API endpoint with RPC function
+      const params = new URLSearchParams();
+      if (contextFilters?.search) params.set('search', contextFilters.search);
+      if (contextFilters?.grade) params.set('grade', contextFilters.grade);
+      if (contextFilters?.section) params.set('section', contextFilters.section);
+
+      console.log(`Fetching students from API: /api/students/fast?${params.toString()}`);
+      const response = await fetch(`/api/students/fast?${params.toString()}`);
       
-      if (contextFilters?.grade) {
-        query = query.eq('grade', contextFilters.grade);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('API error:', errorData);
+        throw new Error(errorData.error || 'Failed to load students');
       }
+
+      const result = await response.json();
+      const transformedData = result.data || [];
       
-      if (contextFilters?.section) {
-        query = query.eq('section', contextFilters.section);
-      }
+      console.log(`✓ Loaded ${transformedData.length} students from API`);
       
-      if (contextFilters?.search) {
-        query = query.or(
-          `full_name_ar.ilike.%${contextFilters.search}%,full_name_en.ilike.%${contextFilters.search}%,student_id_number.ilike.%${contextFilters.search}%`
-        );
-      }
-      
-      const { data, error } = await query.order('full_name_ar');
-      
-      if (error) {
-        console.error('Database query error:', error);
-        throw new Error(`Database error: ${error.message}`);
-      }
-      
-      // Cache the results
-      if (!contextFilters?.search && data) {
-        await setCachedMany('students', data, 'by-school', schoolId, {
+      // Cache the results (only if not searching)
+      if (!contextFilters?.search && transformedData && transformedData.length > 0) {
+        await setCachedMany('students', transformedData, 'by-school', schoolId, {
           ttl: CACHE_CONFIG.TTL.SEMI_STATIC,
         });
+        console.log(`✓ Cached ${transformedData.length} students`);
       }
       
       const endTime = performance.now();
       
       return {
-        students: data || [],
+        students: transformedData || [],
         fromCache: false,
         loadTimeMs: endTime - startTime,
         appliedFilters: contextFilters,
@@ -202,18 +195,24 @@ export async function prefetchPredictedStudents(
       });
     }
     
-    // Fetch and cache in parallel
+    // Fetch and cache in parallel — use FK lookups against the real schema.
     await Promise.all(
       classesToPrefetch.map(async ({ grade, section }) => {
+        const [{ data: gradeRow }, { data: sectionRow }] = await Promise.all([
+          supabase.from('grades').select('id').eq('school_id', schoolId).eq('name', grade).maybeSingle(),
+          supabase.from('sections').select('id').eq('school_id', schoolId).eq('name', section).maybeSingle(),
+        ]);
+        if (!gradeRow?.id || !sectionRow?.id) return;
+
         const { data } = await supabase
           .from('students')
-          .select('*')
+          .select('id, student_number, full_name_ar, full_name_en, grade_id, class_id, section_id')
           .eq('school_id', schoolId)
-          .eq('grade', grade)
-          .eq('section', section)
+          .eq('grade_id', gradeRow.id)
+          .eq('section_id', sectionRow.id)
           .eq('is_active', true)
           .order('full_name_ar');
-        
+
         if (data) {
           const cacheKey = `students-${schoolId}-${grade}-${section}`;
           await setCachedMany('students', data, 'by-class', cacheKey, {

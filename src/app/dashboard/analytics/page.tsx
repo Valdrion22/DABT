@@ -1,42 +1,34 @@
-import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { AnalyticsClient } from './analytics-client';
+import { requireServerUserProfile, hasDashboardRole } from '@/lib/auth/server-profile';
+import type { UserRole } from '@/types/role.types';
 
 export const metadata = {
   title: 'Analytics | DABT',
   description: 'School analytics and insights',
 };
 
+const ALLOWED_ROLES: UserRole[] = ['principal', 'vice_principal', 'admin'];
+
 export default async function AnalyticsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { profile } = await requireServerUserProfile();
 
-  if (!user) {
+  if (!profile.is_active || !profile.school_id) {
     redirect('/login');
   }
 
-  // Get user data
-  const { data: userData } = await supabase
-    .from('profiles')
-    .select('school_id, role:active_role, full_name_ar, full_name_en')
-    .eq('auth_user_id', user.id)
-    .single();
-
-  if (!userData) {
-    redirect('/login');
-  }
-
-  // Only principal and vice_principal can access analytics
-  if (!['principal', 'vice_principal', 'admin'].includes(userData.role)) {
+  if (!hasDashboardRole(profile, ALLOWED_ROLES)) {
     redirect('/dashboard');
   }
 
+  const role = profile.active_role || profile.roles[0] || 'principal';
+
   return (
     <AnalyticsClient
-      schoolId={userData.school_id}
-      userRole={userData.role}
-      userName={userData.full_name_en}
-      userNameAr={userData.full_name_ar}
+      schoolId={profile.school_id}
+      userRole={role}
+      userName={profile.full_name_en || profile.full_name_ar || 'User'}
+      userNameAr={profile.full_name_ar || profile.full_name_en || 'المستخدم'}
     />
   );
 }

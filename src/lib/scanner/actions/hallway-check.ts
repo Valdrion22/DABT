@@ -250,17 +250,18 @@ export async function checkStudentStatusFromQR(
     }
 
     // Step 6: Log scan event
-    await supabase.from('scan_events').insert({
+    await supabase.from('audit_logs').insert({
       school_id: schoolId,
-      session_id: null,
-      person_id: student.id,
-      timestamp: now.toISOString(),
-      scanner_location: scanLocation,
-      card_type: 'standard',
-      metadata: {
+      actor_profile_id: actorUserId,
+      action: 'hallway_check_scan',
+      entity_table: 'students',
+      entity_id: student.id,
+      new_values: {
+        scanner_location: scanLocation,
         scan_context: 'hallway_check',
         result,
-        actor_user_id: actorUserId
+        actor_user_id: actorUserId,
+        timestamp: now.toISOString(),
       }
     });
 

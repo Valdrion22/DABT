@@ -1,10 +1,3 @@
-/**
- * Attendance Session Management
- * 
- * Handles creating and managing class sessions for attendance tracking
- * @server-only
- */
-
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -24,83 +17,66 @@ export interface AttendanceRecord {
   scanned_at?: string;
 }
 
-/**
- * Create a new class session or get existing one
- * 
- * @param classData - Class information (grade, section, subject, period)
- * @returns Session ID (UUID)
- */
-export async function createOrGetSession(classData: ClassSessionData): Promise<string> {
-  const supabase = await createClient();
-  const today = classData.date || new Date().toISOString().split('T')[0];
+async function resolveSessionInputs(supabase: any, classData: ClassSessionData) {
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, school_id')
+    .eq('auth_user_id', classData.teacherId || user?.id)
+    .maybeSingle();
 
-  try {
-    // First, check if session already exists for this class today
-    const { data: existingSession, error: searchError } = await (supabase as any)
-      .from('class_sessions')
-      .select('id')
-      .eq('grade', classData.grade)
-      .eq('section', classData.section)
-      .eq('subject', classData.subject)
-      .eq('period_number', classData.period)
-      .eq('date', today)
-      .maybeSingle();
-
-    if (searchError) {
-      console.error('Error searching for existing session:', searchError);
-    }
-
-    // If session exists, return its ID
-    if (existingSession && existingSession.id) {
-      return existingSession.id as string;
-    }
-
-    // Create new session
-    
-    const { data: newSession, error: createError } = await (supabase as any)
-      .from('class_sessions')
-      .insert([
-        {
-          grade: classData.grade,
-          section: classData.section,
-          subject: classData.subject,
-          period_number: classData.period,
-          date: today,
-          teacher_id: classData.teacherId,
-          status: 'active',
-          created_at: new Date().toISOString()
-        }
-      ])
-      .select('id')
-      .single();
-
-    if (createError) {
-      console.error('❌ Error creating session:', createError);
-      throw new Error(`Failed to create session: ${createError.message}`);
-    }
-
-    if (!newSession || !newSession.id) {
-      throw new Error('Failed to create session: No ID returned');
-    }
-
-    return newSession.id as string;
-
-  } catch (error) {
-
-
-    console.error('❌ Session creation error:', error);
-    throw error;
+  if (!profile?.school_id) {
+    throw new Error('Teacher profile not found');
   }
+
+  const [classResult, sectionResult, periodResult, yearResult] = await Promise.all([
+    supabase.from('classes').select('id').eq('school_id', profile.school_id).eq('name', String(classData.grade)).maybeSingle(),
+    supabase.from('sections').select('id').eq('school_id', profile.school_id).eq('name', String(classData.section)).maybeSingle(),
+    supabase.from('periods').select('id').eq('school_id', profile.school_id).eq('period_number', classData.period).maybeSingle(),
+    supabase.from('academic_years').select('id').eq('school_id', profile.school_id).eq('is_current', true).maybeSingle(),
+  ]);
+
+  if (!classResult.data?.id || !sectionResult.data?.id || !periodResult.data?.id || !yearResult.data?.id) {
+    throw new Error('Class, section, period, or current academic year not found');
+  }
+
+  return {
+    profileId: profile.id,
+    schoolId: profile.school_id,
+    classId: classResult.data.id,
+    sectionId: sectionResult.data.id,
+    periodId: periodResult.data.id,
+    academicYearId: yearResult.data.id,
+  };
 }
 
-/**
- * Save attendance records for a session
- * 
- * @param sessionId - Class session ID
- * @param studentIds - Array of student IDs who are present
- * @param classData - Class information for creating session if needed
- * @returns Success status
- */
+export async function createOrGetSession(classData: ClassSessionData): Promise<string> {
+  const supabase = await createClient();
+  const attendanceDate = classData.date || new Date().toISOString().split('T')[0];
+  const resolved = await resolveSessionInputs(supabase, classData);
+
+  const { data, error } = await (supabase as any)
+    .from('attendance_sessions')
+    .upsert({
+      school_id: resolved.schoolId,
+      academic_year_id: resolved.academicYearId,
+      class_id: resolved.classId,
+      section_id: resolved.sectionId,
+      period_id: resolved.periodId,
+      attendance_date: attendanceDate,
+      started_by: resolved.profileId,
+      status: 'open',
+    }, { onConflict: 'school_id,section_id,period_id,attendance_date' })
+    .select('id')
+    .single();
+
+  if (error || !data?.id) {
+    throw new Error(`Failed to create attendance session: ${error?.message || 'No ID returned'}`);
+  }
+
+  return data.id;
+}
+
 export async function saveAttendance(
   sessionId: string | null,
   studentIds: string[],
@@ -109,133 +85,91 @@ export async function saveAttendance(
   const supabase = await createClient();
 
   try {
-    // If no session ID provided, create one
-    let finalSessionId = sessionId;
-    
-    if (!finalSessionId && classData) {
-      finalSessionId = await createOrGetSession(classData);
-    }
-
+    const finalSessionId = sessionId || (classData ? await createOrGetSession(classData) : null);
     if (!finalSessionId) {
-      throw new Error('Cannot save attendance: No session ID and no class data provided');
+      throw new Error('Cannot save attendance without a session');
     }
 
-    // Prepare attendance records
-    const attendanceRecords = studentIds.map(studentId => ({
-      session_id: finalSessionId as string,
+    const { data: session } = await (supabase as any)
+      .from('attendance_sessions')
+      .select('school_id, started_by')
+      .eq('id', finalSessionId)
+      .single();
+
+    const attendanceRecords = studentIds.map((studentId) => ({
+      session_id: finalSessionId,
       student_id: studentId,
-      status: 'present' as const,
-      scanned_at: new Date().toISOString(),
-      created_at: new Date().toISOString()
+      school_id: session.school_id,
+      status: 'present',
+      source: 'scanner',
+      marked_by: session.started_by,
+      marked_at: new Date().toISOString(),
     }));
 
+    const { error } = await (supabase as any)
+      .from('attendance_records')
+      .upsert(attendanceRecords, { onConflict: 'session_id,student_id' });
 
-    // Insert attendance records
-    const { data, error } = await (supabase as any)
-      .from('attendance')
-      .insert(attendanceRecords)
-      .select();
+    if (error) throw error;
 
-    if (error) {
-      console.error('❌ Error saving attendance:', error);
-      throw new Error(`Failed to save attendance: ${error.message}`);
-    }
-
-
-    // Update session status
     await (supabase as any)
-      .from('class_sessions')
+      .from('attendance_sessions')
       .update({
-        attendance_taken: true,
         present_count: studentIds.length,
-        updated_at: new Date().toISOString()
+        finalized_by: session.started_by,
+        finalized_at: new Date().toISOString(),
+        status: 'finalized',
       })
       .eq('id', finalSessionId);
 
     return {
       success: true,
       sessionId: finalSessionId,
-      message: `Successfully saved attendance for ${studentIds.length} students`
+      message: `Successfully saved attendance for ${studentIds.length} students`,
     };
-
   } catch (error) {
-
-
-    console.error('❌ Save attendance error:', error);
+    console.error('Save attendance error:', error);
     return {
       success: false,
       sessionId: sessionId || '',
-      message: 'Failed to save attendance'
+      message: 'Failed to save attendance',
     };
   }
 }
 
-/**
- * Get attendance summary for a session
- * 
- * @param sessionId - Class session ID
- * @returns Attendance summary
- */
 export async function getAttendanceSummary(sessionId: string) {
   const supabase = await createClient();
+  const { data, error } = await (supabase as any)
+    .from('attendance_records')
+    .select('status, student_id')
+    .eq('session_id', sessionId);
 
-  try {
-    const { data, error } = await (supabase as any)
-      .from('attendance')
-      .select('status, student_id')
-      .eq('session_id', sessionId);
-
-    if (error) {
-      console.error('Error fetching attendance summary:', error);
-      return null;
-    }
-
-    const records = (data || []) as Array<{ status: string; student_id: string }>;
-
-    const summary = {
-      total: records.length,
-      present: records.filter((r) => r.status === 'present').length,
-      absent: records.filter((r) => r.status === 'absent').length,
-      late: records.filter((r) => r.status === 'late').length
-    };
-
-    return summary;
-
-  } catch (error) {
-
-
-    console.error('Error getting attendance summary:', error);
+  if (error) {
+    console.error('Error fetching attendance summary:', error);
     return null;
   }
+
+  const records = (data || []) as Array<{ status: string; student_id: string }>;
+  return {
+    total: records.length,
+    present: records.filter((r) => r.status === 'present').length,
+    absent: records.filter((r) => r.status === 'absent').length,
+    late: records.filter((r) => r.status === 'late').length,
+  };
 }
 
-/**
- * Check if attendance has been taken for a session
- * 
- * @param sessionId - Class session ID
- * @returns Boolean indicating if attendance taken
- */
 export async function isAttendanceTaken(sessionId: string): Promise<boolean> {
   const supabase = await createClient();
+  const { data, error } = await (supabase as any)
+    .from('attendance_sessions')
+    .select('status')
+    .eq('id', sessionId)
+    .single();
 
-  try {
-    const { data, error } = await (supabase as any)
-      .from('class_sessions')
-      .select('attendance_taken')
-      .eq('id', sessionId)
-      .single();
-
-    if (error) {
-      console.error('Error checking attendance status:', error);
-      return false;
-    }
-
-    return (data as any)?.attendance_taken || false;
-
-  } catch (error) {
-
-
-    console.error('Error checking attendance:', error);
+  if (error) {
+    console.error('Error checking attendance status:', error);
     return false;
   }
+
+  return data?.status === 'finalized';
 }

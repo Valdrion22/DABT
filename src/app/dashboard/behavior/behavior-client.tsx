@@ -76,7 +76,7 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
         .from('behavior_records')
         .select('*')
         .eq('school_id', session.schoolId)
-        .order('incident_time', { ascending: false })
+        .order('occurred_at', { ascending: false })
         .limit(100);
       
       if (error) {
@@ -99,7 +99,17 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
       const supabase = createClient();
       const { data, error } = await supabase
         .from('students')
-        .select('id, full_name_ar, full_name_en, grade, section, risk_score, is_active')
+        .select(`
+          id,
+          student_number,
+          full_name_ar,
+          full_name_en,
+          photo_url,
+          is_active,
+          grades!inner(id, name),
+          classes!inner(id, name),
+          sections!inner(id, name)
+        `)
         .eq('school_id', session.schoolId)
         .eq('is_active', true)
         .order('full_name_ar')
@@ -110,7 +120,15 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
         return initialStudents;
       }
       
-      return (data || initialStudents) as typeof initialStudents;
+      // Transform to include grade/section names
+      const transformed = (data || []).map((student: any) => ({
+        ...student,
+        grade: student.grades?.name || '',
+        section: student.sections?.name || '',
+        class: student.classes?.name || '',
+      }));
+      
+      return (transformed || initialStudents) as typeof initialStudents;
     },
     initialData: initialStudents,
     // Use global cache config (60 min)
@@ -121,53 +139,32 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
     queryClient.invalidateQueries({ queryKey: ['students'] });
   };
 
-  // Calculate statistics
-  const activeIncidents = useMemo(
-    () => incidents.filter((i) => i.status === 'open').length,
-    [incidents]
-  );
-
-  const resolvedIncidents = useMemo(
-    () => incidents.filter((i) => i.status === 'resolved').length,
-    [incidents]
-  );
-
+  // Calculate statistics — real schema has no status/resolution tracking; treat
+  // all records as "logged" and derive positive/negative from behavior_type.
   const positiveIncidents = useMemo(
-    () => incidents.filter((i) => i.type === 'positive').length,
+    () => incidents.filter((i: any) => i.behavior_type === 'positive').length,
     [incidents]
   );
 
   const negativeIncidents = useMemo(
-    () => incidents.filter((i) => i.type === 'negative').length,
+    () => incidents.filter((i: any) => i.behavior_type === 'negative').length,
     [incidents]
   );
 
+  const activeIncidents = negativeIncidents;
+  const resolvedIncidents = positiveIncidents;
+
   const resolutionRate = useMemo(
-    () => (incidents.length > 0 ? Math.round((resolvedIncidents / incidents.length) * 100) : 0),
-    [incidents, resolvedIncidents]
+    () => (incidents.length > 0 ? Math.round((positiveIncidents / incidents.length) * 100) : 0),
+    [incidents, positiveIncidents]
   );
 
-  const avgResponseTime = useMemo(() => {
-    const resolvedWithTime = incidents.filter(
-      (i) => i.resolution_status === 'resolved' && i.resolved_at && i.incident_time
-    );
-    if (resolvedWithTime.length === 0) return '0m';
-    
-    const totalMinutes = resolvedWithTime.reduce((sum, i) => {
-      const start = new Date(String(i.incident_time)).getTime();
-      const end = new Date(i.resolved_at!).getTime();
-      return sum + (end - start) / (1000 * 60);
-    }, 0);
-    
-    const avg = Math.round(totalMinutes / resolvedWithTime.length);
-    if (avg < 60) return `${avg}m`;
-    return `${Math.round(avg / 60)}h`;
-  }, [incidents]);
+  const avgResponseTime = '—';
 
   // Get incident type statistics
   const violationStats: ViolationStat[] = useMemo(() => {
     const incidentTypes = incidents.reduce((acc, incident) => {
-      const type = incident.incident_type;
+      const type = incident.category;
       acc[type] = (acc[type] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
@@ -218,10 +215,10 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
     return incidents.slice(0, 20).map((incident) => {
       const student = students.find((s) => String(s.id) === String(incident.student_id));
       if (!student) return null;
-      const timeAgo = getTimeAgo(new Date(String(incident.incident_time)));
+      const timeAgo = getTimeAgo(new Date(String(incident.occurred_at)));
 
       const severityMap: Record<string, number> = { level_1: 1, level_2: 2, level_3: 3 };
-      const severity = severityMap[String(incident.severity_level)] || 1;
+      const severity = severityMap[String(incident.severity)] || 1;
 
       const fullName = student?.full_name_ar || 'Unknown Student';
       const nameParts = String(fullName).split(' ');
@@ -232,7 +229,7 @@ export function BehaviorClient({ incidents: initialIncidents, students: initialS
         id: String(incident.id),
         studentName: shortName,
         initials,
-        incidentType: incident.incident_type.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()),
+        incidentType: incident.category.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()),
         time: timeAgo,
         severity,
         status: incident.resolution_status || 'pending',

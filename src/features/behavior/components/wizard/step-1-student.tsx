@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, User, Check } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { useInstantStudents } from '@/lib/hooks/use-data';
+import { useSmartStudents } from '@/lib/intelligence/smart-student-loader';
 import { useTranslation } from '@/lib/i18n';
 import type { Database } from '@/types/database.types';
 import { SkeletonGrid } from '@/components/ui/skeleton';
@@ -61,19 +61,34 @@ export function Step1Student({
         const dayOfWeek = now.getDay();
         const currentTime = now.toTimeString().slice(0, 5);
 
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('id, school_id')
+          .eq('auth_user_id', user.id)
+          .maybeSingle();
+
+        if (!profile?.id) return;
+
         const { data: scheduleData } = await supabase
-          .from('schedules')
-          .select('grade, section')
-          .eq('started_by', user.id)
+          .from('teacher_schedules')
+          .select(`
+            classes!inner(name),
+            sections!inner(name),
+            periods!inner(starts_at, ends_at)
+          `)
+          .eq('teacher_profile_id', profile.id)
           .eq('day_of_week', dayOfWeek)
-          .lte('start_time', currentTime)
-          .gte('end_time', currentTime)
-          .single<{ grade: number; section: string }>();
+          .eq('is_active', true)
+          .lte('periods.starts_at', currentTime)
+          .gte('periods.ends_at', currentTime)
+          .maybeSingle();
 
         if (scheduleData) {
-          setCurrentTeacherClass(scheduleData);
-          setSelectedGrade(scheduleData.grade);
-          setSelectedSection(scheduleData.section);
+          const grade = parseInt((scheduleData as any).classes?.name || '0', 10);
+          const section = (scheduleData as any).sections?.name || '';
+          setCurrentTeacherClass({ grade, section });
+          setSelectedGrade(grade);
+          setSelectedSection(section);
         }
       } catch (err) {
         console.error('Failed to fetch teacher context:', err);
@@ -82,45 +97,16 @@ export function Step1Student({
     fetchTeacherContext();
   }, []);
 
-  // Use instant student loader - <1ms synchronous access
-  // Fallback to fetch if cache empty
-  const [fetchedStudents, setFetchedStudents] = useState<Student[]>([]);
-  const [isFetching, setIsFetching] = useState(false);
-  const { data: cachedStudents, fromCache } = useInstantStudents(undefined);
-  
-  useEffect(() => {
-    if (!fromCache && !isFetching && fetchedStudents.length === 0) {
-      setIsFetching(true);
-      const supabase = createClient();
-      supabase.auth.getUser().then(({ data: { user } }) => {
-        if (!user) return;
-        supabase
-          .from('profiles')
-          .select('school_id')
-          .eq('auth_user_id', user.id)
-          .single<{ school_id: string }>()
-          .then(({ data: userData }) => {
-            if (!userData?.school_id) return;
-            supabase
-              .from('students')
-              .select('*')
-              .eq('school_id', userData.school_id)
-              .order('full_name_ar')
-              .then(({ data }) => {
-                if (data) setFetchedStudents(data);
-                setIsFetching(false);
-              });
-          });
-      });
-    }
-  }, [fromCache, isFetching, fetchedStudents.length]);
-  
-  const students = useMemo<Student[]>(
-    () => (cachedStudents?.length > 0 ? cachedStudents : fetchedStudents),
-    [cachedStudents, fetchedStudents]
+  // Use smart student loader with caching (no search param - filter client-side)
+  const { data: smartData, error: queryError, isLoading } = useSmartStudents(
+    {
+      useSmartContext: true,
+    },
+    teacherId
   );
-  const isLoading = isFetching && students.length === 0;
-  const error = null;
+
+  const students = useMemo<any[]>(() => (smartData?.students || []) as any[], [smartData]);
+  const error = queryError ? 'Failed to load students' : null;
 
   // Client-side filtering for grade/section
   const filteredStudents = useMemo(() => {

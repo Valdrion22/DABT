@@ -461,34 +461,11 @@ export default function LoginPage() {
       const rawInput = usernameOrEmail.trim();
       let emailToUse: string;
 
-      if (isEmailLike(rawInput)) {
-        if (isPlaceholderEmail(rawInput)) {
-          setError(
-            language === 'ar'
-              ? 'لا يمكن تسجيل الدخول ببريد العنصر النائب. استخدم اسم المستخدم.'
-              : 'Cannot sign in with the placeholder email. Use your username instead.'
-          );
-          setLoading(false);
-          return;
-        }
-        emailToUse = rawInput.toLowerCase();
+      // If input doesn't contain @, automatically append @imam-muhanna.om
+      if (!rawInput.includes('@')) {
+        emailToUse = `${rawInput}@imam-muhanna.om`;
       } else {
-        const username = normalizeUsername(rawInput);
-        const { data: resolvedEmail, error: rpcError } = await supabase.rpc(
-          'get_email_from_username',
-          { input_username: username }
-        );
-
-        if (rpcError || !resolvedEmail) {
-          setError(
-            language === 'ar'
-              ? `لم يُعثر على حساب باسم المستخدم "${username}".`
-              : `No account found for username "${username}".`
-          );
-          setLoading(false);
-          return;
-        }
-        emailToUse = resolvedEmail as string;
+        emailToUse = rawInput.toLowerCase();
       }
 
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
@@ -546,43 +523,11 @@ export default function LoginPage() {
       const rawInput = usernameOrEmail.trim();
       let resolvedEmail: string;
 
-      if (isEmailLike(rawInput)) {
-        if (isPlaceholderEmail(rawInput)) {
-          setError(
-            language === 'ar'
-              ? 'لا يمكن إرسال رابط الاستعادة إلى بريد العنصر النائب.'
-              : 'Cannot send reset link to the placeholder email.'
-          );
-          setLoading(false);
-          return;
-        }
-        resolvedEmail = rawInput.toLowerCase();
+      // If input doesn't contain @, automatically append @imam-muhanna.om
+      if (!rawInput.includes('@')) {
+        resolvedEmail = `${rawInput}@imam-muhanna.om`;
       } else {
-        const username = normalizeUsername(rawInput);
-        const { data, error: rpcError } = await supabase.rpc(
-          'get_email_from_username',
-          { input_username: username }
-        );
-        if (rpcError || !data) {
-          setError(
-            language === 'ar'
-              ? `لم يُعثر على حساب باسم المستخدم "${username}".`
-              : `No account found for username "${username}".`
-          );
-          setLoading(false);
-          return;
-        }
-        resolvedEmail = data as string;
-      }
-
-      if (isPlaceholderEmail(resolvedEmail)) {
-        setError(
-          language === 'ar'
-            ? 'هذا الحساب لا يحتوي على بريد إلكتروني حقيقي. أضِفه من الإعدادات أو تواصل مع المسؤول.'
-            : 'This account has no real email yet. Add one from Settings or contact your admin.'
-        );
-        setLoading(false);
-        return;
+        resolvedEmail = rawInput.toLowerCase();
       }
 
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(resolvedEmail, {
@@ -1447,7 +1392,7 @@ export default function LoginPage() {
                       onChange={(e) => setUsernameOrEmail(e.target.value)}
                       required
                       autoComplete="username"
-                      placeholder="ahmed.harthi"
+                      placeholder={language === 'ar' ? "majed" : "majed"}
                       className="form-input"
                       style={{
                         ...(language === "ar" ? { paddingRight: "40px" } : { paddingLeft: "40px" }),
@@ -1765,7 +1710,7 @@ export default function LoginPage() {
                       value={usernameOrEmail}
                       onChange={(e) => setUsernameOrEmail(e.target.value)}
                       required
-                      placeholder="ahmed.harthi"
+                      placeholder={language === 'ar' ? "majed" : "majed"}
                       className="form-input"
                       style={{
                         ...(language === "ar" ? { paddingRight: "40px" } : { paddingLeft: "40px" }),

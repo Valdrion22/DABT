@@ -31,9 +31,9 @@ export const getExitRequests = cache(async (filters?: {
           id,
           full_name_ar,
           full_name_en,
-          grade,
-          section,
-          student_id_number
+          class_id,
+          section_id,
+          student_number
         )
       `)
       .eq('school_id', schoolId);
@@ -84,10 +84,9 @@ export const getExitRequestById = cache(async (exitId: string) => {
           id,
           full_name_ar,
           full_name_en,
-          grade,
-          section,
-          student_id_number,
-          photo_url
+          class_id,
+          section_id,
+          student_number
         )
       `)
       .eq('id', exitId)
@@ -157,8 +156,8 @@ export const getActiveExits = cache(async () => {
         students!exit_requests_student_id_fkey (
           id,
           full_name_ar,
-          grade,
-          section
+          class_id,
+          section_id
         )
       `)
       .eq('school_id', schoolId)
@@ -199,8 +198,8 @@ export const getOverdueExits = cache(async () => {
         students!exit_requests_student_id_fkey (
           id,
           full_name_ar,
-          grade,
-          section
+          class_id,
+          section_id
         )
       `)
       .eq('school_id', schoolId)

@@ -5,12 +5,12 @@ import { useRef,  useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { motion } from 'framer-motion';
 import { HealthCardDisplay } from './health-card-display';
-import { AttendanceEmptyState } from '@/components/ui/empty-states';
+import { AttendanceEmptyState, BehaviorEmptyState, ExitRequestsEmptyState } from '@/components/ui/empty-states';
 import type { Database } from '@/types/database.types';
 
 type Student = Database['public']['Tables']['students']['Row'];
-type BehaviorIncident = Database['public']['Tables']['behavior_incidents']['Row'];
-type ScanEvent = Database['public']['Tables']['scan_events']['Row'];
+type BehaviorIncident = Database['public']['Tables']['behavior_records']['Row'];
+type ScanEvent = Database['public']['Tables']['attendance_records']['Row'];
 type ExitRequest = Database['public']['Tables']['exit_requests']['Row'];
 
 interface StudentProfileModalProps {
@@ -77,16 +77,16 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
             .from('behavior_records')
             .select('*')
             .eq('student_id', student.id)
-            .order('incident_date', { ascending: false })
+            .order('occurred_at', { ascending: false })
             .limit(10)
             .then(({ data }) => data || []),
           
           // Get attendance history (scan events)
           supabase
-            .from('scan_events')
+            .from('attendance_records')
             .select('*')
-            .eq('student_id_number', student.student_id_number!)
-            .order('scanned_at', { ascending: false })
+            .eq('student_id', student.id)
+            .order('marked_at', { ascending: false })
             .limit(10)
             .then(({ data }) => data || []),
           
@@ -105,15 +105,15 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
             .from('health_cards')
             .select('*')
             .eq('student_id', student.id)
-            .eq('is_active', true)
+            .eq('status', 'active')
             .then(({ data }) => data || []),
           
-          // Get exit cards
+          // Get active exits as exit-card equivalents in the current schema.
           supabase
-            .from('exit_cards')
+            .from('exit_requests')
             .select('*')
             .eq('student_id', student.id)
-            .eq('is_active', true)
+            .in('status', ['open', 'overdue'])
             .then(({ data }) => data || []),
         ]);
 
@@ -607,10 +607,10 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {scanEvents.map((event, idx) => (
                           <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(event.timestamp)).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(event.timestamp)).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden sm:table-cell" dir="rtl">{event.scanner_location}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden md:table-cell">{event.card_type === 'standard' ? 'عادية / Standard' : event.card_type}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(event.marked_at)).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(event.marked_at)).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden sm:table-cell" dir="rtl">{event.status}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden md:table-cell">{event.source}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -648,11 +648,11 @@ export function StudentProfileModal({ student, onClose }: StudentProfileModalPro
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {incidents.map((incident) => (
                           <tr key={incident.id} className="hover:bg-slate-50/50 transition-colors">
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(incident.incident_time)).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900" dir="rtl">{incident.incident_type}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden sm:table-cell">{incident.severity_level.replace('level_', 'المستوى ')}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden md:table-cell" dir="rtl">{(incident as any).details || incident.incident_type}</td>
-                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden lg:table-cell">{incident.resolution_status === 'pending' ? 'قيد الانتظار' : incident.resolution_status === 'resolved' ? 'تم الحل' : 'قيد المعالجة'}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900">{new Date(String(incident.occurred_at)).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900" dir="rtl">{incident.title}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden sm:table-cell">{incident.severity}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden md:table-cell" dir="rtl">{incident.description || incident.category}</td>
+                            <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-900 hidden lg:table-cell">{incident.behavior_type}</td>
                           </tr>
                         ))}
                       </tbody>

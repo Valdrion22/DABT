@@ -101,11 +101,11 @@ export const getSmartContext = cache(async (
     // Get teacher info
     const { data: teacher } = await (supabase
       .from('profiles') as any)
-      .select('role, full_name_ar')
+      .select('active_role, full_name_ar')
       .eq('id', teacherId)
       .single();
     
-    const teacherRole = (teacher as any)?.role || 'teacher';
+    const teacherRole = (teacher as any)?.active_role || 'teacher';
     
     // Smart filter logic
     let smartFilters: SmartContext['smartFilters'] = {
@@ -129,8 +129,8 @@ export const getSmartContext = cache(async (
         const { data: students } = await supabase
           .from('students')
           .select('id')
-          .eq('grade', currentClass.grade)
-          .eq('section', currentClass.section)
+          .eq('class_id', currentClass.grade)
+          .eq('section_id', currentClass.section)
           .eq('is_active', true) as { data: { id: number }[] | null; error: any };
         
         smartFilters.suggestedStudents = students?.map(s => s.id) || [];
@@ -149,8 +149,8 @@ export const getSmartContext = cache(async (
         const { data: students } = await supabase
           .from('students')
           .select('id')
-          .eq('grade', nextClass.grade)
-          .eq('section', nextClass.section)
+          .eq('class_id', nextClass.grade)
+          .eq('section_id', nextClass.section)
           .eq('is_active', true) as { data: { id: number }[] | null; error: any };
         
         smartFilters.suggestedStudents = students?.map(s => s.id) || [];
@@ -186,7 +186,7 @@ export const getSmartContext = cache(async (
         minutesUntilNextClass,
         totalClassesToday: schedule.length,
         completedClasses: schedule.filter(cls => cls.status === 'past').length,
-        teacherRole: teacher?.role ?? 'teacher',
+        teacherRole,
         canOverrideFilters: true,  // Teachers can always override
       },
       
@@ -252,11 +252,11 @@ export async function getSmartFilteredStudents(
     .order('full_name_ar');
   
   if (grade) {
-    query = query.eq('grade', grade);
+    query = query.eq('class_id', grade);
   }
   
   if (section) {
-    query = query.eq('section', section);
+    query = query.eq('section_id', section);
   }
   
   const { data, error } = await query;

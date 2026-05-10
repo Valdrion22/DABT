@@ -31,6 +31,7 @@ const nextConfig = {
     '192.168.1.125', '192.168.1.134', '192.168.1.113', '192.168.1.101', 
     '192.168.1.110', '192.168.1.164', '169.254.154.181', '192.168.1.103',
     '192.168.1.137', '192.168.1.243', '192.168.225.70', '192.168.1.107',
+    '192.168.1.153', '192.168.1.116', // Added for current network access
     // New IPs
     '192.168.229.54', '192.168.233.222',
     // Allow all common private ranges (wildcard not supported, but CORS headers handle it)
@@ -86,10 +87,6 @@ const nextConfig = {
         {
           source: '/:path*',
           headers: [
-            {
-              key: 'Content-Type',
-              value: 'text/html; charset=utf-8'
-            },
             {
               key: 'X-Frame-Options',
               value: 'DENY'

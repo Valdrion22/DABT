@@ -1,144 +1,131 @@
 /**
  * Reusable Query Functions for Schedule Management
- * Complex queries for schedule templates and class sessions
+ * Real schema:
+ *   periods: id, school_id, day_template_id, period_number, name, starts_at, ends_at
+ *   teacher_schedules: teacher_profile_id, class_id, section_id, period_id, day_of_week, is_active
  */
 
 import { createClient } from '@/lib/supabase/server'
 
-export interface ScheduleTemplate {
-  id: number
+export interface PeriodRow {
+  id: string
   school_id: string
-  template_name: string
-  is_default: boolean
+  day_template_id: string | null
   period_number: number
-  period_name: string
-  period_type: 'class' | 'break' | 'assembly' | 'lunch' | 'prayer'
-  start_time: string
-  end_time: string
-  duration_minutes: number
-  day_of_week: number | null
-  is_active: boolean
-  created_at: string
-  updated_at: string
+  name: string
+  starts_at: string
+  ends_at: string
 }
 
-export interface ClassSession {
-  id: number
+export interface TeacherScheduleRow {
+  id: string
   school_id: string
-  teacher_id: string
-  subject: string
-  grade: string
-  section: string
-  room: string | null
-  period_id: number | null
+  teacher_profile_id: string
+  class_id: string
+  section_id: string
+  period_id: string
+  academic_year_id: string | null
   day_of_week: number
-  term: string | null
-  academic_year: string | null
   is_active: boolean
-  created_at: string
-  updated_at: string
 }
 
 /**
- * Get schedule templates for a school
+ * Get periods for a school (the closest analog of legacy schedule_templates).
  */
 export async function getScheduleTemplates(schoolId: string) {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('day_templates') /* TODO: Review if periods table is needed */
+    .from('periods')
     .select('*')
     .eq('school_id', schoolId)
-    .eq('is_active', true)
     .order('period_number')
 
   if (error) throw error
-  return data as ScheduleTemplate[]
+  return data as PeriodRow[]
 }
 
 /**
- * Get schedule for a specific day
+ * Get periods scoped to a day template.
+ * NOTE: periods are linked to a day_template_id, not directly to day_of_week.
+ * Callers expecting weekday filtering should resolve the template first.
  */
-export async function getDaySchedule(schoolId: string, dayOfWeek: number) {
+export async function getDaySchedule(schoolId: string, dayTemplateId: string) {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('day_templates') /* TODO: Review if periods table is needed */
+    .from('periods')
     .select('*')
     .eq('school_id', schoolId)
-    .eq('day_of_week', dayOfWeek)
-    .eq('is_active', true)
+    .eq('day_template_id', dayTemplateId)
     .order('period_number')
 
   if (error) throw error
-  return data as ScheduleTemplate[]
+  return data as PeriodRow[]
 }
 
 /**
- * Get teacher's class sessions
+ * Get a teacher's schedule rows.
+ * `teacherProfileId` MUST be the profiles.id (not auth user id).
  */
-export async function getTeacherClassSessions(teacherId: string) {
+export async function getTeacherClassSessions(teacherProfileId: string) {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('class_sessions')
+    .from('teacher_schedules')
     .select('*')
-    .eq('started_by', teacherId)
+    .eq('teacher_profile_id', teacherProfileId)
     .eq('is_active', true)
     .order('day_of_week')
-    .order('period_id')
 
   if (error) throw error
-  return data as ClassSession[]
+  return data as TeacherScheduleRow[]
 }
 
 /**
- * Get teacher's schedule for today
+ * Get teacher's schedule for today, joined with periods for time bounds.
  */
-export async function getTeacherTodaySchedule(teacherId: string) {
+export async function getTeacherTodaySchedule(teacherProfileId: string) {
   const supabase = await createClient()
-  const today = new Date().getDay() // 0 = Sunday, 6 = Saturday
+  const today = new Date().getDay()
 
   const { data, error } = await supabase
-    .from('class_sessions')
+    .from('teacher_schedules')
     .select(`
       *,
-      schedule_templates!inner(
+      periods (
         period_number,
-        period_name,
-        start_time,
-        end_time,
-        duration_minutes
+        name,
+        starts_at,
+        ends_at
       )
     `)
-    .eq('started_by', teacherId)
+    .eq('teacher_profile_id', teacherProfileId)
     .eq('day_of_week', today)
     .eq('is_active', true)
-    .order('period_id')
 
   if (error) throw error
   return data
 }
 
 /**
- * Get current period for a school
+ * Get the period currently in progress for a school.
+ * TODO: schema does not link periods to day_of_week directly; we filter by time only.
+ * Callers needing weekday-specific resolution should join via day_templates.
  */
 export async function getCurrentPeriod(schoolId: string) {
   const supabase = await createClient()
   const now = new Date()
   const currentTime = now.toTimeString().slice(0, 8) // HH:MM:SS
-  const dayOfWeek = now.getDay()
 
   const { data, error } = await supabase
-    .from('day_templates') /* TODO: Review if periods table is needed */
+    .from('periods')
     .select('*')
     .eq('school_id', schoolId)
-    .eq('day_of_week', dayOfWeek)
-    .lte('start_time', currentTime)
-    .gte('end_time', currentTime)
-    .eq('is_active', true)
+    .lte('starts_at', currentTime)
+    .gte('ends_at', currentTime)
     .maybeSingle()
 
   if (error) throw error
-  return data as ScheduleTemplate | null
+  return data as PeriodRow | null
 }

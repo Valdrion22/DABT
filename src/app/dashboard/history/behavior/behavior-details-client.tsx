@@ -71,7 +71,7 @@ export function BehaviorDetailsClient() {
             grade,
             section
           ),
-          users!behavior_incidents_created_by_fkey (
+          users!behavior_records_recorded_by_fkey (
             id,
             full_name_en,
             full_name_ar

@@ -1,6 +1,6 @@
 /**
  * Audit Logging Utilities
- * Log security-relevant events to audit_trail table
+ * Log security-relevant events to audit_logs table
  */
 
 'use server';
@@ -29,6 +29,8 @@ export interface AuditLogEntry {
   descriptionAr?: string;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Log an audit event
  */
@@ -39,22 +41,24 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
     // Get user info for context
     const { data: user } = await supabase
       .from('profiles')
-      .select('email, active_role, full_name_en, full_name_ar')
+      .select('id, email, active_role, full_name_en, full_name_ar')
       .eq('auth_user_id', entry.userId)
       .single();
 
-    await supabase.from('audit_trail').insert({
+    await supabase.from('audit_logs').insert({
       school_id: entry.schoolId,
-      user_id: entry.userId,
-      user_email: user?.email,
-      user_role: user?.active_role,
+      actor_profile_id: user?.id ?? null,
       action: entry.action,
-      entity_type: entry.entityType,
-      entity_id: String(entry.entityId),
-      metadata: entry.metadata || {},
-      description: entry.description,
-      description_ar: entry.descriptionAr,
-      created_at: new Date().toISOString(),
+      entity_table: entry.entityType,
+      entity_id: UUID_RE.test(String(entry.entityId)) ? String(entry.entityId) : null,
+      new_values: {
+        entity_id: String(entry.entityId),
+        user_email: user?.email,
+        user_role: user?.active_role,
+        metadata: entry.metadata || {},
+        description: entry.description,
+        description_ar: entry.descriptionAr,
+      },
     });
   } catch (error) {
     // Don't throw - audit logging should never break the main flow

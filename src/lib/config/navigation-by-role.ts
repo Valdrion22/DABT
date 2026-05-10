@@ -14,6 +14,7 @@ import {
   Clock,
   BookOpen,
   GitMerge,
+  Award,
 } from 'lucide-react';
 import type { NavigationConfig } from './navigation.config';
 
@@ -170,6 +171,13 @@ export const principalNavigation: NavigationConfig = {
           ariaLabel: 'View behavior overview'
         },
         {
+          icon: Award,
+          label: 'Honor Roll',
+          labelAr: 'لوحة الشرف',
+          href: '/dashboard/principal/honorable',
+          ariaLabel: 'Award honorable behavior'
+        },
+        {
           icon: LogOut,
           label: 'Exits',
           labelAr: 'الخروج',
@@ -309,6 +317,13 @@ export const studentAffairsNavigation: NavigationConfig = {
       titleAr: 'المراقبة',
       items: [
         {
+          icon: Flag,
+          label: 'Behavior',
+          labelAr: 'السلوك',
+          href: '/dashboard/behavior',
+          ariaLabel: 'Manage behavior incidents'
+        },
+        {
           icon: LogOut,
           label: 'Active Exits',
           labelAr: 'الخروج النشط',
@@ -342,6 +357,103 @@ export const studentAffairsNavigation: NavigationConfig = {
           labelAr: 'التقارير',
           href: '/dashboard/reports',
           ariaLabel: 'View reports'
+        },
+      ]
+    },
+    {
+      id: 'system',
+      title: 'System',
+      titleAr: 'النظام',
+      items: [
+        {
+          icon: Settings,
+          label: 'Settings',
+          labelAr: 'الإعدادات',
+          href: '/dashboard/settings',
+          ariaLabel: 'Navigate to Settings'
+        },
+        {
+          icon: HelpCircle,
+          label: 'Help & Support',
+          labelAr: 'المساعدة والدعم',
+          href: '/dashboard/support',
+          ariaLabel: 'Navigate to Help and Support'
+        },
+      ]
+    },
+  ]
+};
+
+// Counselor Navigation (Behavior & Student Support Specialist)
+export const counselorNavigation: NavigationConfig = {
+  sections: [
+    {
+      id: 'main',
+      title: 'Main',
+      titleAr: 'الرئيسية',
+      items: [
+        {
+          icon: LayoutDashboard,
+          label: 'Dashboard',
+          labelAr: 'لوحة التحكم',
+          href: '/dashboard',
+          ariaLabel: 'Navigate to Dashboard'
+        },
+        {
+          icon: Users,
+          label: 'Students',
+          labelAr: 'الطلاب',
+          href: '/dashboard/students',
+          ariaLabel: 'View students'
+        },
+        {
+          icon: Search,
+          label: 'Find Student',
+          labelAr: 'البحث عن طالب',
+          href: '/dashboard/find-student',
+          ariaLabel: 'Search for students'
+        },
+      ]
+    },
+    {
+      id: 'behavior-support',
+      title: 'Behavior & Support',
+      titleAr: 'السلوك والدعم',
+      items: [
+        {
+          icon: Flag,
+          label: 'Behavior',
+          labelAr: 'السلوك',
+          href: '/dashboard/behavior',
+          ariaLabel: 'Manage behavior incidents'
+        },
+        {
+          icon: Flag,
+          label: 'Referrals',
+          labelAr: 'الإحالات',
+          href: '/dashboard/referrals',
+          ariaLabel: 'Track administrative referrals'
+        },
+      ]
+    },
+    {
+      id: 'reports',
+      title: 'Reports',
+      titleAr: 'التقارير',
+      items: [
+        {
+          icon: FileText,
+          label: 'Reports',
+          labelAr: 'التقارير',
+          href: '/dashboard/reports',
+          ariaLabel: 'View reports'
+        },
+        {
+          icon: History,
+          label: 'History',
+          labelAr: 'السجل',
+          href: '/dashboard/history',
+          ariaLabel: 'Navigate to History'
         },
       ]
     },
@@ -468,7 +580,7 @@ export const attendanceOfficerNavigation: NavigationConfig = {
 
 /**
  * Get navigation configuration based on user role
- * @param role - User role (teacher, principal, vice_principal, student_affairs, attendance_officer, yard_supervisor)
+ * @param role - User role (teacher, principal, vice_principal, student_affairs, counselor, attendance_officer, yard_supervisor)
  * @returns Navigation configuration for the role
  */
 export function getNavigationByRole(role: string): NavigationConfig {
@@ -478,6 +590,8 @@ export function getNavigationByRole(role: string): NavigationConfig {
       return principalNavigation;
     case 'student_affairs':
       return studentAffairsNavigation;
+    case 'counselor':
+      return counselorNavigation;
     case 'attendance_officer':
       return attendanceOfficerNavigation;
     case 'yard_supervisor':

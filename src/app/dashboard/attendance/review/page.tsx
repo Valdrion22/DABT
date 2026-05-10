@@ -1,32 +1,28 @@
-import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { AttendanceReviewClient } from './attendance-review-client';
+import { requireServerUserProfile, hasDashboardRole } from '@/lib/auth/server-profile';
+import type { UserRole } from '@/types/role.types';
+
+const ALLOWED_ROLES: UserRole[] = ['teacher', 'attendance_officer', 'principal', 'vice_principal', 'admin'];
 
 export default async function AttendanceReviewPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { profile } = await requireServerUserProfile();
 
-  if (!user) redirect('/login');
+  if (!profile.is_active || !profile.school_id) {
+    redirect('/login');
+  }
 
-  const { data: userData } = await supabase
-    .from('profiles')
-    .select('school_id, role:active_role, full_name_ar')
-    .eq('auth_user_id', user.id)
-    .single();
-
-  if (!userData) redirect('/login');
-
-  // Only allow teachers, absence_officer, and principals
-  const allowedRoles = ['teacher', 'absence_officer', 'principal', 'admin'];
-  if (!allowedRoles.includes(userData.role)) {
+  if (!hasDashboardRole(profile, ALLOWED_ROLES)) {
     redirect('/dashboard');
   }
 
+  const role = profile.active_role || profile.roles[0] || 'teacher';
+
   return (
     <AttendanceReviewClient
-      schoolId={userData.school_id}
-      userRole={userData.role}
-      userName={userData.full_name_ar}
+      schoolId={profile.school_id}
+      userRole={role}
+      userName={profile.full_name_ar || profile.full_name_en || 'User'}
     />
   );
 }

@@ -1,7 +1,6 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { generateQrCredential } from '@/features/qr/qr-credential.service.server';
 
 export async function issueHealthCard({
   studentId,
@@ -13,7 +12,7 @@ export async function issueHealthCard({
   privateNotes,
   publicOperationalNote
 }: {
-  studentId: number;
+  studentId: string;
   cardType: 'permanent' | 'temporary' | 'annual';
   startDate?: string;
   endDate?: string;
@@ -26,7 +25,7 @@ export async function issueHealthCard({
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Unauthorized');
 
-  const { data: profile } = await supabase.from('profiles').select('school_id').eq('auth_user_id', user.id).single();
+  const { data: profile } = await supabase.from('profiles').select('id, school_id').eq('auth_user_id', user.id).single();
   if (!profile) throw new Error('User profile not found');
 
   const schoolId = profile.school_id;
@@ -34,19 +33,8 @@ export async function issueHealthCard({
   // Revoke old active health cards for this student
   const { data: oldCards } = await supabase.from('health_cards').select('id, qr_credential_id').eq('student_id', studentId).eq('status', 'active');
   if (oldCards && oldCards.length > 0) {
-    const credIds = oldCards.map(c => c.qr_credential_id);
     await supabase.from('health_cards').update({ status: 'revoked' }).in('id', oldCards.map(c => c.id));
-    await supabase.from('qr_credentials').update({ status: 'revoked', revoke_reason: 'New health card issued' }).in('id', credIds);
   }
-
-  // Generate new credential
-  const credential = await generateQrCredential({
-    schoolId,
-    studentId,
-    credentialType: 'health_card',
-    issuedBy: user.id,
-    expiresAt: endDate ? new Date(endDate) : undefined,
-  });
 
   // Create health card
   const { data: card, error } = await supabase
@@ -54,20 +42,19 @@ export async function issueHealthCard({
     .insert({
       school_id: schoolId,
       student_id: studentId,
-      qr_credential_id: credential.id,
-      card_type: cardType,
-      start_date: startDate,
+      condition_type: cardType,
+      condition_title: cardType,
+      condition_description: publicOperationalNote,
+      start_date: startDate || new Date().toISOString().split('T')[0],
       end_date: endDate,
-      privileges,
-      visibility_rules: visibilityRules || {},
-      private_notes: privateNotes,
-      public_operational_note: publicOperationalNote,
-      issued_by: user.id,
+      teacher_visible_note: publicOperationalNote,
+      internal_notes: privateNotes,
+      issued_by: profile.id,
       status: 'active'
     })
     .select()
     .single();
 
   if (error) throw new Error('Failed to issue health card: ' + error.message);
-  return { card, credential };
+  return { card, credential: null };
 }

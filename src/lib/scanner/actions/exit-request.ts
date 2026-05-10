@@ -86,7 +86,7 @@ export async function createExitRequest(
       .select('id, status')
       .eq('student_id', studentId)
       .eq('school_id', schoolId)
-      .in('status', ['pending', 'approved', 'overdue'])
+      .in('status', ['open', 'overdue'])
       .single();
 
     if (existingExit) {
@@ -107,14 +107,11 @@ export async function createExitRequest(
       requested_by: teacherId,
       requested_at: now.toISOString(),
       destination_id: destinationId,
+      destination: destinationId || 'unspecified',
       reason: reason || (takeForTask ? 'مهمة مع المعلم' : null),
-      status: 'pending',
-      exit_responsibility_status: takeForTask ? 'pending_with_teacher' : 'original_teacher',
-      original_teacher_id: teacherId,
-      current_responsible_teacher_id: teacherId,
+      status: 'open',
       // CRITICAL: Do NOT set these if takeForTask is true
       expected_return_at: takeForTask ? null : new Date(now.getTime() + 5 * 60 * 1000).toISOString(),
-      expected_duration_minutes: takeForTask ? null : 5
     };
 
     const { data: exitRequest, error: exitError } = await supabase
@@ -134,7 +131,7 @@ export async function createExitRequest(
 
     // Create notification if needed
     if (!takeForTask && destinationId === 'student_affairs') {
-      await supabase.from('exit_notifications').insert({
+      await supabase.from('student_affairs_notifications').insert({
         school_id: schoolId,
         exit_request_id: exitRequest.id,
         student_id: studentId,

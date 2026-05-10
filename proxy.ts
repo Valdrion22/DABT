@@ -12,8 +12,10 @@ export async function middleware(request: NextRequest) {
     const pathname = request.nextUrl.pathname;
 
     // Canonicalize common dashboard typos to valid routes.
-    if (pathname.startsWith('/dsahbaord')) {
-      const fixedPath = pathname.replace('/dsahbaord', '/dashboard');
+    if (pathname.startsWith('/dsahbaord') || pathname.startsWith('/dashbaord')) {
+      const fixedPath = pathname
+        .replace('/dsahbaord', '/dashboard')
+        .replace('/dashbaord', '/dashboard');
       return NextResponse.redirect(new URL(fixedPath, request.url));
     }
 
@@ -48,7 +50,6 @@ export async function middleware(request: NextRequest) {
 
     // Add security headers to all responses
     const securityHeaders = {
-      'Content-Type': 'text/html; charset=utf-8',
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
       'X-XSS-Protection': '1; mode=block',

@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { generateQrCredential } from '@/features/qr/qr-credential.service.server';
 
-export async function issueStudentCard(studentId: number) {
+export async function issueStudentCard(studentId: string | number) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Unauthorized');
@@ -13,7 +13,6 @@ export async function issueStudentCard(studentId: number) {
 
   const schoolId = profile.school_id;
 
-  // 1. Generate QR Credential
   const credential = await generateQrCredential({
     schoolId,
     studentId,
@@ -21,24 +20,10 @@ export async function issueStudentCard(studentId: number) {
     issuedBy: user.id,
   });
 
-  // 2. Create Student Card
-  const { data: card, error } = await supabase
-    .from('student_cards')
-    .insert({
-      school_id: schoolId,
-      student_id: studentId,
-      qr_credential_id: credential.id,
-      issued_by: user.id,
-      status: 'active'
-    })
-    .select()
-    .single();
-
-  if (error) throw new Error('Failed to issue student card: ' + error.message);
-  return { card, credential };
+  return { card: credential, credential };
 }
 
-export async function reissueStudentCard(studentId: number) {
+export async function reissueStudentCard(studentId: string | number) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Unauthorized');
@@ -51,28 +36,25 @@ export async function reissueStudentCard(studentId: number) {
   // 1. Find existing active cards and credentials
   const { data: oldCards } = await supabase
     .from('student_cards')
-    .select('id, qr_credential_id')
+    .select('id')
     .eq('student_id', studentId)
     .eq('status', 'active');
 
   // 2. Revoke old
   if (oldCards && oldCards.length > 0) {
     const cardIds = oldCards.map(c => c.id);
-    const credIds = oldCards.map(c => c.qr_credential_id);
-
-    await supabase.from('student_cards').update({ status: 'revoked', revoked_at: new Date().toISOString() }).in('id', cardIds);
-    await supabase.from('qr_credentials').update({ status: 'revoked', revoked_at: new Date().toISOString(), revoke_reason: 'Reissued' }).in('id', credIds);
+    await supabase.from('student_cards').update({ status: 'replaced' }).in('id', cardIds);
   }
 
   // 3. Issue new
   return await issueStudentCard(studentId);
 }
 
-export async function getStudentCards(studentId: number) {
+export async function getStudentCards(studentId: string | number) {
   const supabase = await createClient();
   const { data } = await supabase
     .from('student_cards')
-    .select('*, qr_credentials(qr_payload, status, public_token)')
+    .select('*')
     .eq('student_id', studentId)
     .order('created_at', { ascending: false });
   return data || [];

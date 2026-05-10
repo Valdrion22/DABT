@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
 
   const { data: userData } = await supabase
     .from('profiles')
-    .select('school_id')
+    .select('id, school_id')
     .eq('auth_user_id', user.id)
     .single();
 
@@ -46,14 +46,14 @@ export async function GET(request: NextRequest) {
   }
 
   let query = supabase
-    .from('card_print_log')
-    .select('*, students(full_name_ar, full_name_en), users(full_name_ar, full_name_en)')
+    .from('card_print_logs')
+    .select('*, students(full_name_ar, full_name_en), profiles!card_print_logs_printed_by_fkey(full_name_ar, full_name_en)')
     .eq('school_id', userData.school_id)
-    .order('printed_at', { ascending: false })
+    .order('created_at', { ascending: false })
     .limit(limit);
 
   if (studentId) {
-    query = query.eq('student_id', parseInt(studentId));
+    query = query.eq('student_id', studentId);
   }
 
   const { data: logs, error } = await query;
@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
   // Verify user belongs to school
   const { data: userData } = await supabase
     .from('profiles')
-    .select('school_id')
+    .select('id, school_id')
     .eq('auth_user_id', user.id)
     .single();
 
@@ -140,21 +140,24 @@ export async function POST(request: NextRequest) {
   // If test sheet, create single log entry
   if (is_test_sheet) {
     const { data: log, error } = await supabase
-      .from('card_print_log')
+      .from('card_print_logs')
       .insert({
         school_id,
         student_id: null,
-        printed_by: user.id,
-        print_type,
-        language,
-        cards_per_page,
-        slots_used: slots_used || [],
+        printed_by: userData.id || user.id,
         printer_profile_id,
-        feed_direction,
-        face_orientation,
-        rotation_degrees,
-        is_test_sheet: true,
-        card_version: 1,
+        print_status: 'printed',
+        metadata: {
+          print_type,
+          language,
+          cards_per_page,
+          slots_used: slots_used || [],
+          feed_direction,
+          face_orientation,
+          rotation_degrees,
+          is_test_sheet: true,
+          card_version: 1,
+        },
       })
       .select()
       .single();
@@ -181,7 +184,7 @@ export async function POST(request: NextRequest) {
     .in('id', student_ids);
 
   const validIds = new Set((validStudents || []).map((s: any) => s.id));
-  const invalidIds = student_ids.filter((id: number) => !validIds.has(id));
+  const invalidIds = student_ids.filter((id: string) => !validIds.has(id));
 
   if (invalidIds.length > 0) {
     return NextResponse.json(
@@ -190,24 +193,27 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const logEntries = student_ids.map((student_id: number) => ({
+  const logEntries = student_ids.map((student_id: string) => ({
     school_id,
     student_id,
-    printed_by: user.id,
-    print_type,
-    language,
-    cards_per_page,
-    slots_used: slots_used || [],
+    printed_by: userData.id || user.id,
     printer_profile_id,
-    feed_direction,
-    face_orientation,
-    rotation_degrees,
-    is_test_sheet: false,
-    card_version: 1,
+    print_status: 'printed',
+    metadata: {
+      print_type,
+      language,
+      cards_per_page,
+      slots_used: slots_used || [],
+      feed_direction,
+      face_orientation,
+      rotation_degrees,
+      is_test_sheet: false,
+      card_version: 1,
+    },
   }));
 
   const { data: logs, error } = await supabase
-    .from('card_print_log')
+    .from('card_print_logs')
     .insert(logEntries)
     .select();
 
@@ -216,14 +222,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  // Update students.card_printed_at and card_printed_by (school-isolated)
+  // Mark cards as printed when matching card rows exist.
   await supabase
-    .from('students')
+    .from('student_cards')
     .update({
-      card_printed_at: new Date().toISOString(),
-      card_printed_by: user.id,
+      printed_at: new Date().toISOString(),
+      printed_by: userData.id || user.id,
     })
-    .in('id', student_ids)
+    .in('student_id', student_ids)
     .eq('school_id', school_id);
 
   revalidateCardPaths();
@@ -253,7 +259,7 @@ export async function PATCH(request: NextRequest) {
 
   const { data: userData } = await supabase
     .from('profiles')
-    .select('school_id')
+    .select('id, school_id')
     .eq('auth_user_id', user.id)
     .single();
 
@@ -262,10 +268,9 @@ export async function PATCH(request: NextRequest) {
   }
 
   const { data: log, error } = await supabase
-    .from('card_print_log')
+    .from('card_print_logs')
     .update({
-      print_confirmed,
-      confirmed_at: print_confirmed ? new Date().toISOString() : null,
+      print_status: print_confirmed ? 'confirmed' : 'printed',
     })
     .eq('id', id)
     .eq('school_id', userData.school_id)

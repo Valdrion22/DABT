@@ -38,20 +38,32 @@ export function Step4Details({
         const dayOfWeek = now.getDay();
         const currentTime = now.toTimeString().slice(0, 5);
 
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('auth_user_id', user.id)
+          .maybeSingle();
+
+        if (!profile?.id) return;
+
         const { data: scheduleData } = await supabase
-          .from('schedules')
-          .select('period_number, subject, room')
-          .eq('teacher_id', user.id)
+          .from('teacher_schedules')
+          .select(`
+            periods!inner(period_number, starts_at, ends_at),
+            classes!inner(name, grades!inner(name))
+          `)
+          .eq('teacher_profile_id', profile.id)
           .eq('day_of_week', dayOfWeek)
-          .lte('start_time', currentTime)
-          .gte('end_time', currentTime)
-          .single<{ period_number: number; subject: string; room: string }>();
+          .eq('is_active', true)
+          .lte('periods.starts_at', currentTime)
+          .gte('periods.ends_at', currentTime)
+          .maybeSingle();
 
         if (scheduleData) {
           setContextInfo({
-            period: scheduleData.period_number,
-            subject: scheduleData.subject,
-            room: scheduleData.room,
+            period: (scheduleData as any).periods?.period_number || 0,
+            subject: (scheduleData as any).classes?.grades?.name || (scheduleData as any).classes?.name || '',
+            room: '',
             time: currentTime,
           });
         }

@@ -34,8 +34,8 @@ export async function submitAttendanceBulk(scans: unknown[]) {
     // Get teacher info from users table
     const { data: teacher } = await supabase
       .from('profiles')
-      .select('school_id, person_id')
-      .eq('id', session.user.id)
+      .select('id, school_id, person_id')
+      .eq('auth_user_id', session.user.id)
       .eq('active_role', 'teacher')
       .single();
 
@@ -66,24 +66,35 @@ export async function submitAttendanceBulk(scans: unknown[]) {
       school_id: teacher.school_id,
     }));
 
-    // Insert scans
+    const personIds = [...new Set(validatedScans.map((s) => s.person_id))];
+    const { data: matchedStudents } = await supabase
+      .from('students')
+      .select('id, person_id')
+      .in('person_id', personIds)
+      .eq('school_id', teacher.school_id);
+    const studentByPersonId = new Map((matchedStudents || []).map((s: any) => [s.person_id, s.id]));
+
+    // Record scans as student timeline events; period attendance is stored through attendance_records.
     const { data, error } = await supabase
-      .from('scan_events')
-      .insert(scansWithMetadata)
+      .from('student_events')
+      .insert(scansWithMetadata
+        .map((scan: any) => ({
+          school_id: scan.school_id,
+          student_id: studentByPersonId.get(scan.person_id),
+          event_type: 'attendance_scan',
+          title: 'Attendance scan',
+          description: scan.scanner_location,
+          actor_id: teacher.id,
+          event_timestamp: scan.timestamp,
+          status: 'open',
+        }))
+        .filter((event: any) => event.student_id))
       .select();
 
     if (error) {
       console.error('Database error:', error);
       return { error: 'Failed to save attendance', success: false };
     }
-
-    // Update last_scan_at for students
-    const uniquePersonIds = [...new Set(validatedScans.map((s) => s.person_id))];
-    await supabase
-      .from('students')
-      .update({ last_scan_at: new Date().toISOString() })
-      .in('person_id', uniquePersonIds)
-      .eq('school_id', teacher.school_id);
 
     // Revalidate attendance pages
     revalidatePath('/dashboard/attendance');
@@ -155,12 +166,13 @@ export async function getStudentAttendanceHistory(
     startDate.setDate(startDate.getDate() - days);
 
     const { data, error } = await supabase
-      .from('scan_events')
+      .from('student_events')
       .select('*')
-      .eq('id', student.id)
+      .eq('student_id', studentId)
       .eq('school_id', teacher.school_id)
-      .gte('timestamp', startDate.toISOString())
-      .order('timestamp', { ascending: false });
+      .eq('event_type', 'attendance_scan')
+      .gte('event_timestamp', startDate.toISOString())
+      .order('event_timestamp', { ascending: false });
 
     if (error) {
       return { error: error.message, data: null };

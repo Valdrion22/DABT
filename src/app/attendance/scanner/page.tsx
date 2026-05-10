@@ -10,6 +10,7 @@
 
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { AttendanceScannerClient } from './scanner-client';
 import { ScannerStatePanel } from './scanner-state-panel';
 
@@ -45,6 +46,7 @@ function pickRole(record: { role?: string | null; active_role?: string | null } 
 
 export default async function AttendanceScannerPage({ searchParams }: PageProps) {
   const supabase = await createClient();
+  const admin = createAdminClient();
 
   // 1. Auth — only true unauthenticated state should ever bounce to /login.
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -57,19 +59,27 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
   //    must agree or some accounts will never resolve.
   let userRow: any = null;
   {
-    const { data } = await supabase
+    const { data, error } = await admin
       .from('profiles')
       .select('id, school_id, role:active_role, active_role, full_name_en, full_name_ar')
       .eq('auth_user_id', user.id)
+      .eq('is_active', true)
       .maybeSingle();
+    if (error) {
+      console.error('[scanner] profile lookup by auth_user_id failed:', error);
+    }
     userRow = data;
   }
   if (!userRow && user.email) {
-    const { data } = await supabase
+    const { data, error } = await admin
       .from('profiles')
       .select('id, school_id, role:active_role, active_role, full_name_en, full_name_ar')
       .eq('email', user.email.toLowerCase())
+      .eq('is_active', true)
       .maybeSingle();
+    if (error) {
+      console.error('[scanner] profile lookup by email failed:', error);
+    }
     userRow = data;
   }
 
@@ -98,7 +108,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
   const altRoles: string[] = Array.isArray(userRow.roles) ? userRow.roles : [];
   
   // Check profile_roles table for additional roles
-  const { data: profileRoles } = await supabase
+  const { data: profileRoles } = await admin
     .from('profile_roles')
     .select('role')
     .eq('profile_id', userRow.id)
@@ -116,7 +126,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
   // Log all attendance scanner access for security and compliance
   if (!hasAttendanceRole) {
     // Log unauthorized access attempt
-    const { error: auditError } = await supabase.from('audit_logs').insert({
+    const { error: auditError } = await admin.from('audit_logs').insert({
       school_id: userRow.school_id,
       actor_id: userRow.id,
       action: 'attendance_scanner_access_denied',
@@ -171,7 +181,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
 
   // 5. Roster — show an inline error if Supabase rejects the query (RLS,
   //    schema drift, etc.) instead of redirecting.
-  const { data: students, error: studentsError } = await supabase
+  const { data: students, error: studentsError } = await admin
     .from('students')
     .select('id, full_name_ar, full_name_en, grade, section, photo_url, student_id_number')
     .eq('school_id', userRow.school_id)
@@ -219,7 +229,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
   let currentSessionId: string | null = sessionParam && sessionParam.length > 0 ? sessionParam : null;
 
   if (currentSessionId) {
-    const { data: existing } = await supabase
+    const { data: existing } = await admin
       .from('attendance_sessions')
       .select('id, status, school_id')
       .eq('id', currentSessionId)
@@ -228,34 +238,129 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
     if (!existing || existing.school_id !== userRow.school_id) {
       // Bad session id — fall through and create a fresh one rather than fail.
       currentSessionId = null;
-    } else if (existing.status === 'completed' || existing.status === 'cancelled') {
+    } else if (existing.status === 'finalized') {
       // Reopen for further scans.
-      await supabase
+      await admin
         .from('attendance_sessions')
-        .update({ status: 'active', ended_at: null })
+        .update({ status: 'open', finalized_at: null, finalized_by: null })
         .eq('id', currentSessionId);
     }
   }
 
   if (!currentSessionId) {
+    // Get class_id from grade name
+    const { data: classData, error: classError } = await admin
+      .from('classes')
+      .select('id, grade_id')
+      .eq('school_id', userRow.school_id)
+      .eq('name', grade)
+      .maybeSingle();
+
+    if (classError || !classData) {
+      console.error('[scanner] failed to find class:', classError);
+      return (
+        <ScannerStatePanel
+          title="تعذّر العثور على الصف"
+          titleEn="Could not find class"
+          message={`لم نتمكن من العثور على الصف ${grade}`}
+          messageEn={`Could not find class ${grade}`}
+          tone="error"
+          backHref="/dashboard/attendance"
+        />
+      );
+    }
+
+    // Get section_id from section name
+    const { data: sectionData, error: sectionError } = await admin
+      .from('sections')
+      .select('id')
+      .eq('school_id', userRow.school_id)
+      .eq('class_id', classData.id)
+      .eq('name', section)
+      .maybeSingle();
+
+    if (sectionError || !sectionData) {
+      console.error('[scanner] failed to find section:', sectionError);
+      return (
+        <ScannerStatePanel
+          title="تعذّر العثور على الشعبة"
+          titleEn="Could not find section"
+          message={`لم نتمكن من العثور على الشعبة ${section}`}
+          messageEn={`Could not find section ${section}`}
+          tone="error"
+          backHref="/dashboard/attendance"
+        />
+      );
+    }
+
+    // Get current academic year
+    const { data: academicYear, error: academicYearError } = await admin
+      .from('academic_years')
+      .select('id')
+      .eq('school_id', userRow.school_id)
+      .eq('is_current', true)
+      .maybeSingle();
+
+    if (academicYearError || !academicYear) {
+      console.error('[scanner] failed to find academic year:', academicYearError);
+      return (
+        <ScannerStatePanel
+          title="تعذّر العثور على السنة الدراسية"
+          titleEn="Could not find academic year"
+          message="لم نتمكن من العثور على السنة الدراسية الحالية"
+          messageEn="Could not find current academic year"
+          tone="error"
+          backHref="/dashboard/attendance"
+        />
+      );
+    }
+
+    // Get period_id from period number (if provided)
+    let periodId: string | null = null;
+    if (periodNumber) {
+      const { data: periodData, error: periodError } = await admin
+        .from('periods')
+        .select('id')
+        .eq('school_id', userRow.school_id)
+        .eq('period_number', periodNumber)
+        .maybeSingle();
+
+      if (periodError || !periodData) {
+        console.error('[scanner] failed to find period:', periodError);
+        return (
+          <ScannerStatePanel
+            title="تعذّر العثور على الحصة"
+            titleEn="Could not find period"
+            message={`لم نتمكن من العثور على الحصة رقم ${periodNumber}`}
+            messageEn={`Could not find period ${periodNumber}`}
+            tone="error"
+            backHref="/dashboard/attendance"
+          />
+        );
+      }
+      periodId = periodData.id;
+    }
+
     const nowIso = new Date().toISOString();
+    const attendanceDate = nowIso.split('T')[0];
+    
     const insertPayload: Record<string, unknown> = {
       school_id: userRow.school_id,
-      teacher_id: user.id,
-      grade,
-      section,
-      subject: subject || null,
-      period_number: periodNumber,
+      academic_year_id: academicYear.id,
+      class_id: classData.id,
+      section_id: sectionData.id,
+      period_id: periodId,
+      attendance_date: attendanceDate,
+      started_by: userRow.id,
+      status: 'open',
+      present_count: 0,
+      expected_count: students?.length || 0,
       started_at: nowIso,
-      status: 'active',
-      mode: 'attendance',
-      location: `Grade ${grade}-${section}`,
-      session_date: nowIso.split('T')[0],
-      total_scans: 0,
-      unique_students: 0,
+      created_at: nowIso,
+      updated_at: nowIso,
     };
 
-    const { data: newSession, error: sessionError } = await supabase
+    const { data: newSession, error: sessionError } = await admin
       .from('attendance_sessions')
       .insert(insertPayload as any)
       .select('id')
@@ -279,7 +384,7 @@ export default async function AttendanceScannerPage({ searchParams }: PageProps)
   }
 
   // 8. Existing attendance for this session.
-  const { data: existingRecords } = await supabase
+  const { data: existingRecords } = await admin
     .from('attendance_records')
     .select('student_id, scanned_at, status')
     .eq('session_id', currentSessionId);

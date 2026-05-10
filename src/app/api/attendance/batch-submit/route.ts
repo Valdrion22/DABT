@@ -61,6 +61,97 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'One or more students do not belong to your school' }, { status: 403 });
     }
 
+    // First, we need to get the class_id, section_id, period_id, and academic_year_id
+    // based on the grade and section from the session
+    const { data: classData } = await supabase
+      .from('classes')
+      .select('id, grade_id')
+      .eq('school_id', authContext.schoolId)
+      .eq('name', session.grade)
+      .single();
+
+    if (!classData) {
+      return NextResponse.json({ error: `Class not found for grade: ${session.grade}` }, { status: 400 });
+    }
+
+    const { data: sectionData } = await supabase
+      .from('sections')
+      .select('id')
+      .eq('school_id', authContext.schoolId)
+      .eq('class_id', classData.id)
+      .eq('name', session.section)
+      .single();
+
+    if (!sectionData) {
+      return NextResponse.json({ error: `Section not found: ${session.section}` }, { status: 400 });
+    }
+
+    // Get the current academic year
+    const { data: academicYear } = await supabase
+      .from('academic_years')
+      .select('id')
+      .eq('school_id', authContext.schoolId)
+      .eq('is_current', true)
+      .single();
+
+    if (!academicYear) {
+      return NextResponse.json({ error: 'No current academic year found' }, { status: 400 });
+    }
+
+    // Get the period based on period_number
+    const { data: periodData } = await supabase
+      .from('periods')
+      .select('id')
+      .eq('school_id', authContext.schoolId)
+      .eq('period_number', session.periodNumber)
+      .single();
+
+    if (!periodData) {
+      return NextResponse.json({ error: `Period not found: ${session.periodNumber}` }, { status: 400 });
+    }
+
+    // Create the attendance session first
+    const attendanceDate = new Date(session.startTime).toISOString().split('T')[0];
+    
+    const { data: attendanceSession, error: sessionError } = await supabase
+      .from('attendance_sessions')
+      .upsert({
+        id: session.sessionId,
+        school_id: authContext.schoolId,
+        academic_year_id: academicYear.id,
+        class_id: classData.id,
+        section_id: sectionData.id,
+        period_id: periodData.id,
+        attendance_date: attendanceDate,
+        started_by: authContext.profile.id,
+        finalized_by: session.endTime ? authContext.profile.id : null,
+        status: session.endTime ? 'finalized' : 'open',
+        present_count: scannedStudents.filter(s => s.computedStatus === 'present').length,
+        expected_count: scannedStudents.length,
+        started_at: session.startTime,
+        finalized_at: session.endTime || null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }, {
+        onConflict: 'id',
+        ignoreDuplicates: false,
+      })
+      .select()
+      .single();
+
+    if (sessionError) {
+      console.error('[batch-submit] Session creation error:', sessionError);
+      return NextResponse.json(
+        { 
+          error: 'Failed to create attendance session', 
+          details: sessionError.message,
+          code: sessionError.code,
+          hint: sessionError.hint,
+        },
+        { status: 500 },
+      );
+    }
+
     // FAANG+ Quality: Enhanced attendance records with comprehensive metadata
     const attendanceRecords = scannedStudents.map((student) => ({
       school_id: authContext.schoolId,

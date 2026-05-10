@@ -1,34 +1,30 @@
-import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { DailyAbsencesClient } from './daily-absences-client';
 import { getAttendanceByFilters } from '@/lib/api/server/queries/attendance-officer';
+import { requireServerUserProfile, hasDashboardRole } from '@/lib/auth/server-profile';
+import type { UserRole } from '@/types/role.types';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+const ALLOWED_ROLES: UserRole[] = ['attendance_officer', 'principal', 'vice_principal', 'admin'];
 
 export default async function DailyAbsencesPage({
   searchParams,
 }: {
   searchParams: Promise<{ date?: string; grade?: string; section?: string; status?: string }>;
 }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+  const { user, profile } = await requireServerUserProfile();
 
-  const { data: userData } = await supabase
-    .from('profiles')
-    .select('role:active_role, school_id, full_name_ar, full_name_en')
-    .eq('auth_user_id', user.id)
-    .single() as { data: { role: string; school_id: string | null; full_name_ar?: string; full_name_en?: string } | null };
+  if (!profile.is_active || !profile.school_id) {
+    redirect('/login');
+  }
 
-  if (!userData || userData.role !== 'attendance_officer' || !userData.school_id) {
+  if (!hasDashboardRole(profile, ALLOWED_ROLES)) {
     redirect('/dashboard');
   }
 
-  // Await searchParams
   const params = await searchParams;
-
-  // Fetch initial data based on filters
   const filters = {
     date: params.date || new Date().toISOString().split('T')[0],
     grade: params.grade,
@@ -40,7 +36,7 @@ export default async function DailyAbsencesPage({
 
   return (
     <DailyAbsencesClient
-      schoolId={userData.school_id}
+      schoolId={profile.school_id}
       userId={user.id}
       initialAbsences={absencesResult.data || []}
       initialFilters={filters}

@@ -354,7 +354,7 @@ export async function getStudentComprehensiveInfo(
     
     // Get risk assessment
     const { data: riskAssessment } = await supabase
-      .from('mv_student_risk_assessment')
+        .from('student_profile_cache')
       .select('*')
       .eq('student_id', student.id)
       .single();

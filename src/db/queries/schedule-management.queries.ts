@@ -154,7 +154,7 @@ export async function createSchoolDayOverride(
 
   // Log audit
   await (supabase
-    .from('schedule_audit_log') as any)
+    .from('audit_logs') as any)
     .insert({
       school_id: params.schoolId,
       changed_by: params.userId,
@@ -199,7 +199,7 @@ export async function updateSchoolDayOverride(
   // Log audit
   if (oldData) {
     await (supabase
-      .from('schedule_audit_log') as any)
+      .from('audit_logs') as any)
       .insert({
         school_id: (data as SchoolDayOverride).school_id,
         changed_by: params.userId,
@@ -241,7 +241,7 @@ export async function deleteSchoolDayOverride(
   if (oldData) {
     const typedOldData = oldData as SchoolDayOverride;
     await (supabase
-      .from('schedule_audit_log') as any)
+      .from('audit_logs') as any)
       .insert({
         school_id: typedOldData.school_id,
         changed_by: params.userId,
@@ -355,7 +355,7 @@ export async function createTeacherScheduleOverride(
   }
 
   const { data, error } = await (supabase
-    .from('teacher_schedule_overrides') as any)
+    .from('schedule_overrides') as any)
     .insert({
       school_id: params.schoolId,
       created_by: params.userId,
@@ -370,7 +370,7 @@ export async function createTeacherScheduleOverride(
 
   // Log audit
   await (supabase
-    .from('schedule_audit_log') as any)
+    .from('audit_logs') as any)
     .insert({
       school_id: params.schoolId,
       changed_by: params.userId,
@@ -411,7 +411,7 @@ async function detectScheduleConflicts(
   // Check teacher double-booking
   if (params.assignment.teacher_id && params.assignment.period_id) {
     const { data: existingAssignment } = await (supabase
-      .from('teacher_schedule_overrides') as any)
+      .from('schedule_overrides') as any)
       .select('*')
       .eq('school_id', params.schoolId)
       .eq('date', params.date)
@@ -427,7 +427,7 @@ async function detectScheduleConflicts(
   // Check class double-booking
   if (params.assignment.grade && params.assignment.section && params.assignment.period_id) {
     const { data: existingClass } = await (supabase
-      .from('teacher_schedule_overrides') as any)
+      .from('schedule_overrides') as any)
       .select('*')
       .eq('school_id', params.schoolId)
       .eq('date', params.date)
@@ -452,10 +452,10 @@ export async function getScheduleAuditLog(
   params: { schoolId: string; startDate: string; endDate: string }
 ) {
   const { data, error } = await (supabase
-    .from('schedule_audit_log') as any)
+    .from('audit_logs') as any)
     .select(`
       *,
-      profiles!schedule_audit_log_changed_by_fkey(
+      profiles!audit_logs_actor_profile_id_fkey(
         full_name_ar,
         full_name_en,
         active_role

@@ -30,7 +30,7 @@ export async function scanDabtQr({
 
   const { data: userProfile, error: profileError } = await (supabase as any)
     .from('profiles')
-    .select('role:active_role, school_id')
+    .select('id, role:active_role, school_id')
     .eq('auth_user_id', user.id)
     .single();
 
@@ -38,50 +38,52 @@ export async function scanDabtQr({
     return { ok: false, result: 'error', message: 'User profile not found' };
   }
 
-  const { role: actorRole, school_id: schoolId } = userProfile;
+  const { id: actorProfileId, role: actorRole, school_id: schoolId } = userProfile;
 
   const authCheck = authorizeScanContext(actorRole, scanContext);
   if (!authCheck) {
-    await logScanEvent(supabase, schoolId, user.id, actorRole, scanContext, rawPayload, 'unauthorized_role');
+    await logScanEvent(supabase, schoolId, actorProfileId, actorRole, scanContext, rawPayload, 'unauthorized_role');
     return { ok: false, result: 'unauthorized_role', message: 'Role not authorized for this scan context' };
   }
 
   const parsed = parseDabtQr(rawPayload);
   if (!parsed) {
-    await logScanEvent(supabase, schoolId, user.id, actorRole, scanContext, rawPayload, 'invalid_format');
+    await logScanEvent(supabase, schoolId, actorProfileId, actorRole, scanContext, rawPayload, 'invalid_format');
     return { ok: false, result: 'invalid_format', message: 'Invalid QR format' };
   }
 
   const isValidSignature = verifyQrSignature(parsed.credentialType, parsed.publicToken, parsed.signature);
   if (!isValidSignature) {
-    await logScanEvent(supabase, schoolId, user.id, actorRole, scanContext, rawPayload, 'invalid_signature');
+    await logScanEvent(supabase, schoolId, actorProfileId, actorRole, scanContext, rawPayload, 'invalid_signature');
     return { ok: false, result: 'invalid_signature', message: 'Invalid QR signature' };
   }
 
   const { data: credential } = await (supabase as any)
-    .from('qr_credentials')
+    .from('student_cards')
     .select('*, students(id, full_name_ar, full_name_en, section, grade, photo_url)')
-    .eq('public_token', parsed.publicToken)
-    .eq('credential_type', parsed.credentialType)
+    .eq('qr_token', parsed.publicToken)
     .single();
 
   if (!credential) {
-    await logScanEvent(supabase, schoolId, user.id, actorRole, scanContext, rawPayload, 'credential_not_found');
+    await logScanEvent(supabase, schoolId, actorProfileId, actorRole, scanContext, rawPayload, 'credential_not_found');
     return { ok: false, result: 'credential_not_found', message: 'Credential not found' };
   }
 
+  credential.credential_type = 'student_identity';
+  credential.public_token = credential.qr_token;
+
   if (credential.status !== 'active') {
-    await logScanEvent(supabase, schoolId, user.id, actorRole, scanContext, rawPayload, 'credential_inactive', credential.id);
+    await logScanEvent(supabase, schoolId, actorProfileId, actorRole, scanContext, rawPayload, 'credential_inactive', credential.id);
     return { ok: false, result: 'credential_inactive', message: 'Credential is not active' };
   }
 
   if (credential.expires_at && new Date(credential.expires_at) < new Date()) {
-    await logScanEvent(supabase, schoolId, user.id, actorRole, scanContext, rawPayload, 'credential_expired', credential.id);
+    await logScanEvent(supabase, schoolId, actorProfileId, actorRole, scanContext, rawPayload, 'credential_expired', credential.id);
     return { ok: false, result: 'credential_expired', message: 'Credential has expired' };
   }
 
   if (credential.school_id !== schoolId) {
-    await logScanEvent(supabase, schoolId, user.id, actorRole, scanContext, rawPayload, 'wrong_school', credential.id);
+    await logScanEvent(supabase, schoolId, actorProfileId, actorRole, scanContext, rawPayload, 'wrong_school', credential.id);
     return { ok: false, result: 'wrong_school', message: 'Credential belongs to another school' };
   }
 
@@ -98,11 +100,11 @@ export async function scanDabtQr({
 
   switch (scanContext) {
     case 'attendance':
-      response = await handleAttendanceScan(supabase, credential, studentData, sessionId, schoolId, user.id, actorRole);
+      response = await handleAttendanceScan(supabase, credential, studentData, sessionId, schoolId, actorProfileId, actorRole);
       break;
     case 'student_status':
     case 'permission_check':
-      response = await handleStudentStatusScan(supabase, credential, studentData, schoolId, user.id, actorRole);
+      response = await handleStudentStatusScan(supabase, credential, studentData, schoolId, actorProfileId, actorRole);
       break;
     case 'health_card':
       response = await handleHealthCardScan(supabase, credential, studentData, actorRole);
@@ -114,7 +116,7 @@ export async function scanDabtQr({
   await logScanEvent(
     supabase,
     schoolId,
-    user.id,
+    actorProfileId,
     actorRole,
     scanContext,
     rawPayload,
@@ -155,16 +157,20 @@ async function logScanEvent(
   studentId?: number | null,
   sessionId?: string | null
 ) {
-  await supabase.from('scan_events').insert({
+  await supabase.from('audit_logs').insert({
     school_id: schoolId,
-    actor_user_id: actorUserId,
-    actor_role: actorRole,
-    scan_context: scanContext,
-    raw_payload: rawPayload,
-    result,
-    qr_credential_id: qrCredentialId ?? null,
-    student_id: studentId ?? null,
-    session_id: sessionId ?? null
+    actor_profile_id: actorUserId,
+    action: `qr_scan_${result}`,
+    entity_table: 'student_cards',
+    entity_id: qrCredentialId ?? null,
+    new_values: {
+      actor_role: actorRole,
+      scan_context: scanContext,
+      raw_payload: rawPayload,
+      result,
+      student_id: studentId ?? null,
+      session_id: sessionId ?? null,
+    },
   });
 }
 
@@ -224,10 +230,10 @@ async function handleAttendanceScan(
       school_id: schoolId,
       session_id: sessionId,
       student_id: student.id,
-      qr_credential_id: credential.id,
+      scanned_card_id: credential.id,
       status: 'present',
-      source: 'qr_scan',
-      scanned_by: actorUserId
+      source: 'scanner',
+      marked_by: actorUserId
     });
 
   if (insertError) {
@@ -256,11 +262,10 @@ async function handleStudentStatusScan(
   }
 
   const { data: passes } = await supabase
-    .from('student_movement_passes')
+    .from('exit_requests')
     .select('*')
     .eq('student_id', student.id)
-    .in('status', ['outside', 'overdue'])
-    .is('returned_at', null)
+    .in('status', ['open', 'overdue'])
     .order('created_at', { ascending: false })
     .limit(1);
 
@@ -271,7 +276,7 @@ async function handleStudentStatusScan(
     const isOverdue = expectedReturn && expectedReturn < new Date();
 
     if (isOverdue && activePass.status !== 'overdue') {
-      await supabase.from('student_movement_passes').update({ status: 'overdue' }).eq('id', activePass.id);
+      await supabase.from('exit_requests').update({ status: 'overdue' }).eq('id', activePass.id);
     }
 
     return {
@@ -281,10 +286,10 @@ async function handleStudentStatusScan(
       student,
       movement: {
         status: isOverdue ? 'overdue' : 'outside_with_permission',
-        destinationName: activePass.destination_name,
-        openedAt: activePass.opened_at,
+        destinationName: activePass.destination,
+        openedAt: activePass.requested_at,
         expectedReturnAt: activePass.expected_return_at,
-        actionHint: isOverdue ? 'Send student back to class immediately.' : `Student should be at: ${activePass.destination_name}`
+        actionHint: isOverdue ? 'Send student back to class immediately.' : `Student should be at: ${activePass.destination}`
       }
     };
   }

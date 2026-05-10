@@ -188,17 +188,16 @@ async function sendExitNotifications(
       const profile = (recipient as any).profiles;
       
       const { error: notifError } = await supabase
-        .from('notifications')
+        .from('alert_log')
         .insert({
           school_id,
-          recipient_id: profile.id,
+          teacher_id: profile.id,
           title: notificationTitle,
           message: notificationMessage,
-          type: 'exit_request',
-          priority: 'medium',
+          alert_type: 'exit_request',
+          severity: 'medium',
           related_entity_type: 'exit_request',
           related_entity_id: exitRequest.id,
-          action_url: `/dashboard/exits/${exitRequest.id}`,
         });
 
       if (!notifError) {

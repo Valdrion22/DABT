@@ -35,35 +35,23 @@ export default async function AttendanceViolationsPage() {
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
   const { data: violations, error } = await supabase
-    .from('teacher_attendance_violations')
+    .from('audit_logs')
     .select(`
-      *,
-      teacher:profiles!teacher_attendance_violations_teacher_profile_id_fkey(
+      id,
+      actor_profile_id,
+      action,
+      new_values,
+      created_at,
+      teacher:profiles!audit_logs_actor_profile_id_fkey(
         id,
         full_name_ar,
         full_name_en
-      ),
-      period:periods(
-        id,
-        name,
-        period_number
-      ),
-      section:sections(
-        id,
-        name,
-        class:classes(
-          id,
-          name,
-          grade:grades(
-            id,
-            name
-          )
-        )
       )
     `)
     .eq('school_id', authContext.schoolId)
-    .gte('attendance_date', thirtyDaysAgo.toISOString().split('T')[0])
-    .order('detected_at', { ascending: false });
+    .eq('entity_table', 'attendance_sessions')
+    .gte('created_at', thirtyDaysAgo.toISOString())
+    .order('created_at', { ascending: false });
 
   if (error) {
     console.error('Error fetching violations:', error);
@@ -76,7 +64,7 @@ export default async function AttendanceViolationsPage() {
   };
 
   const violationsByTeacher = (violations || []).reduce((acc, violation) => {
-    const teacherId = violation.teacher_profile_id;
+    const teacherId = violation.actor_profile_id || 'unknown';
     if (!acc[teacherId]) {
       acc[teacherId] = {
         teacher: violation.teacher,
@@ -94,7 +82,7 @@ export default async function AttendanceViolationsPage() {
     recentViolations: data.violations.filter((v) => {
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-      return new Date(v.detected_at) >= sevenDaysAgo;
+      return new Date(v.created_at) >= sevenDaysAgo;
     }).length,
     violations: data.violations,
   })).sort((a, b) => b.totalViolations - a.totalViolations);
@@ -189,24 +177,22 @@ export default async function AttendanceViolationsPage() {
                         <div className="flex items-center gap-2">
                           <Calendar className="h-4 w-4 text-muted-foreground" />
                           <span className="font-medium">
-                            {format(new Date(violation.attendance_date), 'PPP', { locale: ar })}
+                            {format(new Date(violation.created_at), 'PPP', { locale: ar })}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <BookOpen className="h-4 w-4 text-muted-foreground" />
                           <span>
-                            {violation.section?.class?.grade?.name} -{' '}
-                            {violation.section?.class?.name} -{' '}
-                            {violation.section?.name}
+                            {violation.new_values?.class_name || '—'}
                           </span>
                           <span className="text-muted-foreground">•</span>
-                          <span>{violation.period?.name}</span>
+                          <span>{violation.new_values?.period_name || '—'}</span>
                         </div>
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Clock className="h-4 w-4" />
                           <span>
                             تم الكشف:{' '}
-                            {format(new Date(violation.detected_at), 'PPp', { locale: ar })}
+                            {format(new Date(violation.created_at), 'PPp', { locale: ar })}
                           </span>
                         </div>
                         {violation.notified_at && (

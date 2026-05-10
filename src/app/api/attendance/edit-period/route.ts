@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
     // Get user info for audit
     const { data: userData } = await supabase
       .from('profiles')
-      .select('role:active_role, school_id')
+      .select('id, role:active_role, school_id')
       .eq('auth_user_id', user.id)
       .single();
 
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify user has permission (teacher, absence_officer, or principal)
-    const allowedRoles = ['teacher', 'absence_officer', 'principal', 'admin'];
+    const allowedRoles = ['teacher', 'attendance_officer', 'principal', 'vice_principal', 'admin'];
     if (!allowedRoles.includes(userData.role)) {
       return NextResponse.json(
         { error: 'Insufficient permissions' },
@@ -94,13 +94,12 @@ export async function POST(request: NextRequest) {
       // Editing existing record
       const { data: existingRecord } = await supabase
         .from('attendance_records')
-        .select('attendance_status, review_status')
+        .select('status')
         .eq('id', recordId)
         .single();
 
       if (existingRecord) {
-        oldStatus = existingRecord.attendance_status;
-        oldReviewStatus = existingRecord.review_status;
+        oldStatus = existingRecord.status;
       }
 
       // Require reason if changing to/from excused
@@ -120,11 +119,9 @@ export async function POST(request: NextRequest) {
       const { error: updateError } = await supabase
         .from('attendance_records')
         .update({
-          attendance_status: newStatus,
-          review_status: 'corrected',
-          edited_by_user_id: user.id,
-          edited_at: new Date().toISOString(),
-          edit_reason: reason,
+          status: newStatus === 'excused_absent' ? 'excused' : newStatus === 'unexcused_absent' ? 'absent' : newStatus,
+          marked_by: userData.id,
+          marked_at: new Date().toISOString(),
           notes: notes || null,
         })
         .eq('id', recordId);
@@ -136,22 +133,55 @@ export async function POST(request: NextRequest) {
       oldStatus = null;
       oldReviewStatus = null;
 
+      const { data: student } = await supabase
+        .from('students')
+        .select('class_id, section_id')
+        .eq('id', studentId)
+        .eq('school_id', schoolId)
+        .single();
+
+      const { data: academicYear } = await supabase
+        .from('academic_years')
+        .select('id')
+        .eq('school_id', schoolId)
+        .eq('is_current', true)
+        .maybeSingle();
+
+      if (!student?.class_id || !student?.section_id || !academicYear?.id) {
+        return NextResponse.json(
+          { error: 'Cannot create attendance without student class/section and current academic year' },
+          { status: 400 }
+        );
+      }
+
+      const { data: session, error: sessionError } = await supabase
+        .from('attendance_sessions')
+        .upsert({
+          school_id: schoolId,
+          academic_year_id: academicYear.id,
+          class_id: student.class_id,
+          section_id: student.section_id,
+          period_id: periodId,
+          attendance_date: date,
+          started_by: userData.id,
+          status: 'open',
+        }, { onConflict: 'school_id,section_id,period_id,attendance_date' })
+        .select('id')
+        .single();
+
+      if (sessionError || !session?.id) throw sessionError;
+
       const { error: insertError } = await supabase
         .from('attendance_records')
         .insert({
           school_id: schoolId,
+          session_id: session.id,
           student_id: studentId,
-          date,
-          period_id: periodId,
-          period_number: periodNumber,
-          attendance_status: newStatus,
-          review_status: 'corrected',
-          context_type: 'normal_attendance',
           status: newStatus === 'present' ? 'present' : 
                   newStatus === 'excused_absent' ? 'excused' : 'absent',
-          scanned_at: new Date().toISOString(),
-          marked_by_user_id: user.id,
-          edit_reason: reason,
+          source: 'manual',
+          marked_by: userData.id,
+          marked_at: new Date().toISOString(),
           notes: notes || null,
         });
 
@@ -160,21 +190,22 @@ export async function POST(request: NextRequest) {
 
     // Create audit log entry
     const { error: auditError } = await supabase
-      .from('attendance_audit_log')
+      .from('audit_logs')
       .insert({
-        attendance_record_id: recordId || null,
-        student_id: studentId,
         school_id: schoolId,
-        date,
-        period_id: periodId,
-        old_status: oldStatus,
-        new_status: newStatus,
-        old_attendance_status: oldStatus,
-        new_attendance_status: newStatus,
-        old_review_status: oldReviewStatus,
-        new_review_status: 'corrected',
-        changed_by_user_id: user.id,
-        change_reason: reason,
+        actor_profile_id: userData.id,
+        action: 'attendance_status_updated',
+        entity_table: 'attendance_records',
+        entity_id: recordId || null,
+        old_values: { status: oldStatus, review_status: oldReviewStatus },
+        new_values: {
+          student_id: studentId,
+          date,
+          period_id: periodId,
+          period_number: periodNumber,
+          status: newStatus,
+          change_reason: reason,
+        },
       });
 
     if (auditError) {

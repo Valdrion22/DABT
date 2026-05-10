@@ -196,16 +196,16 @@ export async function getScanEvents(
   endDate?: Date
 ) {
   let query = client
-    .from('scan_events')
+    .from('attendance_records')
     .select('*')
-    .eq('id', studentId)
-    .order('timestamp', { ascending: false })
+    .eq('student_id', studentId)
+    .order('marked_at', { ascending: false })
 
   if (startDate) {
-    query = query.gte('timestamp', startDate.toISOString())
+      query = query.gte('marked_at', startDate.toISOString())
   }
   if (endDate) {
-    query = query.lte('timestamp', endDate.toISOString())
+      query = query.lte('marked_at', endDate.toISOString())
   }
 
   return query

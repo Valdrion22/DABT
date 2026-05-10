@@ -41,7 +41,7 @@ export async function getStudentHealthPermissions(
   const supabase = await createClient();
   
   const { data: cards, error } = await supabase
-    .from('health_permission_cards')
+    .from('health_cards')
     .select('*')
     .eq('student_id', studentId)
     .eq('school_id', schoolId)
@@ -498,7 +498,7 @@ export async function createHealthPermissionCard(
   
   // Deactivate old cards of same type
   await supabase
-    .from('health_permission_cards')
+    .from('health_cards')
     .update({ status: 'expired' })
     .eq('student_id', input.student_id)
     .eq('school_id', input.school_id)
@@ -507,7 +507,7 @@ export async function createHealthPermissionCard(
   
   // Create new card
   const { data, error } = await supabase
-    .from('health_permission_cards')
+    .from('health_cards')
     .insert({
       student_id: input.student_id,
       school_id: input.school_id,
@@ -533,7 +533,7 @@ export async function createHealthPermissionCard(
   
   // Create audit log
   await supabase
-    .from('health_card_audit_logs')
+    .from('audit_logs')
     .insert({
       school_id: input.school_id,
       card_id: data.id,
@@ -572,7 +572,7 @@ export async function updateHealthPermissionCard(
   
   // Get old value
   const { data: oldCard } = await supabase
-    .from('health_permission_cards')
+    .from('health_cards')
     .select('*')
     .eq('id', input.id)
     .single();
@@ -591,7 +591,7 @@ export async function updateHealthPermissionCard(
   if (input.permissions) updateData.permissions = input.permissions;
   
   const { data, error } = await supabase
-    .from('health_permission_cards')
+    .from('health_cards')
     .update(updateData)
     .eq('id', input.id)
     .select()
@@ -604,7 +604,7 @@ export async function updateHealthPermissionCard(
   // Create audit log
   if (oldCard) {
     await supabase
-      .from('health_card_audit_logs')
+      .from('audit_logs')
       .insert({
         school_id: data.school_id,
         card_id: data.id,

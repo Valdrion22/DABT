@@ -85,8 +85,28 @@ export async function PATCH(
 
     const body = await request.json();
 
+    // Whitelist editable fields. Never spread `body` into update — that lets clients
+    // change school_id, created_by, form_version, etc.
+    const TEXT_FIELDS = [
+      'form_version', 'form_title_en', 'form_title_ar',
+      'purpose_en', 'purpose_ar',
+      'data_categories_en', 'data_categories_ar',
+      'retention_period_en', 'retention_period_ar',
+      'guardian_rights_en', 'guardian_rights_ar',
+      'data_controller_name_en', 'data_controller_name_ar',
+      'data_controller_email', 'data_controller_phone',
+    ] as const;
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    for (const field of TEXT_FIELDS) {
+      if (typeof body?.[field] === 'string') updates[field] = body[field];
+    }
+    if (Array.isArray(body?.requires_consent)) updates.requires_consent = body.requires_consent;
+    if (Array.isArray(body?.legitimate_interest)) updates.legitimate_interest = body.legitimate_interest;
+    if (typeof body?.is_active === 'boolean') updates.is_active = body.is_active;
+    if (typeof body?.is_current === 'boolean') updates.is_current = body.is_current;
+
     // If setting as current, unset other current forms
-    if (body.is_current) {
+    if (updates.is_current === true) {
       await supabase
         .from('consent_forms')
         .update({ is_current: false })
@@ -97,7 +117,7 @@ export async function PATCH(
 
     const { data: form, error: updateError } = await supabase
       .from('consent_forms')
-      .update(body)
+      .update(updates)
       .eq('id', id)
       .eq('school_id', profile.school_id)
       .select()

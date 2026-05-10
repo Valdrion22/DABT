@@ -78,12 +78,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const isFullscreenPage = pathname?.includes('/new') || 
                            pathname?.includes('/wizard');
 
-  // CRITICAL: Redirect to login if not authenticated (but don't block rendering)
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push('/login');
-    }
-  }, [isLoading, isAuthenticated, router]);
+  // Auth check is handled by individual pages - layout just renders
+  // This prevents multiple competing redirects
 
   // Prefetch ALL data IMMEDIATELY for <1ms page loads
   useEffect(() => {
@@ -119,62 +115,64 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       const today = now.toISOString().split('T')[0];
       
       try {
-        // Get teacher's current class
-        const { data: classSessions } = await supabase
-          .from('class_sessions')
+        // Real schema: teacher_schedules + periods + classes/grades/sections.
+        const { data: schedules } = await supabase
+          .from('teacher_schedules')
           .select(`
-            id,
-            subject,
-            grade,
-            section,
-            room,
-            schedule_templates!inner (
-              period_number,
-              start_time,
-              end_time
-            )
+            id, day_of_week, class_id, section_id, period_id,
+            periods!inner ( period_number, starts_at, ends_at, day_templates!inner ( day_of_week ) ),
+            classes!inner ( name, grades!inner ( name ) ),
+            sections!inner ( name )
           `)
-          .eq('started_by', String(session.personId))
-          .eq('day_of_week', dayOfWeek)
+          .eq('teacher_profile_id', String(session.personId))
+          .or(`day_of_week.is.null,day_of_week.eq.${dayOfWeek}`)
           .eq('is_active', true);
-        
-        if (!classSessions || classSessions.length === 0) {
+
+        if (!schedules || schedules.length === 0) {
           setCurrentClass(null);
           return;
         }
-        
-        // Find the class that's currently in session
-        const current = classSessions.find((cls: any) => {
-          const template = cls.schedule_templates;
-          return currentTime >= template.start_time && currentTime < template.end_time;
-        }) as any;
-        
+
+        const todays = (schedules as any[]).filter((s) => {
+          if (s.day_of_week !== null && s.day_of_week !== undefined) return s.day_of_week === dayOfWeek;
+          const td = s.periods?.day_templates?.day_of_week;
+          return td === null || td === undefined || td === dayOfWeek;
+        });
+
+        const current: any = todays.find((s) => {
+          const p = s.periods;
+          return currentTime >= p.starts_at && currentTime < p.ends_at;
+        });
+
         if (!current) {
           setCurrentClass(null);
           return;
         }
-        
-        // Get attendance data for this class
+
+        const period = current.periods;
+        const gradeName = current.classes?.grades?.name ?? '';
+        const sectionName = current.sections?.name ?? '';
+
+        // Optional: fetch attendance row for this period to populate counts.
         const { data: scanSession } = (await supabase
           .from('attendance_sessions')
-          .select('present_count, absent_count, late_count, total_students')
+          .select('present_count, expected_count')
           .eq('started_by', String(session.personId))
           .eq('attendance_date', today)
-          .eq('grade', String(current.grade))
-          .eq('section', current.section)
-          .eq('period_number', current.schedule_templates.period_number)
+          .eq('class_id', current.class_id)
+          .eq('section_id', current.section_id)
+          .eq('period_id', current.period_id)
           .maybeSingle()) as any;
-        
-        const template = current.schedule_templates;
+
         const classData: CurrentClass = {
           id: String(current.id),
-          title: `Grade ${current.grade}${current.section}`,
-          titleAr: `الصف ${current.grade}${current.section}`,
-          startTime: template.start_time.slice(0, 5),
-          endTime: template.end_time.slice(0, 5),
-          room: current.room || '',
-          attendanceCount: 0,
-          totalStudents: 0,
+          title: `${gradeName} ${sectionName}`.trim(),
+          titleAr: `${gradeName} ${sectionName}`.trim(),
+          startTime: String(period.starts_at).slice(0, 5),
+          endTime: String(period.ends_at).slice(0, 5),
+          room: '',
+          attendanceCount: scanSession?.present_count ?? 0,
+          totalStudents: scanSession?.expected_count ?? 0,
         };
         setCurrentClass(classData);
       } catch (error) {

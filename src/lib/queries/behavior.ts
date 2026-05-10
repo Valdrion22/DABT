@@ -1,6 +1,15 @@
 /**
  * Reusable Query Functions for Behavior
- * Server-side queries for behavior incident data
+ * Server-side queries for behavior_records data
+ *
+ * Real schema columns:
+ *   id, school_id, student_id, recorded_by, behavior_type (positive|negative),
+ *   category, severity, title, description, occurred_at.
+ * Legacy column mapping:
+ *   incident_type → category, severity_level → severity, incident_time → occurred_at.
+ * Schema does NOT have: resolution_status, resolution_notes, resolved_by,
+ *   resolved_at, parent_notified, parent_notified_at, notification_method,
+ *   period_number, subject, witnesses.
  */
 
 import { createClient } from '@/lib/supabase/server'
@@ -9,32 +18,30 @@ import { getCurrentUserSchoolId } from './students'
 export interface BehaviorIncident {
   id: string
   school_id: string
-  student_id: number
-  created_by: string
-  type: 'positive' | 'negative'
-  incident_type: string
+  student_id: string
+  recorded_by: string
+  behavior_type: 'positive' | 'negative'
   category: string | null
-  description: string
-  description_ar: string | null
-  location: string | null
-  period_number: number | null
-  subject: string | null
-  witnesses: string[] | null
-  incident_time: string
-  severity_level: 'level_1' | 'level_2' | 'level_3'
-  resolution_status: 'pending' | 'in_progress' | 'resolved' | 'escalated'
-  resolution_notes: string | null
-  resolved_by: string | null
-  resolved_at: string | null
-  parent_notified: boolean
-  parent_notified_at: string | null
-  notification_method: string | null
-  created_at: string
-  updated_at: string
+  severity: 'level_1' | 'level_2' | 'level_3' | null
+  title: string | null
+  description: string | null
+  occurred_at: string
+  created_at?: string
+  updated_at?: string
 }
 
+const STUDENT_FIELDS = `
+  id,
+  full_name_en,
+  full_name_ar,
+  student_number,
+  grade_id,
+  section_id,
+  class_id
+`
+
 /**
- * Get recent behavior incidents for a school
+ * Get recent behavior records for a school
  */
 export async function getRecentBehaviorIncidents(
   schoolId?: string,
@@ -47,23 +54,15 @@ export async function getRecentBehaviorIncidents(
     .from('behavior_records')
     .select(`
       *,
-      students!behavior_incidents_student_id_fkey (
-        id,
-        full_name_en,
-        full_name_ar,
-        student_id_number,
-        photo_url,
-        grade,
-        section
-      ),
-      users!behavior_incidents_created_by_fkey (
+      students!behavior_records_student_id_fkey (${STUDENT_FIELDS}),
+      profiles!behavior_records_recorded_by_fkey (
         id,
         full_name_en,
         full_name_ar
       )
     `)
     .eq('school_id', effectiveSchoolId)
-    .order('incident_time', { ascending: false })
+    .order('occurred_at', { ascending: false })
     .limit(limit)
 
   if (error) throw error
@@ -71,10 +70,10 @@ export async function getRecentBehaviorIncidents(
 }
 
 /**
- * Get behavior incidents for a specific student
+ * Get behavior records for a specific student
  */
 export async function getStudentBehaviorIncidents(
-  studentId: number,
+  studentId: string,
   startDate?: string,
   endDate?: string
 ) {
@@ -84,52 +83,48 @@ export async function getStudentBehaviorIncidents(
     .from('behavior_records')
     .select(`
       *,
-      users!behavior_incidents_created_by_fkey (
+      profiles!behavior_records_recorded_by_fkey (
         id,
         full_name_en,
         full_name_ar
       )
     `)
     .eq('student_id', studentId)
-    .order('incident_time', { ascending: false })
+    .order('occurred_at', { ascending: false })
 
-  if (startDate) {
-    query = query.gte('incident_time', startDate)
-  }
-
-  if (endDate) {
-    query = query.lte('incident_time', endDate)
-  }
+  if (startDate) query = query.gte('occurred_at', startDate)
+  if (endDate) query = query.lte('occurred_at', endDate)
 
   const { data, error } = await query
-
   if (error) throw error
 
-  return (data as any[]).map((incident: any) => ({
-    id: incident.id,
-    school_id: incident.school_id,
-    student_id: incident.student_id,
-    teacher_id: incident.created_by,
-    violation_type: incident.incident_type,
-    violation_category: incident.category,
-    custom_violation: incident.description,
-    details: incident.description,
-    period_number: incident.period_number,
-    subject: incident.subject,
+  return (data as any[]).map((row: any) => ({
+    id: row.id,
+    school_id: row.school_id,
+    student_id: row.student_id,
+    teacher_id: row.recorded_by,
+    violation_type: row.category,
+    violation_category: row.category,
+    custom_violation: row.description,
+    details: row.description,
+    title: row.title,
+    period_number: null, // TODO: schema does not store period_number
+    subject: null, // TODO: schema does not store subject
     class_id: null,
-    room: incident.location,
-    timestamp: incident.incident_time,
-    severity_level: incident.severity_level,
-    action_taken: incident.resolution_notes || '',
-    status: incident.resolution_status || 'pending',
-    parent_notified: incident.parent_notified,
-    created_at: incident.created_at,
-    updated_at: incident.updated_at,
+    room: null, // TODO: schema does not store location
+    timestamp: row.occurred_at,
+    severity_level: row.severity,
+    behavior_type: row.behavior_type,
+    action_taken: '',
+    status: 'pending', // TODO: schema lacks resolution_status
+    parent_notified: false, // TODO: schema lacks parent_notified
+    created_at: row.created_at,
+    updated_at: row.updated_at,
   }))
 }
 
 /**
- * Get behavior incident by ID
+ * Get behavior record by ID
  */
 export async function getBehaviorIncidentById(id: string) {
   const supabase = await createClient()
@@ -138,23 +133,15 @@ export async function getBehaviorIncidentById(id: string) {
     .from('behavior_records')
     .select(`
       *,
-      students!behavior_incidents_student_id_fkey (
-        id,
-        full_name_en,
-        full_name_ar,
-        student_id_number,
-        photo_url,
-        grade,
-        section
-      ),
-      users!behavior_incidents_created_by_fkey (
+      students!behavior_records_student_id_fkey (${STUDENT_FIELDS}),
+      profiles!behavior_records_recorded_by_fkey (
         id,
         full_name_en,
         full_name_ar
       )
     `)
     .eq('id', id)
-    .single()
+    .maybeSingle()
 
   if (error) throw error
   return data
@@ -164,7 +151,7 @@ export async function getBehaviorIncidentById(id: string) {
  * Get behavior statistics for a student
  */
 export async function getStudentBehaviorStats(
-  studentId: number,
+  studentId: string,
   startDate?: string,
   endDate?: string
 ) {
@@ -175,27 +162,19 @@ export async function getStudentBehaviorStats(
     .select('*')
     .eq('student_id', studentId)
 
-  if (startDate) {
-    query = query.gte('incident_time', startDate)
-  }
-
-  if (endDate) {
-    query = query.lte('incident_time', endDate)
-  }
+  if (startDate) query = query.gte('occurred_at', startDate)
+  if (endDate) query = query.lte('occurred_at', endDate)
 
   const { data, error } = await query
-
   if (error) throw error
 
-  const incidents = data as any[]
-  const total = incidents.length
-  const positive = incidents.filter((i: any) => i.type === 'positive').length
-  const negative = incidents.filter((i: any) => i.type === 'negative').length
-  const level1 = incidents.filter((i: any) => i.severity_level === 'level_1').length
-  const level2 = incidents.filter((i: any) => i.severity_level === 'level_2').length
-  const level3 = incidents.filter((i: any) => i.severity_level === 'level_3').length
-  const pending = incidents.filter((i: any) => i.resolution_status === 'pending').length
-  const resolved = incidents.filter((i: any) => i.resolution_status === 'resolved').length
+  const rows = data as any[]
+  const total = rows.length
+  const positive = rows.filter((r: any) => r.behavior_type === 'positive').length
+  const negative = rows.filter((r: any) => r.behavior_type === 'negative').length
+  const level1 = rows.filter((r: any) => r.severity === 'level_1').length
+  const level2 = rows.filter((r: any) => r.severity === 'level_2').length
+  const level3 = rows.filter((r: any) => r.severity === 'level_3').length
 
   return {
     total,
@@ -204,14 +183,15 @@ export async function getStudentBehaviorStats(
     level1,
     level2,
     level3,
-    pending,
-    resolved,
-    parentNotified: incidents.filter((i: any) => i.parent_notified).length,
+    // TODO: schema lacks resolution_status / parent_notified - returning zero.
+    pending: 0,
+    resolved: 0,
+    parentNotified: 0,
   }
 }
 
 /**
- * Get behavior incidents by type
+ * Get behavior records by type
  */
 export async function getBehaviorIncidentsByType(
   schoolId: string,
@@ -224,17 +204,11 @@ export async function getBehaviorIncidentsByType(
     .from('behavior_records')
     .select(`
       *,
-      students!behavior_incidents_student_id_fkey (
-        id,
-        full_name_en,
-        full_name_ar,
-        student_id_number,
-        photo_url
-      )
+      students!behavior_records_student_id_fkey (${STUDENT_FIELDS})
     `)
     .eq('school_id', schoolId)
-    .eq('type', type)
-    .order('incident_time', { ascending: false })
+    .eq('behavior_type', type)
+    .order('occurred_at', { ascending: false })
     .limit(limit)
 
   if (error) throw error
@@ -242,7 +216,8 @@ export async function getBehaviorIncidentsByType(
 }
 
 /**
- * Get pending behavior incidents (unresolved)
+ * Get unresolved/pending behavior records.
+ * TODO: schema has no resolution_status; returning all negative records as proxy.
  */
 export async function getPendingBehaviorIncidents(schoolId?: string) {
   const supabase = await createClient()
@@ -252,26 +227,19 @@ export async function getPendingBehaviorIncidents(schoolId?: string) {
     .from('behavior_records')
     .select(`
       *,
-      students!behavior_incidents_student_id_fkey (
-        id,
-        full_name_en,
-        full_name_ar,
-        student_id_number,
-        photo_url,
-        grade,
-        section
-      )
+      students!behavior_records_student_id_fkey (${STUDENT_FIELDS})
     `)
     .eq('school_id', effectiveSchoolId)
-    .eq('resolution_status', 'pending')
-    .order('incident_time', { ascending: false })
+    .eq('behavior_type', 'negative')
+    .order('occurred_at', { ascending: false })
 
   if (error) throw error
   return data
 }
 
 /**
- * Get behavior incidents requiring parent notification
+ * Get behavior records requiring parent notification.
+ * TODO: schema has no parent_notified; using high-severity negative as proxy.
  */
 export async function getIncidentsRequiringNotification(schoolId?: string) {
   const supabase = await createClient()
@@ -281,19 +249,18 @@ export async function getIncidentsRequiringNotification(schoolId?: string) {
     .from('behavior_records')
     .select(`
       *,
-      students!behavior_incidents_student_id_fkey (
+      students!behavior_records_student_id_fkey (
         id,
         full_name_en,
         full_name_ar,
-        student_id_number,
-        parent_phone,
-        parent_email
+        student_number,
+        guardian_phone
       )
     `)
     .eq('school_id', effectiveSchoolId)
-    .eq('parent_notified', false)
-    .in('severity_level', ['level_2', 'level_3'])
-    .order('incident_time', { ascending: false })
+    .eq('behavior_type', 'negative')
+    .in('severity', ['level_2', 'level_3'])
+    .order('occurred_at', { ascending: false })
 
   if (error) throw error
   return data
@@ -307,35 +274,30 @@ export async function getBehaviorTrends(
   days: number = 30
 ) {
   const supabase = await createClient()
-  
+
   const startDate = new Date()
   startDate.setDate(startDate.getDate() - days)
 
   const { data, error } = await supabase
     .from('behavior_records')
-    .select('incident_time, type, severity_level')
+    .select('occurred_at, behavior_type, severity')
     .eq('school_id', schoolId)
-    .gte('incident_time', startDate.toISOString())
-    .order('incident_time')
+    .gte('occurred_at', startDate.toISOString())
+    .order('occurred_at')
 
   if (error) throw error
 
-  // Group by date
-  const incidents = data as any[]
-  const trends = incidents.reduce((acc: any, incident: any) => {
-    const date = incident.incident_time.split('T')[0]
+  const rows = data as any[]
+  const trends = rows.reduce((acc: any, row: any) => {
+    const date = String(row.occurred_at).split('T')[0]
     if (!acc[date]) {
       acc[date] = { date, positive: 0, negative: 0, total: 0 }
     }
     acc[date].total++
-    if (incident.type === 'positive') {
-      acc[date].positive++
-    } else {
-      acc[date].negative++
-    }
+    if (row.behavior_type === 'positive') acc[date].positive++
+    else acc[date].negative++
     return acc
   }, {} as Record<string, { date: string; positive: number; negative: number; total: number }>)
 
   return Object.values(trends)
 }
-

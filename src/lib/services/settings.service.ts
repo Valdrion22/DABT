@@ -36,9 +36,9 @@ const db: any = supabase;
 
 export const settingsService = {
   async getSubjects(): Promise<Subject[]> {
-    const { data, error } = await db.from('subjects').select('name_ar, name_en').order('name_ar');
-    if (error) throw error;
-    return (data || []).map((s: any) => ({ ar: s.name_ar, en: s.name_en }));
+    return [
+      { ar: 'عام', en: 'General' },
+    ];
   },
   async getTeacherClasses(): Promise<TeacherClass[]> {
     const { data, error } = await db.from('classes').select('*').order('grade');

@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getAuthContext } from '@/lib/supabase/auth';
 import { finalizeAttendanceSession } from '@/db/mutations/attendance.mutations';
 
@@ -32,8 +32,8 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    const supabase = await createClient();
-    const { error: updateError } = await finalizeAttendanceSession(supabase, {
+    const admin = createAdminClient();
+    const { error: updateError } = await finalizeAttendanceSession(admin, {
       schoolId: authContext.schoolId,
       sessionId,
       finalizedBy: authContext.profile.id,

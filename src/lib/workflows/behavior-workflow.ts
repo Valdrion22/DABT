@@ -184,17 +184,16 @@ ${behavior.description ? `التفاصيل: ${behavior.description}` : ''}
       const profile = (recipient as any).profiles;
       
       const { error: notifError } = await supabase
-        .from('notifications')
+        .from('alert_log')
         .insert({
           school_id,
-          recipient_id: profile.id,
+          teacher_id: profile.id,
           title: notificationTitle,
           message: notificationMessage,
-          type: behavior.behavior_type === 'positive' ? 'behavior_positive' : 'behavior_negative',
-          priority: behavior.severity === 'urgent' ? 'high' : behavior.severity === 'high' ? 'medium' : 'low',
+          alert_type: behavior.behavior_type === 'positive' ? 'behavior_positive' : 'behavior_negative',
+          severity: behavior.severity === 'urgent' ? 'high' : behavior.severity === 'high' ? 'medium' : 'low',
           related_entity_type: 'behavior_record',
           related_entity_id: behavior.id,
-          action_url: `/dashboard/behavior/${behavior.id}`,
         });
 
       if (!notifError) {

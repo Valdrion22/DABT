@@ -2,18 +2,25 @@
 
 /**
  * Server-side queries for Attendance
- * All attendance-related read operations
+ * All attendance-related read operations.
+ *
+ * Real schema:
+ *   attendance_sessions: id, school_id, academic_year_id, class_id, section_id,
+ *     period_id, attendance_date, started_by, finalized_by, status,
+ *     present_count, expected_count, started_at, finalized_at.
+ *   attendance_records: id, school_id, session_id, student_id, status, source,
+ *     scanned_card_id, marked_by, marked_at, notes.
  */
 
 import { createClient, getUserSchoolId } from '@/lib/supabase/server';
 import { cache } from 'react';
 
 /**
- * Get attendance logs for current school
+ * Get attendance records for current school
  */
 export const getAttendanceLogs = cache(async (filters?: {
   sessionId?: string;
-  studentId?: number;
+  studentId?: string;
   status?: 'present' | 'absent' | 'late' | 'excused';
   startDate?: string;
   endDate?: string;
@@ -21,11 +28,11 @@ export const getAttendanceLogs = cache(async (filters?: {
   try {
     const supabase = await createClient();
     const schoolId = await getUserSchoolId();
-    
+
     if (!schoolId) {
       return { data: null, error: 'Unauthorized' };
     }
-    
+
     let query = supabase
       .from('attendance_records')
       .select(`
@@ -34,50 +41,35 @@ export const getAttendanceLogs = cache(async (filters?: {
           id,
           full_name_ar,
           full_name_en,
-          grade,
-          section,
-          student_id_number
+          class_id,
+          section_id,
+          student_number
         ),
-        scan_sessions (
+        attendance_sessions (
           id,
-          session_name,
-          grade,
-          section,
-          subject
+          class_id,
+          section_id,
+          period_id,
+          attendance_date
         )
       `)
       .eq('school_id', schoolId);
-    
-    if (filters?.sessionId) {
-      query = query.eq('session_id', filters.sessionId);
-    }
-    
-    if (filters?.studentId) {
-      query = query.eq('student_id', filters.studentId);
-    }
-    
-    if (filters?.status) {
-      query = query.eq('status', filters.status);
-    }
-    
-    if (filters?.startDate) {
-      query = query.gte('scanned_at', filters.startDate);
-    }
-    
-    if (filters?.endDate) {
-      query = query.lte('scanned_at', filters.endDate);
-    }
-    
-    const { data, error } = await query.order('scanned_at', { ascending: false });
-    
+
+    if (filters?.sessionId) query = query.eq('session_id', filters.sessionId);
+    if (filters?.studentId) query = query.eq('student_id', filters.studentId);
+    if (filters?.status) query = query.eq('status', filters.status);
+    if (filters?.startDate) query = query.gte('marked_at', filters.startDate);
+    if (filters?.endDate) query = query.lte('marked_at', filters.endDate);
+
+    const { data, error } = await query.order('marked_at', { ascending: false });
+
     if (error) {
-      console.error('Error fetching attendance logs:', error);
+      console.error('Error fetching attendance records:', error);
       return { data: null, error: error.message };
     }
-    
+
     return { data, error: null };
   } catch (error) {
-
     console.error('Unexpected error:', error);
     return {
       data: null,
@@ -87,60 +79,48 @@ export const getAttendanceLogs = cache(async (filters?: {
 });
 
 /**
- * Get scan sessions for current school
+ * Get attendance sessions for current school
  */
 export const getScanSessions = cache(async (filters?: {
-  teacherId?: string;
-  status?: 'active' | 'completed' | 'cancelled';
+  teacherProfileId?: string;
+  status?: string;
   startDate?: string;
   endDate?: string;
 }) => {
   try {
     const supabase = await createClient();
     const schoolId = await getUserSchoolId();
-    
+
     if (!schoolId) {
       return { data: null, error: 'Unauthorized' };
     }
-    
+
     let query = supabase
       .from('attendance_sessions')
       .select(`
         *,
-        teachers:teacher_id (
+        teachers:started_by (
           id,
           full_name_ar,
           full_name_en
         )
       `)
       .eq('school_id', schoolId);
-    
-    if (filters?.teacherId) {
-      query = query.eq('started_by', filters.teacherId);
-    }
-    
-    if (filters?.status) {
-      query = query.eq('status', filters.status);
-    }
-    
-    if (filters?.startDate) {
-      query = query.gte('session_date', filters.startDate);
-    }
-    
-    if (filters?.endDate) {
-      query = query.lte('session_date', filters.endDate);
-    }
-    
+
+    if (filters?.teacherProfileId) query = query.eq('started_by', filters.teacherProfileId);
+    if (filters?.status) query = query.eq('status', filters.status);
+    if (filters?.startDate) query = query.gte('attendance_date', filters.startDate);
+    if (filters?.endDate) query = query.lte('attendance_date', filters.endDate);
+
     const { data, error } = await query.order('started_at', { ascending: false });
-    
+
     if (error) {
-      console.error('Error fetching scan sessions:', error);
+      console.error('Error fetching attendance sessions:', error);
       return { data: null, error: error.message };
     }
-    
+
     return { data, error: null };
   } catch (error) {
-
     console.error('Unexpected error:', error);
     return {
       data: null,
@@ -156,46 +136,42 @@ export const getTodayAttendanceSummary = cache(async () => {
   try {
     const supabase = await createClient();
     const schoolId = await getUserSchoolId();
-    
+
     if (!schoolId) {
       return { data: null, error: 'Unauthorized' };
     }
-    
-    // Get today's date range
-    const today = new Date();
-    const startOfDay = new Date(today.setHours(0, 0, 0, 0)).toISOString();
-    const endOfDay = new Date(today.setHours(23, 59, 59, 999)).toISOString();
-    
-    // Get total students
+
+    const today = new Date().toISOString().split('T')[0];
+    const startOfDay = `${today}T00:00:00`;
+    const endOfDay = `${today}T23:59:59`;
+
     const { count: totalStudents } = await supabase
       .from('students')
       .select('*', { count: 'exact', head: true })
       .eq('school_id', schoolId)
       .eq('is_active', true);
-    
-    // Get today's attendance logs
+
     const { data: logs } = await supabase
       .from('attendance_records')
       .select('status')
       .eq('school_id', schoolId)
-      .gte('scanned_at', startOfDay)
-      .lte('scanned_at', endOfDay);
-    
-    // Count by status
+      .gte('marked_at', startOfDay)
+      .lte('marked_at', endOfDay);
+
     const byStatus = (logs || []).reduce((acc: any, log: any) => {
       acc[String(log.status)] = (acc[String(log.status)] || 0) + 1;
       return acc;
     }, {});
-    
+
     const present = byStatus.present || 0;
     const late = byStatus.late || 0;
     const excused = byStatus.excused || 0;
     const absent = (totalStudents || 0) - present - late - excused;
-    
+
     const attendanceRate = totalStudents && totalStudents > 0
       ? Math.round((present / totalStudents) * 100)
       : 0;
-    
+
     return {
       data: {
         totalStudents: totalStudents || 0,
@@ -208,7 +184,6 @@ export const getTodayAttendanceSummary = cache(async () => {
       error: null,
     };
   } catch (error) {
-
     console.error('Error fetching attendance summary:', error);
     return {
       data: null,
@@ -220,49 +195,48 @@ export const getTodayAttendanceSummary = cache(async () => {
 /**
  * Get student attendance history
  */
-export const getStudentAttendanceHistory = cache(async (studentId: number, days: number = 30) => {
+export const getStudentAttendanceHistory = cache(async (studentId: string, days: number = 30) => {
   try {
     const supabase = await createClient();
     const schoolId = await getUserSchoolId();
-    
+
     if (!schoolId) {
       return { data: null, error: 'Unauthorized' };
     }
-    
-    // Verify student belongs to school
-    const { data: student } = await (supabase
-      .from('students') as any)
+
+    const { data: student } = await supabase
+      .from('students')
       .select('school_id')
       .eq('id', studentId)
-      .single();
-    
-    if (!student || student.school_id !== schoolId) {
+      .maybeSingle();
+
+    if (!student || (student as any).school_id !== schoolId) {
       return { data: null, error: 'Student not found' };
     }
-    
-    // Get attendance history
+
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
-    
+
     const { data, error } = await supabase
       .from('attendance_records')
       .select(`
         *,
-        scan_sessions (
-          session_name,
-          subject,
-          period_number
+        attendance_sessions (
+          attendance_date,
+          period_id,
+          class_id,
+          section_id
         )
       `)
       .eq('student_id', studentId)
       .eq('school_id', schoolId)
-      .gte('scanned_at', startDate.toISOString())
-      .order('scanned_at', { ascending: false });
-    
+      .gte('marked_at', startDate.toISOString())
+      .order('marked_at', { ascending: false });
+
     if (error) {
       return { data: null, error: error.message };
     }
-    
+
     return { data, error: null };
   } catch (error) {
     return {
@@ -273,71 +247,61 @@ export const getStudentAttendanceHistory = cache(async (studentId: number, days:
 });
 
 /**
- * Get attendance statistics by grade
+ * Get attendance statistics by class.
+ * (Renamed from byGrade since schema uses class_id, not a `grade` string column.)
  */
 export const getAttendanceByGrade = cache(async () => {
   try {
     const supabase = await createClient();
     const schoolId = await getUserSchoolId();
-    
+
     if (!schoolId) {
       return { data: null, error: 'Unauthorized' };
     }
-    
-    // Get today's date range
-    const today = new Date();
-    const startOfDay = new Date(today.setHours(0, 0, 0, 0)).toISOString();
-    const endOfDay = new Date(today.setHours(23, 59, 59, 999)).toISOString();
-    
-    // Get all students grouped by grade
+
+    const today = new Date().toISOString().split('T')[0];
+    const startOfDay = `${today}T00:00:00`;
+    const endOfDay = `${today}T23:59:59`;
+
     const { data: students } = await supabase
       .from('students')
-      .select('id, grade')
+      .select('id, class_id, section_id, grade_id')
       .eq('school_id', schoolId)
       .eq('is_active', true);
-    
-    // Get today's attendance
+
     const { data: attendance } = await supabase
       .from('attendance_records')
       .select('student_id, status')
       .eq('school_id', schoolId)
-      .gte('scanned_at', startOfDay)
-      .lte('scanned_at', endOfDay);
-    
-    // Group by grade
+      .gte('marked_at', startOfDay)
+      .lte('marked_at', endOfDay);
+
     const gradeStats: Record<string, any> = {};
-    
+
     (students || []).forEach((student: any) => {
-      if (!gradeStats[String(student.grade)]) {
-        gradeStats[String(student.grade)] = {
-          total: 0,
-          present: 0,
-          absent: 0,
-          late: 0,
-        };
+      const key = String(student.grade_id || student.class_id || 'unknown');
+      if (!gradeStats[key]) {
+        gradeStats[key] = { total: 0, present: 0, absent: 0, late: 0 };
       }
-      gradeStats[String(student.grade)].total++;
+      gradeStats[key].total++;
     });
-    
+
     (attendance || []).forEach((log: any) => {
       const student: any = students?.find((s: any) => String(s.id) === String(log.student_id));
-      if (student && gradeStats[String(student.grade)]) {
-        if (log.status === 'present') {
-          gradeStats[String(student.grade)].present++;
-        } else if (log.status === 'late') {
-          gradeStats[String(student.grade)].late++;
-        }
-      }
+      if (!student) return;
+      const key = String(student.grade_id || student.class_id || 'unknown');
+      if (!gradeStats[key]) return;
+      if (log.status === 'present') gradeStats[key].present++;
+      else if (log.status === 'late') gradeStats[key].late++;
     });
-    
-    // Calculate absent
+
     Object.keys(gradeStats).forEach(grade => {
       gradeStats[grade].absent = gradeStats[grade].total - gradeStats[grade].present - gradeStats[grade].late;
       gradeStats[grade].attendanceRate = gradeStats[grade].total > 0
         ? Math.round((gradeStats[grade].present / gradeStats[grade].total) * 100)
         : 0;
     });
-    
+
     return { data: gradeStats, error: null };
   } catch (error) {
     return {
@@ -348,50 +312,47 @@ export const getAttendanceByGrade = cache(async () => {
 });
 
 /**
- * Get active scan session for current teacher
+ * Get active attendance session for current teacher
  */
 export async function getActiveSession() {
   try {
     const supabase = await createClient();
     const schoolId = await getUserSchoolId();
-    
+
     if (!schoolId) {
       return { data: null, error: 'Unauthorized' };
     }
-    
-    // Get current user - SECURITY FIX: Use getUser() instead of getSession()
+
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (!user || userError) {
       return { data: null, error: 'Unauthorized' };
     }
-    
-    // Get teacher info from users table
+
     const { data: teacher } = await (supabase
       .from('profiles') as any)
-      .select('id, person_id')
+      .select('id')
       .eq('auth_user_id', user.id)
       .eq('active_role', 'teacher')
-      .single();
-    
+      .maybeSingle();
+
     if (!teacher) {
       return { data: null, error: 'Teacher not found' };
     }
-    
-    // Get active session
+
     const { data, error } = await supabase
       .from('attendance_sessions')
       .select('*')
       .eq('school_id', schoolId)
-      .eq('started_by', teacher.id)
+      .eq('started_by', (teacher as any).id)
       .eq('status', 'active')
       .order('started_at', { ascending: false })
       .limit(1)
       .maybeSingle();
-    
+
     if (error) {
       return { data: null, error: error.message };
     }
-    
+
     return { data, error: null };
   } catch (error) {
     return {

@@ -52,7 +52,9 @@ export function ScheduleSection({ teacherId }: ScheduleSectionProps) {
           const data = await response.json();
           setSchedule(data.schedule || []);
         } else {
-          console.error('Schedule API error:', response.status);
+          let detail = '';
+          try { detail = (await response.json())?.error ?? ''; } catch {}
+          console.error('Schedule API error:', response.status, detail);
         }
       } catch (error) {
 

@@ -9,14 +9,15 @@ import { getCurrentUserSchoolId } from './students'
 export interface ExitRequest {
   id: string
   school_id: string
-  student_id: number
+  student_id: string
   requested_by: string
   destination_id: string
   expected_duration_minutes: number
   requested_at: string
   expected_return_at: string
   actual_return_at: string | null
-  status: 'pending' | 'approved' | 'returned' | 'overdue' | 'cancelled'
+  // exit_status enum: 'open' | 'returned' | 'overdue' | 'cancelled'
+  status: 'open' | 'returned' | 'overdue' | 'cancelled'
   notes: string | null
   created_at: string
   updated_at: string
@@ -40,10 +41,10 @@ export async function getExitRequests(
         id,
         full_name_en,
         full_name_ar,
-        student_id_number,
-        photo_url,
-        grade,
-        section
+        student_number,
+        grade_id,
+        class_id,
+        section_id
       ),
       exit_destinations (
         id,
@@ -83,10 +84,10 @@ export async function getTodaysExitRequests(schoolId?: string) {
         id,
         full_name_en,
         full_name_ar,
-        student_id_number,
-        photo_url,
-        grade,
-        section
+        student_number,
+        grade_id,
+        class_id,
+        section_id
       ),
       exit_destinations (
         id,
@@ -120,10 +121,10 @@ export async function getActiveExitRequests(schoolId?: string) {
         id,
         full_name_en,
         full_name_ar,
-        student_id_number,
-        photo_url,
-        grade,
-        section
+        student_number,
+        grade_id,
+        class_id,
+        section_id
       ),
       exit_destinations (
         id,
@@ -134,7 +135,7 @@ export async function getActiveExitRequests(schoolId?: string) {
       )
     `)
     .eq('school_id', effectiveSchoolId)
-    .eq('status', 'approved')
+    .eq('status', 'open')
     .is('actual_return_at', null)
     .order('requested_at', { ascending: false })
 
@@ -159,10 +160,10 @@ export async function getOverdueExitRequests(schoolId?: string) {
         id,
         full_name_en,
         full_name_ar,
-        student_id_number,
-        photo_url,
-        grade,
-        section
+        student_number,
+        grade_id,
+        class_id,
+        section_id
       ),
       exit_destinations (
         id,
@@ -173,7 +174,7 @@ export async function getOverdueExitRequests(schoolId?: string) {
       )
     `)
     .eq('school_id', effectiveSchoolId)
-    .eq('status', 'approved')
+    .in('status', ['open', 'overdue'])
     .is('actual_return_at', null)
     .lt('expected_return_at', now)
     .order('expected_return_at')
@@ -186,7 +187,7 @@ export async function getOverdueExitRequests(schoolId?: string) {
  * Get exit requests for a student
  */
 export async function getStudentExitRequests(
-  studentId: number,
+  studentId: string,
   startDate?: string,
   endDate?: string
 ) {
@@ -235,10 +236,10 @@ export async function getExitRequestById(id: string) {
         id,
         full_name_en,
         full_name_ar,
-        student_id_number,
-        photo_url,
-        grade,
-        section
+        student_number,
+        grade_id,
+        class_id,
+        section_id
       ),
       exit_destinations (
         id,
@@ -249,7 +250,7 @@ export async function getExitRequestById(id: string) {
       )
     `)
     .eq('id', id)
-    .single()
+    .maybeSingle()
 
   if (error) throw error
   return data
@@ -284,8 +285,8 @@ export async function getExitStatistics(
 
   const requests = data as any[]
   const total = requests.length
-  const pending = requests.filter((r: any) => r.status === 'pending').length
-  const approved = requests.filter((r: any) => r.status === 'approved').length
+  const pending = requests.filter((r: any) => r.status === 'open').length
+  const approved = pending
   const returned = requests.filter((r: any) => r.status === 'returned').length
   const overdue = requests.filter((r: any) => r.status === 'overdue').length
   const cancelled = requests.filter((r: any) => r.status === 'cancelled').length

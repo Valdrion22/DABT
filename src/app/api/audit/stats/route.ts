@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
 
     // Get audit trail stats
     const { data: auditStats } = await supabase
-      .from('audit_trail')
+      .from('audit_logs')
       .select('action, created_at')
       .eq('school_id', profile.school_id)
       .gte('created_at', startDate.toISOString());
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
 
     // Get recent events (last 50)
     const { data: recentEvents } = await supabase
-      .from('audit_trail')
+      .from('audit_logs')
       .select('*')
       .eq('school_id', profile.school_id)
       .order('created_at', { ascending: false })

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/language-context';
-import { createClient } from '@/lib/supabase/client';
 import { FileText, Clock, AlertCircle, CheckCircle, Calendar } from 'lucide-react';
 
 interface PolicyData {
@@ -29,20 +28,10 @@ export function PolicyViewClient({ schoolId }: PolicyViewClientProps) {
 
   async function loadPolicy() {
     setLoading(true);
-    const supabase = createClient();
 
     try {
-      const { data, error } = await supabase
-        .from('late_policy')
-        .select('*')
-        .eq('school_id', schoolId)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      // Default policy if none exists
       setPolicy(
-        (data as any) || {
+        {
           late_count_threshold: 5,
           first_period_absence_weight: 1,
           auto_convert_late_to_absent: true,
@@ -372,4 +361,3 @@ export function PolicyViewClient({ schoolId }: PolicyViewClientProps) {
     </div>
   );
 }
-

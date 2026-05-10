@@ -33,7 +33,7 @@ export async function updateAttendanceStatus(input: unknown) {
     // Get user role and school
     const { data: userRecord } = await (supabase
       .from('profiles')
-      .select('role:active_role, school_id')
+      .select('id, role:active_role, school_id')
       .eq('auth_user_id', user.id)
       .maybeSingle() as any);
     
@@ -76,13 +76,10 @@ export async function updateAttendanceStatus(input: unknown) {
     const { data: updatedRecord, error: updateError } = await ((supabase
       .from('attendance_records') as any)
       .update({
-        current_status: validated.newStatus,
-        edited_by_user_id: user.id,
-        edited_at: new Date().toISOString(),
-        edit_reason: validated.reason,
+        status: validated.newStatus === 'absent_without_excuse' ? 'absent' : validated.newStatus,
+        marked_by: userRecord.id ?? null,
+        marked_at: new Date().toISOString(),
         notes: validated.notes || currentRecord.notes,
-        // Set original_status if not already set
-        original_status: currentRecord.original_status || oldStatus,
       })
       .eq('id', validated.recordId)
       .select()
@@ -95,17 +92,20 @@ export async function updateAttendanceStatus(input: unknown) {
     
     // Create audit log
     const { error: auditError } = await (supabase
-      .from('attendance_audit_log')
+      .from('audit_logs')
       .insert({
-        attendance_record_id: validated.recordId,
-        student_id: currentRecord.student_id,
         school_id: schoolId,
-        date: new Date(currentRecord.scanned_at).toISOString().split('T')[0],
-        period_id: currentRecord.session_id,
-        old_status: oldStatus,
-        new_status: validated.newStatus,
-        changed_by_user_id: user.id,
-        change_reason: validated.reason,
+        actor_profile_id: userRecord.id ?? null,
+        action: 'attendance_status_updated',
+        entity_table: 'attendance_records',
+        entity_id: validated.recordId,
+        old_values: { status: oldStatus },
+        new_values: {
+          student_id: currentRecord.student_id,
+          session_id: currentRecord.session_id,
+          status: validated.newStatus,
+          change_reason: validated.reason,
+        },
       } as any) as any);
     
     if (auditError) {
@@ -114,7 +114,7 @@ export async function updateAttendanceStatus(input: unknown) {
     }
     
     // Recalculate daily attendance
-    const date = new Date(currentRecord.scanned_at).toISOString().split('T')[0];
+    const date = new Date(currentRecord.marked_at || currentRecord.created_at).toISOString().split('T')[0];
     await recalculateDailyAttendance(
       currentRecord.student_id,
       schoolId,
@@ -158,15 +158,16 @@ export async function recalculateDailyAttendance(
       .from('attendance_records')
       .select(`
         *,
-        scan_sessions (
-          period_number
+        attendance_sessions!inner (
+          attendance_date,
+          periods(period_number)
         )
       `)
       .eq('student_id', studentId)
       .eq('school_id', schoolId)
-      .gte('scanned_at', startOfDay)
-      .lte('scanned_at', endOfDay)
-      .order('scanned_at', { ascending: true }) as any;
+      .gte('marked_at', startOfDay)
+      .lte('marked_at', endOfDay)
+      .order('marked_at', { ascending: true }) as any;
     
     if (logsError || !logs || logs.length === 0) {
       // No records for this date - mark as absent
@@ -175,17 +176,15 @@ export async function recalculateDailyAttendance(
         .upsert({
           student_id: studentId,
           school_id: schoolId,
-          date,
-          computed_status: 'absent',
-          first_period_status: null,
-          late_count_today: 0,
-          total_periods: 0,
+          attendance_date: date,
+          status: 'absent',
           present_periods: 0,
           absent_periods: 0,
+          late_periods: 0,
           excused_periods: 0,
           updated_at: new Date().toISOString(),
         } as any, {
-          onConflict: 'student_id,school_id,date',
+          onConflict: 'student_id,attendance_date',
         }) as any);
       
       return { success: true, computed_status: 'absent' };
@@ -193,16 +192,16 @@ export async function recalculateDailyAttendance(
     
     // Calculate stats
     const totalPeriods = logs.length;
-    const presentPeriods = logs.filter((l: any) => l.current_status === 'present').length;
+    const presentPeriods = logs.filter((l: any) => l.status === 'present').length;
     const absentPeriods = logs.filter((l: any) => 
-      l.current_status === 'absent' || l.current_status === 'absent_without_excuse'
+      l.status === 'absent'
     ).length;
-    const excusedPeriods = logs.filter((l: any) => l.current_status === 'excused').length;
-    const latePeriods = logs.filter((l: any) => l.current_status === 'late').length;
+    const excusedPeriods = logs.filter((l: any) => l.status === 'excused').length;
+    const latePeriods = logs.filter((l: any) => l.status === 'late').length;
     
     // Get first period status
     const firstPeriodLog = logs[0];
-    const firstPeriodStatus = firstPeriodLog.current_status;
+    const firstPeriodStatus = firstPeriodLog.status;
     
     // Determine computed status
     let computedStatus: string;
@@ -213,7 +212,7 @@ export async function recalculateDailyAttendance(
     } else if (excusedPeriods === totalPeriods) {
       computedStatus = 'excused_absent';
     } else if (
-      (firstPeriodStatus === 'absent' || firstPeriodStatus === 'absent_without_excuse') &&
+      firstPeriodStatus === 'absent' &&
       presentPeriods > 0
     ) {
       // First period absent but present later = late
@@ -231,19 +230,17 @@ export async function recalculateDailyAttendance(
     const { error: upsertError } = await (supabase
       .from('attendance_daily_summary')
       .upsert({
-        student_id: studentId,
-        school_id: schoolId,
-        date,
-        computed_status: computedStatus,
-        first_period_status: firstPeriodStatus,
-        late_count_today: lateCountToday,
-        total_periods: totalPeriods,
-        present_periods: presentPeriods,
-        absent_periods: absentPeriods,
-        excused_periods: excusedPeriods,
-        updated_at: new Date().toISOString(),
-      } as any, {
-        onConflict: 'student_id,school_id,date',
+          student_id: studentId,
+          school_id: schoolId,
+          attendance_date: date,
+          status: computedStatus === 'partial_absence' ? 'absent' : computedStatus,
+          present_periods: presentPeriods,
+          absent_periods: absentPeriods,
+          late_periods: lateCountToday,
+          excused_periods: excusedPeriods,
+          updated_at: new Date().toISOString(),
+        } as any, {
+        onConflict: 'student_id,attendance_date',
       }) as any);
     
     if (upsertError) {
@@ -275,13 +272,7 @@ export async function calculateLateAbsenceEquivalent(
     const supabase = await createClient();
     
     // Get school's late policy
-    const { data: policy } = await (supabase
-      .from('late_policy')
-      .select('late_count_threshold')
-      .eq('school_id', schoolId)
-      .maybeSingle() as any);
-    
-    const threshold = policy?.late_count_threshold || 5;
+    const threshold = 5;
     
     // Count late days
     let query = supabase
@@ -289,14 +280,14 @@ export async function calculateLateAbsenceEquivalent(
       .select('*', { count: 'exact', head: true })
       .eq('student_id', studentId)
       .eq('school_id', schoolId)
-      .eq('computed_status', 'late');
+      .eq('status', 'late');
     
     if (startDate) {
-      query = query.gte('date', startDate);
+      query = query.gte('attendance_date', startDate);
     }
     
     if (endDate) {
-      query = query.lte('date', endDate);
+      query = query.lte('attendance_date', endDate);
     }
     
     const { count: lateCount } = await query;
@@ -335,7 +326,7 @@ export async function bulkUpdateAttendanceStatus(input: unknown) {
     // Get user role and school
     const { data: userRecord } = await (supabase
       .from('profiles')
-      .select('role:active_role, school_id')
+      .select('id, role:active_role, school_id')
       .eq('auth_user_id', user.id)
       .maybeSingle() as any);
     

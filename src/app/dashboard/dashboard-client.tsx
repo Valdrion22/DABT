@@ -204,7 +204,8 @@ export function DashboardClient({
             .from('behavior_records')
             .select('id', { count: 'exact', head: true })
             .eq('school_id', schoolId)
-            .eq('resolution_status', 'pending'),
+            .eq('behavior_type', 'negative')
+            .gte('occurred_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()),
         ]);
 
         return {
@@ -340,8 +341,8 @@ export function DashboardClient({
 
   const subtitleAr =
     role === 'principal' || role === 'vice_principal'
-      ? `${stats?.totalStudents || 0} Ø·Ø§Ù„Ø¨ØŒ ${stats?.attendanceRate || 0}Ùª Ù†Ø³Ø¨Ø© Ø§Ù„Ø­Ø¶ÙˆØ±`
-      : `${stats?.classesToday || 0} Ø­ØµØµ Ø§Ù„ÙŠÙˆÙ…ØŒ ${stats?.totalStudents || 0} Ø·Ø§Ù„Ø¨ Ù…Ø³Ø¬Ù„`;
+      ? `${stats?.totalStudents || 0} طالب، ${stats?.attendanceRate || 0}٪ نسبة الحضور`
+      : `${stats?.classesToday || 0} حصص اليوم، ${stats?.totalStudents || 0} طالب مسجل`;
 
   const studentAffairsContent =
     role === 'student_affairs' ? (

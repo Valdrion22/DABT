@@ -1,24 +1,23 @@
-import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { StudentsSearchClient } from './students-search-client';
+import { requireServerUserProfile, hasDashboardRole } from '@/lib/auth/server-profile';
+import type { UserRole } from '@/types/role.types';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+const ALLOWED_ROLES: UserRole[] = ['attendance_officer', 'principal', 'vice_principal', 'admin'];
+
 export default async function StudentsSearchPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+  const { user, profile } = await requireServerUserProfile();
 
-  const { data: userData } = await supabase
-    .from('profiles')
-    .select('role:active_role, school_id')
-    .eq('auth_user_id', user.id)
-    .single() as { data: { role: string; school_id: string | null } | null };
+  if (!profile.is_active || !profile.school_id) {
+    redirect('/login');
+  }
 
-  if (!userData || userData.role !== 'attendance_officer' || !userData.school_id) {
+  if (!hasDashboardRole(profile, ALLOWED_ROLES)) {
     redirect('/dashboard');
   }
 
-  return <StudentsSearchClient schoolId={userData.school_id} userId={user.id} />;
+  return <StudentsSearchClient schoolId={profile.school_id} userId={user.id} />;
 }

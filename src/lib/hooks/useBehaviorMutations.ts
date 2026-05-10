@@ -123,7 +123,7 @@ export function useUpdateBehaviorStatus() {
 
   return useMutation({
     mutationFn: async ({ incidentId, status }: UpdateBehaviorStatusInput) => {
-      const result = await updateBehaviorIncidentStatus(incidentId, status);
+      const result = await updateBehaviorIncidentStatus(String(incidentId), status);
       
       if (!result.success) {
         throw new Error(result.error || 'Failed to update status');
@@ -217,7 +217,7 @@ export function useResolveBehavior() {
   return useMutation({
     mutationFn: async ({ incidentId, resolution }: { incidentId: number; resolution: string }) => {
       // Use the existing status update mutation
-      const result = await updateBehaviorIncidentStatus(incidentId, 'resolved');
+      const result = await updateBehaviorIncidentStatus(String(incidentId), 'resolved');
       
       if (!result.success) {
         throw new Error(result.error || 'Failed to resolve incident');

@@ -95,13 +95,13 @@ export function StudentAffairsDashboard({
           .eq('school_id', schoolId)
           .eq('is_active', true),
         
-        // QR printed today from card_print_log
+        // QR printed today from card_print_logs
         supabase
-          .from('card_print_log')
+          .from('card_print_logs')
           .select('id', { count: 'exact', head: true })
           .eq('school_id', schoolId)
-          .gte('printed_at', `${today}T00:00:00`)
-          .lt('printed_at', `${today}T23:59:59`),
+          .gte('created_at', `${today}T00:00:00`)
+          .lt('created_at', `${today}T23:59:59`),
         
         // Active cards (students with card_token set)
         supabase
@@ -140,15 +140,15 @@ export function StudentAffairsDashboard({
       
       // Get recent print logs with student names
       const { data: printLogs } = await supabase
-        .from('card_print_log')
+        .from('card_print_logs')
         .select(`
           id,
-          printed_at,
+          created_at,
           students!inner(full_name_ar, full_name_en),
-          users!inner(full_name_ar, full_name_en)
+          profiles!card_print_logs_printed_by_fkey(full_name_ar, full_name_en)
         `)
         .eq('school_id', schoolId)
-        .order('printed_at', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(10);
       
       if (!printLogs) return [];
@@ -156,7 +156,7 @@ export function StudentAffairsDashboard({
       return printLogs.map((log: any) => ({
         type: 'print' as const,
         student: log.students?.full_name_ar || 'Unknown',
-        timestamp: log.printed_at,
+        timestamp: log.created_at,
         action: 'QR Code Printed',
         actionAr: 'طُبع رمز QR'
       }));

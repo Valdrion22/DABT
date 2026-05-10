@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     // Get user data
     const { data: userData, error: userError } = await supabase
       .from('profiles')
-      .select('role:active_role, school_id, full_name_en, full_name_ar')
+      .select('id, role:active_role, school_id, full_name_en, full_name_ar')
       .eq('auth_user_id', user.id)
       .single();
 
@@ -73,14 +73,13 @@ export async function POST(request: NextRequest) {
     if (based_on_incidents && based_on_incidents.length > 0) {
       const { data: incidents } = await supabase
         .from('behavior_records')
-        .select('type')
+        .select('behavior_type')
         .in('id', based_on_incidents)
-        .eq('is_honorable', true);
 
       if (incidents) {
         incident_count = incidents.length;
-        positive_count = incidents.filter(i => i.type === 'positive').length;
-        negative_count = incidents.filter(i => i.type === 'negative').length;
+        positive_count = incidents.filter(i => i.behavior_type === 'positive').length;
+        negative_count = incidents.filter(i => i.behavior_type === 'negative').length;
       }
     }
 
@@ -89,29 +88,32 @@ export async function POST(request: NextRequest) {
 
     // Insert certificate
     const { data: certificate, error: insertError } = await supabase
-      .from('achievement_certificates')
+      .from('certificates')
       .insert({
         school_id: userData.school_id,
         student_id,
         certificate_type,
-        title_en,
+        title: title_en,
         title_ar,
-        description_en,
-        description_ar,
-        based_on_incidents: based_on_incidents || [],
-        incident_count,
-        positive_count,
-        negative_count,
-        issued_by: user.id,
+        payload: {
+          title_en,
+          description_en,
+          description_ar,
+          based_on_incidents: based_on_incidents || [],
+          incident_count,
+          positive_count,
+          negative_count,
+          valid_until,
+          requested_by_guardian: requested_by_guardian || false,
+          guardian_name,
+          guardian_phone,
+          guardian_email,
+          request_date: requested_by_guardian ? new Date().toISOString() : null,
+          qr_code_data,
+        },
+        issued_by: userData.id,
         issued_at: new Date().toISOString(),
-        valid_until,
-        requested_by_guardian: requested_by_guardian || false,
-        guardian_name,
-        guardian_phone,
-        guardian_email,
-        request_date: requested_by_guardian ? new Date().toISOString() : null,
-        qr_code_data,
-        is_active: true,
+        status: 'issued',
       })
       .select()
       .single();
@@ -150,7 +152,7 @@ export async function GET(request: NextRequest) {
     // Get user data
     const { data: userData, error: userError } = await supabase
       .from('profiles')
-      .select('school_id, role:active_role, person_id')
+      .select('id, school_id, role:active_role')
       .eq('auth_user_id', user.id)
       .single();
 
@@ -163,10 +165,10 @@ export async function GET(request: NextRequest) {
     const certificateType = searchParams.get('type');
 
     let query = supabase
-      .from('achievement_certificates')
+      .from('certificates')
       .select(`
         *,
-        students!achievement_certificates_student_id_fkey (
+        students!certificates_student_id_fkey (
           id,
           full_name_en,
           full_name_ar,
@@ -175,18 +177,18 @@ export async function GET(request: NextRequest) {
           section,
           photo_url
         ),
-        users!achievement_certificates_issued_by_fkey (
+        profiles!certificates_issued_by_fkey (
           id,
           full_name_en,
           full_name_ar
         )
       `)
       .eq('school_id', userData.school_id)
-      .eq('is_active', true)
+      .neq('status', 'revoked')
       .order('issued_at', { ascending: false });
 
     if (studentId) {
-      query = query.eq('student_id', parseInt(studentId));
+      query = query.eq('student_id', studentId);
     }
 
     if (certificateType) {
@@ -242,9 +244,9 @@ export async function PATCH(request: NextRequest) {
 
     // Update certificate
     const { data: certificate, error: updateError } = await supabase
-      .from('achievement_certificates')
+      .from('certificates')
       .update({
-        is_active,
+        status: is_active ? 'issued' : 'revoked',
         updated_at: new Date().toISOString(),
       })
       .eq('id', certificate_id)

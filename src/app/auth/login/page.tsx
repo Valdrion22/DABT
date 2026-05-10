@@ -450,10 +450,14 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Convert username to email if needed (e.g., "majed" -> "majed@imam-muhanna.om")
-      let emailToUse = usernameOrEmail.trim();
-      if (!emailToUse.includes('@')) {
-        emailToUse = `${emailToUse}@imam-muhanna.om`;
+      const rawInput = usernameOrEmail.trim();
+      let emailToUse: string;
+
+      // If input doesn't contain @, automatically append @imam-muhanna.om
+      if (!rawInput.includes('@')) {
+        emailToUse = `${rawInput}@imam-muhanna.om`;
+      } else {
+        emailToUse = rawInput.toLowerCase();
       }
 
       // Authenticate FIRST, then navigate
@@ -463,7 +467,22 @@ export default function LoginPage() {
       });
 
       if (signInError) {
-        setError(language === "ar" ? "خطأ في اسم المستخدم أو كلمة المرور" : "Invalid username or password");
+        console.error('[login] signIn failed', { code: signInError.code, status: signInError.status, message: signInError.message });
+        const code = signInError.code ?? '';
+        const msg = signInError.message ?? '';
+        let userMsg: string;
+        if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) {
+          userMsg = language === 'ar'
+            ? 'الحساب موجود لكن البريد لم يُؤكَّد بعد. تحقق من بريدك أو اطلب رابط تأكيد جديد.'
+            : 'Account exists but email not confirmed. Check your inbox or request a new confirmation link.';
+        } else if (code === 'invalid_credentials' || /invalid login credentials/i.test(msg)) {
+          userMsg = language === 'ar'
+            ? 'اسم المستخدم أو كلمة المرور غير صحيحة.'
+            : 'Invalid username or password.';
+        } else {
+          userMsg = `${signInError.message} (${code || signInError.status || 'auth'})`;
+        }
+        setError(userMsg);
         setLoading(false);
         return;
       }
@@ -1346,7 +1365,7 @@ export default function LoginPage() {
                       onChange={(e) => setUsernameOrEmail(e.target.value)}
                       required
                       autoComplete="username"
-                      placeholder="ahmed.harthi"
+                      placeholder={language === 'ar' ? "majed" : "majed"}
                       className="form-input"
                       style={{
                         ...(language === "ar" ? { paddingRight: "40px" } : { paddingLeft: "40px" }),
@@ -1664,7 +1683,7 @@ export default function LoginPage() {
                       value={usernameOrEmail}
                       onChange={(e) => setUsernameOrEmail(e.target.value)}
                       required
-                      placeholder="ahmed.harthi"
+                      placeholder={language === 'ar' ? "majed" : "majed"}
                       className="form-input"
                       style={{
                         ...(language === "ar" ? { paddingRight: "40px" } : { paddingLeft: "40px" }),

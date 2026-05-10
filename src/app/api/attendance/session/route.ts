@@ -120,8 +120,8 @@ export async function POST(request: NextRequest) {
     // Get school_id from users table
     const { data: userData, error: userDataError } = await supabase
       .from('profiles')
-      .select('school_id')
-      .eq('id', userId)
+      .select('id, school_id, role:active_role')
+      .eq('auth_user_id', userId)
       .single();
 
     if (userDataError || !userData || !(userData as any).school_id) {
@@ -133,47 +133,44 @@ export async function POST(request: NextRequest) {
 
     const schoolId = (userData as any).school_id as string;
 
-    const { data: roleData } = await supabase
-      .from('profiles')
-      .select('role:active_role')
-      .eq('id', userId)
-      .single();
-
-    if (!roleData || !['teacher', 'attendance_officer', 'admin', 'principal', 'vice_principal'].includes(roleData.role)) {
+    if (!['teacher', 'attendance_officer', 'admin', 'principal', 'vice_principal'].includes(userData.role)) {
       return NextResponse.json(
         { success: false, error: 'Forbidden' },
         { status: 403 }
       );
     }
 
-    // Get teacher info (person_id may be null for some users)
-    const { data: teacher } = await supabase
-      .from('profiles')
-      .select('person_id')
-      .eq('id', userId)
-      .single();
-
-    const teacherPersonId = teacher && (teacher as any).person_id ? ((teacher as any).person_id as number) : null;
-
     // Create or get session
     let finalSessionId = sessionId;
     
     if (!finalSessionId && classData) {
-      // Create new scan session
+      const [{ data: classRow }, { data: sectionRow }, { data: periodRow }, { data: academicYear }] = await Promise.all([
+        supabase.from('classes').select('id').eq('school_id', schoolId).eq('name', String(classData.grade)).maybeSingle(),
+        supabase.from('sections').select('id').eq('school_id', schoolId).eq('name', String(classData.section)).maybeSingle(),
+        supabase.from('periods').select('id').eq('school_id', schoolId).eq('period_number', classData.period).maybeSingle(),
+        supabase.from('academic_years').select('id').eq('school_id', schoolId).eq('is_current', true).maybeSingle(),
+      ]);
+
+      if (!classRow?.id || !sectionRow?.id || !periodRow?.id || !academicYear?.id) {
+        return NextResponse.json(
+          { success: false, error: 'Class, section, period, or academic year not found' },
+          { status: 400 }
+        );
+      }
+
       const { data: newSession, error: sessionError } = await supabase
         .from('attendance_sessions')
-        .insert({
+        .upsert({
           school_id: schoolId,
-          teacher_id: teacherPersonId,
-          mode: 'attendance',
-          grade: classData.grade,
-          section: classData.section,
-          subject: classData.subject,
-          period_number: classData.period,
+          academic_year_id: academicYear.id,
+          class_id: classRow.id,
+          section_id: sectionRow.id,
+          period_id: periodRow.id,
+          attendance_date: new Date().toISOString().split('T')[0],
+          started_by: userData.id,
+          status: 'open',
           started_at: new Date().toISOString(),
-          location: `Grade ${classData.grade}-${classData.section}`,
-          status: 'active',
-        } as any)
+        }, { onConflict: 'school_id,section_id,period_id,attendance_date' })
         .select('id')
         .single();
 
@@ -210,20 +207,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Create scan events for each scanned student
-    const scanEvents = scannedPersonIds.map((personId: number) => ({
+    const attendanceRecords = scannedPersonIds.map((studentId: string) => ({
       session_id: finalSessionId,
-      person_id: personId,
+      student_id: studentId,
       school_id: schoolId,
-      scanner_location: classData ? `Grade ${classData.grade}-${classData.section}` : 'Attendance Scanner',
-      timestamp: new Date().toISOString(),
-      card_type: 'standard' as const,
-      hmac_valid: true,
+      status: 'present' as const,
+      source: 'scanner' as const,
+      marked_by: userData.id,
+      marked_at: new Date().toISOString(),
     }));
 
     const { data: savedEvents, error: saveError } = await supabase
-      .from('scan_events')
-      .insert(scanEvents as any)
+      .from('attendance_records')
+      .upsert(attendanceRecords as any, { onConflict: 'session_id,student_id' })
       .select();
 
     if (saveError) {
@@ -237,10 +233,10 @@ export async function POST(request: NextRequest) {
     await supabase
       .from('attendance_sessions')
       .update({
-        ended_at: new Date().toISOString(),
-        total_scans: scannedPersonIds.length,
-        unique_students: scannedPersonIds.length,
-        status: 'completed' as const,
+        finalized_at: new Date().toISOString(),
+        finalized_by: userData.id,
+        present_count: scannedPersonIds.length,
+        status: 'finalized' as const,
       } as any)
       .eq('id', finalSessionId);
 

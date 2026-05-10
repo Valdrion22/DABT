@@ -46,14 +46,16 @@ export async function parseUser(
     // PERFORMANCE FIX: Try metadata first (instant), then database
     const metadataUser = parseFromMetadata(authUser, authSession, false);
     
-    // If metadata has all required fields, use it immediately
-    if (metadataUser.schoolId && metadataUser.role) {
+    // If metadata has the database profile id, use it immediately. Otherwise query
+    // profiles so role dashboards get the profile-scoped ids required by schedules,
+    // attendance, exits, and student-affairs APIs.
+    if (metadataUser.schoolId && metadataUser.role && metadataUser.personId !== authUser.id) {
       console.log('🔐 parseUser: Using metadata (complete) - schoolId:', metadataUser.schoolId);
       userCache.set(authUser.id, { data: metadataUser, timestamp: Date.now() });
       return metadataUser;
     }
 
-    console.log('🔐 parseUser: Metadata incomplete (missing schoolId), querying database...');
+    console.log('🔐 parseUser: Metadata incomplete, querying database...');
 
     // Only query database if metadata is incomplete
     // Add timeout to prevent hanging
@@ -215,8 +217,8 @@ function parseFromMetadata(authUser: User, authSession: Session, logMissingSchoo
     phone: authUser.phone,
     role,
     personId,
-    fullNameAr: claims?.full_name_ar || claims?.fullNameAr || 'User',
-    schoolId: schoolId ? String(schoolId) : 'مستخدم',
+    fullNameAr: claims?.full_name_ar || claims?.fullNameAr || 'مستخدم',
+    schoolId: schoolId ? String(schoolId) : '',
     fullNameEn: claims?.full_name_en || claims?.fullNameEn,
     schoolNameAr: claims?.school_name_ar || claims?.schoolNameAr,
     schoolNameEn: claims?.school_name_en || claims?.schoolNameEn,

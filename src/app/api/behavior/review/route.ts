@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     const { incidentId, status } = ReviewBehaviorSchema.parse(body);
 
     // Call server mutation
-    const result = await updateBehaviorIncidentStatus(incidentId, status);
+    const result = await updateBehaviorIncidentStatus(String(incidentId), status);
 
     if (!result.success) {
       return NextResponse.json(

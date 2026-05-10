@@ -1,4 +1,3 @@
-import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { AttendanceOfficerDashboard } from '@/features/attendance-officer/components/attendance-officer-dashboard';
 import {
@@ -6,24 +5,22 @@ import {
   getTeacherScanStatus,
   getGradeAttendanceRates,
 } from '@/lib/api/server/queries/attendance-officer';
-import { isAttendanceOfficerRole } from '@/lib/attendance/attendance-officer-policy';
+import { requireServerUserProfile, hasDashboardRole } from '@/lib/auth/server-profile';
+import type { UserRole } from '@/types/role.types';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60; // Cache for 60s
 
+const ALLOWED_ROLES: UserRole[] = ['attendance_officer', 'principal', 'vice_principal', 'admin'];
+
 export default async function AttendanceOfficerPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { profile } = await requireServerUserProfile();
 
-  if (!user) redirect('/login');
+  if (!profile.is_active || !profile.school_id) {
+    redirect('/login');
+  }
 
-  const { data: userData } = await supabase
-    .from('profiles')
-    .select('role:active_role, school_id, full_name_ar, full_name_en, is_active')
-    .eq('auth_user_id', user.id)
-    .single();
-
-  if (!userData?.is_active || !userData.school_id || !isAttendanceOfficerRole(userData.role)) {
+  if (!hasDashboardRole(profile, ALLOWED_ROLES)) {
     redirect('/dashboard');
   }
 
@@ -35,8 +32,8 @@ export default async function AttendanceOfficerPage() {
 
   return (
     <AttendanceOfficerDashboard
-      schoolId={userData.school_id}
-      userName={userData.full_name_ar || userData.full_name_en || 'Attendance Officer'}
+      schoolId={profile.school_id}
+      userName={profile.full_name_ar || profile.full_name_en || 'Attendance Officer'}
       initialStats={dashboardResult.data}
       teacherScans={teacherScansResult.data}
       gradeRates={gradeRatesResult.data}

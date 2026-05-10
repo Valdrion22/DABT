@@ -29,13 +29,13 @@ export function Step1Student({
   const { t, language } = useTranslation();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [currentTeacherClass, setCurrentTeacherClass] = useState<{ grade: number; section: string } | null>(null);
+  const [currentTeacherClass, setCurrentTeacherClass] = useState<{ grade: string; section: string } | null>(null);
   const [teacherId, setTeacherId] = useState<string | undefined>();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { onToggle: hapticToggle } = useSelectionHaptic();
   
   // Filters
-  const [selectedGrade, setSelectedGrade] = useState<number | 'all'>('all');
+  const [selectedGrade, setSelectedGrade] = useState<string | 'all'>('all');
   const [selectedSection, setSelectedSection] = useState<string | 'all'>('all');
 
   // Keyboard shortcuts
@@ -59,23 +59,19 @@ export function Step1Student({
 
         setTeacherId(user.id);
 
-        const now = new Date();
-        const dayOfWeek = now.getDay();
-        const currentTime = now.toTimeString().slice(0, 5);
+        const response = await fetch(`/api/teacher/context?teacherId=${user.id}`);
+        if (!response.ok) return;
 
-        const { data: scheduleData } = await supabase
-          .from('schedules')
-          .select('grade, section')
-          .eq('teacher_id', user.id)
-          .eq('day_of_week', dayOfWeek)
-          .lte('start_time', currentTime)
-          .gte('end_time', currentTime)
-          .single<{ grade: number; section: string }>();
+        const context = await response.json();
+        const currentClass = context.currentClass || null;
 
-        if (scheduleData) {
-          setCurrentTeacherClass(scheduleData);
-          setSelectedGrade(scheduleData.grade);
-          setSelectedSection(scheduleData.section);
+        if (currentClass?.grade && currentClass?.section) {
+          setCurrentTeacherClass({
+            grade: String(currentClass.grade),
+            section: String(currentClass.section),
+          });
+          setSelectedGrade(String(currentClass.grade));
+          setSelectedSection(String(currentClass.section));
         }
       } catch (err) {
         console.error('Failed to fetch teacher context:', err);
@@ -92,7 +88,7 @@ export function Step1Student({
     teacherId
   );
 
-  const students = useMemo(() => smartData?.students || [], [smartData]);
+  const students = useMemo<any[]>(() => (smartData?.students || []) as any[], [smartData]);
   const error = queryError ? 'Failed to load students' : null;
 
   // Client-side filtering for search, grade, and section
@@ -102,29 +98,30 @@ export function Step1Student({
     // Apply search filter
     if (debouncedSearch && debouncedSearch.length >= 2) {
       const searchLower = debouncedSearch.toLowerCase();
-      filtered = filtered.filter(s =>
+      filtered = filtered.filter((s: any) =>
         s?.full_name_ar?.toLowerCase().includes(searchLower) ||
         s.full_name_en?.toLowerCase().includes(searchLower) ||
+        s.student_number?.includes(debouncedSearch) ||
         s.student_id_number?.includes(debouncedSearch)
       );
     }
     
     // Apply grade/section filters
-    return filtered.filter(s => {
-      const matchesGrade = selectedGrade === 'all' || s.grade === selectedGrade;
-      const matchesSection = selectedSection === 'all' || s.section === selectedSection;
+    return filtered.filter((s: any) => {
+      const matchesGrade = selectedGrade === 'all' || String(s.grade) === String(selectedGrade);
+      const matchesSection = selectedSection === 'all' || String(s.section) === String(selectedSection);
       return matchesGrade && matchesSection;
     });
   }, [students, selectedGrade, selectedSection, debouncedSearch]);
 
   // Get unique grades and sections for filters
   const availableGrades = useMemo(() => 
-    Array.from(new Set(students.map(s => s.grade))).sort((a, b) => a - b),
+    Array.from(new Set(students.map((s: any) => String(s.grade)).filter(Boolean))).sort(),
     [students]
   );
   
   const availableSections = useMemo(() => 
-    Array.from(new Set(students.map(s => s.section).filter(Boolean))).sort(),
+    Array.from(new Set(students.map((s: any) => String(s.section)).filter(Boolean))).sort(),
     [students]
   );
 
@@ -225,7 +222,7 @@ export function Step1Student({
         <div className="flex-1">
           <select
             value={selectedGrade}
-            onChange={(e) => setSelectedGrade(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
+            onChange={(e) => setSelectedGrade(e.target.value === 'all' ? 'all' : e.target.value)}
             className="w-full px-4 py-3 bg-white border-0 rounded-xl shadow-[0_2px_0_0_#E5E5E5] focus:shadow-[0_4px_0_0_#E5E5E5] focus:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all text-base font-semibold text-gray-700"
             aria-label="Filter by grade"
           >
@@ -304,7 +301,7 @@ export function Step1Student({
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 flex-1 overflow-y-auto pr-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
         >
           <AnimatePresence mode="popLayout">
-            {filteredStudents.map((student, index) => {
+            {filteredStudents.map((student: any, index: number) => {
               const isSelected = selectedIds.includes(student.id);
               const initials = getInitials(student?.full_name_ar);
               const gradeSection = `Grade ${student.grade}${student.section ? `-${student.section}` : ''}`;

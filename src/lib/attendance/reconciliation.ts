@@ -329,12 +329,12 @@ export async function reconcilePeriodAttendance(
 
   let teacherPickups: TeacherPickupLike[] = [];
   const pickupResult = await (supabase as any)
-    .from('teacher_pickups')
-    .select('id, student_id, picked_up_by, pickup_time, return_time, reason, users:picked_up_by(full_name_ar, full_name_en)')
+    .from('exit_requests')
+    .select('id, student_id, requested_by, requested_at, returned_at, reason, profiles:requested_by(full_name_ar, full_name_en)')
     .eq('student_id', studentId)
     .eq('school_id', schoolId)
-    .gte('pickup_time', `${date}T00:00:00`)
-    .lte('pickup_time', `${date}T23:59:59`);
+    .gte('requested_at', `${date}T00:00:00`)
+    .lte('requested_at', `${date}T23:59:59`);
 
   if (!pickupResult.error) {
     teacherPickups = pickupResult.data ?? [];

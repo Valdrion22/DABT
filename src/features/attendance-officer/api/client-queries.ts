@@ -16,8 +16,8 @@ export async function fetchDailySummaries(schoolId: string, date: string) {
       )
     `)
     .eq('school_id', schoolId)
-    .eq('date', date)
-    .order('created_at', { ascending: false });
+    .eq('attendance_date', date)
+    .order('updated_at', { ascending: false });
 
   if (error) throw error;
   return data;
@@ -26,13 +26,7 @@ export async function fetchDailySummaries(schoolId: string, date: string) {
 export async function fetchLateConversions(schoolId: string) {
   const supabase = createClient();
   // Get school late policy
-  const { data: policy } = await supabase
-    .from('late_policy')
-    .select('late_count_threshold')
-    .eq('school_id', schoolId)
-    .single();
-
-  const threshold = policy?.late_count_threshold || 5;
+  const threshold = 5;
 
   // For this mock/demo we'll get students who have been late at least once
   // In a real scenario we'd query a cumulative sum or similar
@@ -40,8 +34,8 @@ export async function fetchLateConversions(schoolId: string) {
     .from('attendance_daily_summary')
     .select(`
       student_id,
-      computed_status,
-      late_count_today,
+      status,
+      late_periods,
       students (
         id,
         full_name_ar,
@@ -51,8 +45,8 @@ export async function fetchLateConversions(schoolId: string) {
       )
     `)
     .eq('school_id', schoolId)
-    .eq('computed_status', 'late')
-    .order('created_at', { ascending: false });
+    .eq('status', 'late')
+    .order('updated_at', { ascending: false });
 
   if (error) throw error;
   return { data, threshold };
@@ -61,18 +55,17 @@ export async function fetchLateConversions(schoolId: string) {
 export async function fetchAuditTrail(schoolId: string) {
   const supabase = createClient();
   const { data, error } = await supabase
-    .from('attendance_audit_log')
+    .from('audit_logs')
     .select(`
       *,
-      students (
+      profiles!audit_logs_actor_profile_id_fkey (
+        email,
         full_name_ar,
         full_name_en
-      ),
-      auth_users:changed_by_user_id (
-        email
       )
     `)
     .eq('school_id', schoolId)
+    .eq('entity_table', 'attendance_records')
     .order('created_at', { ascending: false })
     .limit(50);
 
@@ -92,14 +85,13 @@ export async function fetchUnexcusedAbsences(schoolId: string, date: string) {
         full_name_en,
         grade,
         section,
-        parent_phone,
-        parent_email
+        guardian_phone
       )
     `)
     .eq('school_id', schoolId)
-    .eq('date', date)
-    .eq('computed_status', 'absent')
-    .order('created_at', { ascending: false });
+    .eq('attendance_date', date)
+    .eq('status', 'absent')
+    .order('updated_at', { ascending: false });
 
   if (error) throw error;
   return data;

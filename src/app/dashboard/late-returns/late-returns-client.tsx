@@ -19,21 +19,17 @@ type AlertStatus = 'pending' | 'resolved' | 'dismissed';
 
 interface LateAlert {
   id: string;
-  alerted_at: string;
+  created_at: string;
+  alerted_at?: string;
   status: AlertStatus;
   delay_minutes?: number | null;
-  exit_request_id: string;
+  exit_request_id?: string;
   students?: {
     id: number;
     full_name_ar: string;
     full_name_en: string | null;
     grade: string;
     section: string;
-  };
-  exit_requests?: {
-    id: string;
-    expected_return_at: string;
-    destination: { name_en: string | null; name_ar: string } | null;
   };
   teacher?: { full_name_ar: string; full_name_en: string | null } | null;
 }
@@ -56,20 +52,22 @@ export function LateReturnsClient({
     queryFn: async (): Promise<LateAlert[]> => {
       const supabase = createClient();
       const { data } = await (supabase
-        .from('late_return_alerts')
+        .from('alert_log')
         .select(
-          `*,
-           students!inner(id, full_name_ar, full_name_en, grade, section),
-           exit_requests!inner(
-             id, expected_return_at,
-             destination:exit_destinations!exit_requests_destination_id_fkey(name_en, name_ar)
-           ),
-           teacher:users!late_return_alerts_teacher_id_fkey(full_name_en, full_name_ar)`
+          `id, created_at, severity, message, message_ar, related_entity_id, is_resolved,
+           students!alert_log_student_id_fkey(id, full_name_ar, full_name_en, grade, section),
+           teacher:profiles!alert_log_teacher_id_fkey(full_name_en, full_name_ar)`
         )
         .eq('school_id', schoolId)
-        .eq('status', statusFilter)
-        .order('alerted_at', { ascending: false }) as any);
-      return (data ?? []) as LateAlert[];
+        .eq('alert_type', 'late_return')
+        .eq('is_resolved', statusFilter === 'resolved')
+        .order('created_at', { ascending: false }) as any);
+      return (data ?? []).map((row: any) => ({
+        ...row,
+        status: row.is_resolved ? 'resolved' : 'pending',
+        alerted_at: row.created_at,
+        exit_request_id: row.related_entity_id,
+      })) as LateAlert[];
     },
     refetchInterval: 30000,
   });
@@ -78,9 +76,9 @@ export function LateReturnsClient({
     mutationFn: async (alertId: string) => {
       const supabase = createClient();
       const { error } = await supabase
-        .from('late_return_alerts')
+        .from('alert_log')
         .update({
-          status: 'resolved',
+          is_resolved: true,
           resolved_at: new Date().toISOString(),
           resolved_by: userId,
         })
@@ -207,11 +205,7 @@ export function LateReturnsClient({
                 <div className="text-xs text-slate-600 grid grid-cols-2 gap-2">
                   <span>
                     {isRTL ? 'الوجهة' : 'Destination'}:{' '}
-                    <strong className="text-slate-800">
-                      {isRTL
-                        ? a.exit_requests?.destination?.name_ar ?? '—'
-                        : a.exit_requests?.destination?.name_en ?? '—'}
-                    </strong>
+                    <strong className="text-slate-800">—</strong>
                   </span>
                   <span>
                     {isRTL ? 'المعلم' : 'Teacher'}:{' '}

@@ -25,14 +25,10 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
     }
     
     const today = date || new Date().toISOString().split('T')[0];
-    const startOfDay = `${today}T00:00:00`;
-    const endOfDay = `${today}T23:59:59`;
-    
     // Use Promise.all for parallel execution of independent queries
     const [
       studentsResult,
       summariesResult,
-      latePolicyResult,
     ] = await Promise.all([
       // Get active students count
       supabase
@@ -44,16 +40,9 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
       // Get today's attendance summaries
       supabase
         .from('attendance_daily_summary')
-        .select('student_id, computed_status')
+        .select('student_id, status')
         .eq('school_id', schoolId)
-        .eq('date', today),
-      
-      // Get late policy
-      supabase
-        .from('late_policy')
-        .select('late_count_threshold')
-        .eq('school_id', schoolId)
-        .maybeSingle(),
+        .eq('attendance_date', today),
     ]);
     
     const totalStudents = studentsResult.count || 0;
@@ -67,12 +56,12 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
     });
     
     // Calculate stats from summaries
-    const presentToday = summaries.filter((s: any) => s.computed_status === 'present').length;
+    const presentToday = summaries.filter((s: any) => s.status === 'present').length;
     const absentToday = summaries.filter((s: any) => 
-      s.computed_status === 'absent' || s.computed_status === 'absent_without_excuse'
+      s.status === 'absent'
     ).length;
-    const lateToday = summaries.filter((s: any) => s.computed_status === 'late').length;
-    const excusedToday = summaries.filter((s: any) => s.computed_status === 'excused_absent').length;
+    const lateToday = summaries.filter((s: any) => s.status === 'late').length;
+    const excusedToday = summaries.filter((s: any) => s.status === 'excused').length;
     
     // Pending review = students without summary
     const studentsWithSummary = new Set(summaries.map((s: any) => s.student_id));
@@ -85,7 +74,7 @@ export const getAttendanceOfficerDashboard = cache(async (date?: string) => {
       lateToday,
       excusedToday,
       pendingReview,
-      latePolicy: latePolicyResult.data,
+      latePolicy: { late_count_threshold: 5 },
       summaries, // Return for client-side filtering
     };
     
@@ -133,10 +122,8 @@ export const searchStudentAbsencesOptimized = cache(async (query: string) => {
         section,
         student_id_number,
         attendance_daily_summary!inner (
-          date,
-          computed_status,
-          late_count_today,
-          total_periods,
+          attendance_date,
+          status,
           present_periods,
           absent_periods
         )
@@ -183,14 +170,9 @@ export const getStudentAttendanceDetail = cache(async (studentId: number) => {
         .select('*')
         .eq('student_id', studentId)
         .eq('school_id', schoolId)
-        .order('date', { ascending: false })
+        .order('attendance_date', { ascending: false })
         .limit(30), // Last 30 days only
-      
-      supabase
-        .from('late_policy')
-        .select('late_count_threshold')
-        .eq('school_id', schoolId)
-        .maybeSingle(),
+      Promise.resolve({ data: { late_count_threshold: 5 } }),
     ]);
     
     const student = studentResult.data as { id: number; full_name_ar: string; full_name_en: string; grade: number; section: string; school_id: string } | null;
@@ -205,10 +187,10 @@ export const getStudentAttendanceDetail = cache(async (studentId: number) => {
     
     // Calculate stats from summaries
     const totalDays = summaries.length;
-    const presentDays = summaries.filter((s: any) => s.computed_status === 'present').length;
-    const absentDays = summaries.filter((s: any) => s.computed_status === 'absent').length;
-    const lateDays = summaries.filter((s: any) => s.computed_status === 'late').length;
-    const excusedDays = summaries.filter((s: any) => s.computed_status === 'excused_absent').length;
+    const presentDays = summaries.filter((s: any) => s.status === 'present').length;
+    const absentDays = summaries.filter((s: any) => s.status === 'absent').length;
+    const lateDays = summaries.filter((s: any) => s.status === 'late').length;
+    const excusedDays = summaries.filter((s: any) => s.status === 'excused').length;
     const lateAbsenceEquivalent = Math.floor(lateDays / lateThreshold);
     
     return {
@@ -286,7 +268,7 @@ export const getAttendanceByFilters = cache(async (filters: {
       .from('attendance_daily_summary')
       .select('*')
       .eq('school_id', schoolId)
-      .eq('date', date)
+      .eq('attendance_date', date)
       .in('student_id', studentIds);
     
     // Build summary map
@@ -304,8 +286,8 @@ export const getAttendanceByFilters = cache(async (filters: {
         student_id: student.id,
         school_id: schoolId,
         date,
-        computed_status: summary?.computed_status || 'pending_review',
-        late_count_today: summary?.late_count_today ?? 0,
+        computed_status: summary?.status || 'pending_review',
+        late_count_today: summary?.late_periods ?? 0,
         absent_count_today: absentPeriods,
         excused_count_today: excusedPeriods,
         present_count_today: presentPeriods,
@@ -313,7 +295,7 @@ export const getAttendanceByFilters = cache(async (filters: {
         attended_classes: presentPeriods,
         first_scan_at: null as string | null,
         last_scan_at: null as string | null,
-        first_period_status: summary?.first_period_status || null,
+        first_period_status: null,
         students: student,
       };
     });
@@ -355,12 +337,12 @@ export const getTeacherScanStatus = cache(async (date?: string) => {
         .from('attendance_sessions')
         .select(`
           id,
-          teacher_id,
+          started_by,
           class_id,
           started_at,
-          total_scans,
-          unique_students,
-          teachers (
+          present_count,
+          expected_count,
+          profiles!attendance_sessions_started_by_fkey (
             id,
             full_name_ar,
             full_name_en
@@ -374,7 +356,6 @@ export const getTeacherScanStatus = cache(async (date?: string) => {
           )
         `)
         .eq('school_id', schoolId)
-        .eq('mode', 'attendance')
         .gte('started_at', startOfDay)
         .lte('started_at', endOfDay)
         .not('class_id', 'is', null),
@@ -441,16 +422,16 @@ export const getGradeAttendanceRates = cache(async (date?: string) => {
       
       supabase
         .from('attendance_daily_summary')
-        .select('student_id, computed_status')
+        .select('student_id, status')
         .eq('school_id', schoolId)
-        .eq('date', today),
+        .eq('attendance_date', today),
     ]);
     
     const students = studentsResult.data || [];
     const summaries = summariesResult.data || [];
     
     // Build summary map
-    const summaryMap = new Map(summaries.map((s: any) => [s.student_id, s.computed_status]));
+    const summaryMap = new Map(summaries.map((s: any) => [s.student_id, s.status]));
     
     // Aggregate by grade
     const gradeMap = new Map<number, { total: number; present: number }>();
@@ -518,16 +499,13 @@ export const getSectionPeriodAttendance = cache(async (
     // Get sessions for this grade/section in the day window.
     const { data: sessions } = await supabase
       .from('attendance_sessions')
-      .select('id, period_number')
+      .select('id, period_id, periods(period_number)')
       .eq('school_id', schoolId)
-      .eq('grade', String(grade))
-      .eq('section', section)
-      .eq('mode', 'attendance')
       .gte('started_at', startOfDay)
       .lte('started_at', endOfDay);
     
     // Build session -> period map
-    const sessionPeriodMap = new Map((sessions || []).map((s: any) => [s.id, s.period_number]));
+    const sessionPeriodMap = new Map((sessions || []).map((s: any) => [s.id, s.periods?.period_number]));
     
     // Build student attendance map
     const studentAttendanceMap = new Map<string | number, Set<number>>();
@@ -536,17 +514,17 @@ export const getSectionPeriodAttendance = cache(async (
     const sessionIds = (sessions || []).map((s: any) => s.id);
     if (sessionIds.length > 0) {
       const { data: events } = await supabase
-        .from('scan_events')
-        .select('session_id, person_id')
+        .from('attendance_records')
+        .select('session_id, student_id')
         .in('session_id', sessionIds);
       
       events?.forEach((event: any) => {
         const period = sessionPeriodMap.get(event.session_id);
         if (period) {
-          if (!studentAttendanceMap.has(event.person_id)) {
-            studentAttendanceMap.set(event.person_id, new Set());
+          if (!studentAttendanceMap.has(event.student_id)) {
+            studentAttendanceMap.set(event.student_id, new Set());
           }
-          studentAttendanceMap.get(event.person_id)!.add(period);
+          studentAttendanceMap.get(event.student_id)!.add(period);
         }
       });
     }
@@ -557,11 +535,11 @@ export const getSectionPeriodAttendance = cache(async (
       full_name_ar: student.full_name_ar,
       full_name_en: student.full_name_en,
       periods: {
-        1: studentAttendanceMap.get(student.person_id)?.has(1) ? 'present' : 'absent',
-        2: studentAttendanceMap.get(student.person_id)?.has(2) ? 'present' : 'absent',
-        3: studentAttendanceMap.get(student.person_id)?.has(3) ? 'present' : 'absent',
-        4: studentAttendanceMap.get(student.person_id)?.has(4) ? 'present' : 'absent',
-        5: studentAttendanceMap.get(student.person_id)?.has(5) ? 'present' : 'absent',
+        1: studentAttendanceMap.get(student.id)?.has(1) ? 'present' : 'absent',
+        2: studentAttendanceMap.get(student.id)?.has(2) ? 'present' : 'absent',
+        3: studentAttendanceMap.get(student.id)?.has(3) ? 'present' : 'absent',
+        4: studentAttendanceMap.get(student.id)?.has(4) ? 'present' : 'absent',
+        5: studentAttendanceMap.get(student.id)?.has(5) ? 'present' : 'absent',
       },
     }));
     
@@ -645,8 +623,8 @@ export const getFirstPeriodAbsences = cache(async () => {
         )
       `)
       .eq('school_id', schoolId)
-      .eq('date', today)
-      .eq('first_period_status', 'absent')
+      .eq('attendance_date', today)
+      .eq('status', 'absent')
       .order('students.grade', { ascending: true });
     
     if (error) {
@@ -672,9 +650,10 @@ export const getAttendanceAuditLog = cache(async (attendanceRecordId: string) =>
     }
     
     const { data, error } = await supabase
-      .from('attendance_audit_log')
+      .from('audit_logs')
       .select('*')
-      .eq('attendance_record_id', attendanceRecordId)
+      .eq('entity_table', 'attendance_records')
+      .eq('entity_id', attendanceRecordId)
       .eq('school_id', schoolId)
       .order('created_at', { ascending: false });
     
@@ -718,17 +697,11 @@ export const getAllAuditEntries = cache(async (filters: {
     const end = start + pageSize - 1;
     
     let query = supabase
-      .from('attendance_audit_log')
+      .from('audit_logs')
       .select(
         `
         *,
-        students!inner (
-          full_name_ar,
-          full_name_en,
-          grade,
-          section
-        ),
-        users!attendance_audit_log_changed_by_fkey (
+        profiles!audit_logs_actor_profile_id_fkey (
           full_name_ar,
           full_name_en
         )
@@ -736,16 +709,17 @@ export const getAllAuditEntries = cache(async (filters: {
         { count: 'exact' }
       )
       .eq('school_id', schoolId)
-      .gte('date', filters.startDate)
-      .lte('date', filters.endDate)
-      .order('changed_at', { ascending: false });
+      .eq('entity_table', 'attendance_records')
+      .gte('created_at', `${filters.startDate}T00:00:00`)
+      .lte('created_at', `${filters.endDate}T23:59:59`)
+      .order('created_at', { ascending: false });
     
     if (filters.oldStatus) {
-      query = query.eq('old_status', filters.oldStatus);
+      query = query.contains('old_values', { status: filters.oldStatus });
     }
     
     if (filters.newStatus) {
-      query = query.eq('new_status', filters.newStatus);
+      query = query.contains('new_values', { status: filters.newStatus });
     }
     
     query = query.range(start, end);

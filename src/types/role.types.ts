@@ -5,7 +5,10 @@ export type UserRole =
   | "teacher"
   | "student_affairs"
   | "attendance_officer"
+  | "activities_specialist"
+  | "yard_supervisor"
   | "counselor"
+  | "parent"
   | "guardian";
 
 export type Permission =

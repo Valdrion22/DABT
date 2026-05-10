@@ -21,56 +21,28 @@ export async function POST(_request: NextRequest) {
   }
   
   try {
-    console.log('Generating tokens for school:', userData.school_id);
-    
-    // Primary source: teachers table
+    // Primary source: profiles filtered to teachers in the caller's school.
     const { data: teachers, error: teachersError } = await supabase
-      .from('profiles') /* TODO: Add .eq('active_role', 'teacher') filter */
-      .select('id, user_id, email, full_name_ar, full_name_en, school_id, active')
+      .from('profiles')
+      .select('id, email, full_name_ar, full_name_en, school_id, is_active')
       .eq('school_id', userData.school_id)
+      .eq('active_role', 'teacher')
       .eq('is_active', true);
-    
+
     if (teachersError) {
-      console.error('Error fetching teachers:', teachersError);
-      return NextResponse.json({ 
-        error: 'Failed to fetch teachers', 
-        details: teachersError.message,
-        school_id: userData.school_id 
-      }, { status: 500 });
-    }
-    
-    let teacherUsers = teachers || [];
-
-    // Fallback source: users table (some schools only store teacher accounts here)
-    if (teacherUsers.length === 0) {
-      const { data: fallbackUsers, error: fallbackError } = await supabase
-        .from('profiles')
-        .select('id, email, full_name_ar, full_name_en, school_id, role, is_active')
-        .eq('school_id', userData.school_id)
-        .eq('active_role', 'teacher')
-        .eq('is_active', true);
-
-      if (fallbackError) {
-        console.error('Error fetching teacher fallback users:', fallbackError);
-        return NextResponse.json({
-          error: 'Failed to fetch teachers',
-          details: fallbackError.message,
-          school_id: userData.school_id,
-        }, { status: 500 });
-      }
-
-      teacherUsers = (fallbackUsers || []).map((u: any) => ({
-        id: u.id,
-        user_id: u.id,
-        email: u.email,
-        full_name_ar: u.full_name_ar,
-        full_name_en: u.full_name_en,
-        school_id: u.school_id,
-        active: u.is_active,
-      }));
+      console.error('[generate-teacher-tokens] fetch failed');
+      return NextResponse.json({ error: 'Failed to fetch teachers' }, { status: 500 });
     }
 
-    console.log('Found teachers:', teacherUsers.length);
+    const teacherUsers = (teachers || []).map((u: any) => ({
+      id: u.id,
+      user_id: u.id,
+      email: u.email,
+      full_name_ar: u.full_name_ar,
+      full_name_en: u.full_name_en,
+      school_id: u.school_id,
+      active: u.is_active,
+    }));
     
     const results = [];
     
@@ -83,13 +55,13 @@ export async function POST(_request: NextRequest) {
         });
       
       if (tokenError) {
-        console.error('Token generation error:', tokenError);
+        console.error('[generate-teacher-tokens] rpc failed for teacher', teacher.id);
         results.push({
           teacher_id: teacher.id,
           full_name_ar: teacher.full_name_ar,
           email: teacher.email,
           status: 'error',
-          error: tokenError.message
+          error: 'Token generation failed',
         });
         continue;
       }
@@ -112,9 +84,8 @@ export async function POST(_request: NextRequest) {
     });
     
   } catch (error) {
-
-    
-    console.error('Token generation error:', error);
+    console.error('[generate-teacher-tokens] unexpected error:',
+      error instanceof Error ? error.message : 'unknown');
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

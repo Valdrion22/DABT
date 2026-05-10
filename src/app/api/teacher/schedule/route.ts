@@ -7,43 +7,95 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
+import type { User } from '@supabase/supabase-js';
+
+interface ProfileForSchedule {
+  id: string;
+  school_id: string | null;
+  active_role: string | null;
+}
+
+async function resolveProfileForAuthUser(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  user: User
+): Promise<{ data: ProfileForSchedule | null; errorMessage?: string }> {
+  const select = 'id, school_id, active_role';
+
+  const byAuthId = await supabase
+    .from('profiles')
+    .select(select)
+    .eq('auth_user_id', user.id)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (byAuthId.data) {
+    return { data: byAuthId.data as ProfileForSchedule };
+  }
+
+  const email = user.email?.trim().toLowerCase();
+  if (!email) {
+    return { data: null, errorMessage: byAuthId.error?.message };
+  }
+
+  const byEmail = await supabase
+    .from('profiles')
+    .select(select)
+    .eq('email', email)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  return {
+    data: (byEmail.data as ProfileForSchedule | null) ?? null,
+    errorMessage: byEmail.error?.message ?? byAuthId.error?.message,
+  };
+}
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const requestedTeacherId = searchParams.get('teacherId');
 
-    if (!requestedTeacherId) {
+    // Validate UUID format BEFORE using value in any query — prevents PostgREST `.or()` injection.
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!requestedTeacherId || !UUID_RE.test(requestedTeacherId)) {
       return NextResponse.json(
-        { error: 'Teacher ID required' },
+        { error: 'Valid teacher ID required' },
         { status: 400 }
       );
     }
 
-    const supabase = await createClient();
-    
-    // Get user's school_id
-    const { data: { user } } = await supabase.auth.getUser();
+    const authClient = await createClient();
+    const supabase = createServiceClient();
+
+    const { data: { user } } = await authClient.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: userData } = await supabase
-      .from('profiles')
-      .select('id, school_id, role:active_role')
-      .eq('auth_user_id', user.id)
-      .single();
+    const { data: userData, errorMessage } = await resolveProfileForAuthUser(supabase, user);
 
-    const schoolId = userData?.school_id;
+    if (!userData) {
+      console.warn('[teacher/schedule] No profile for auth user', {
+        authUserId: user.id,
+        email: user.email,
+        error: errorMessage,
+      });
+      return NextResponse.json(
+        { error: 'Profile not linked to this login. Check profiles.auth_user_id or profiles.email.' },
+        { status: 409 }
+      );
+    }
+
+    const schoolId = userData.school_id;
     if (!schoolId) {
       return NextResponse.json({ error: 'School ID not found' }, { status: 400 });
     }
 
-    const isLeadership = ['admin', 'principal', 'vice_principal'].includes(userData.role);
+    const isLeadership = ['admin', 'principal', 'vice_principal'].includes(String(userData.active_role));
 
     // teacher_schedules.teacher_profile_id references profiles.id, not auth.users.id.
-    // Frontend may pass either the auth UUID (legacy parseUser behavior) or the profile UUID.
-    // Resolve to a profile.id before querying.
+    // Frontend may pass either the auth UUID or the profile UUID. Resolve to profile.id.
     let teacherId: string;
     if (!isLeadership) {
       if (requestedTeacherId !== user.id && requestedTeacherId !== userData.id) {
@@ -51,24 +103,33 @@ export async function GET(request: NextRequest) {
       }
       teacherId = userData.id;
     } else {
+      // Safe to interpolate now — UUID format already validated above.
       const { data: targetProfile } = await supabase
         .from('profiles')
         .select('id')
         .or(`id.eq.${requestedTeacherId},auth_user_id.eq.${requestedTeacherId}`)
         .eq('school_id', schoolId)
         .maybeSingle();
-      teacherId = targetProfile?.id ?? requestedTeacherId;
+      if (!targetProfile) {
+        return NextResponse.json({ error: 'Teacher not found' }, { status: 404 });
+      }
+      teacherId = targetProfile.id;
     }
 
-    const today = new Date();
-    const dayOfWeek = today.getDay();
-    const todayStr = today.toISOString().split('T')[0];
+    const omanNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Muscat' }));
+    const dayOfWeek = omanNow.getDay();
+    const todayStr = [
+      omanNow.getFullYear(),
+      String(omanNow.getMonth() + 1).padStart(2, '0'),
+      String(omanNow.getDate()).padStart(2, '0'),
+    ].join('-');
 
     // QUERY 1: Get teacher's schedules with periods (ONE query with JOIN)
     const { data: sessions, error: sessionsError } = await supabase
       .from('teacher_schedules')
       .select(`
         id,
+        day_of_week,
         period_id,
         class_id,
         section_id,
@@ -76,7 +137,10 @@ export async function GET(request: NextRequest) {
           period_number,
           name,
           starts_at,
-          ends_at
+          ends_at,
+          day_templates!inner (
+            day_of_week
+          )
         ),
         classes!inner (
           name,
@@ -99,7 +163,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: sessionsError.message }, { status: 500 });
     }
 
-    if (!sessions || sessions.length === 0) {
+    const todaysSessions = (sessions || []).filter((session: any) => {
+      if (session.day_of_week !== null && session.day_of_week !== undefined) {
+        return session.day_of_week === dayOfWeek;
+      }
+
+      const templateDay = session.periods?.day_templates?.day_of_week;
+      return templateDay === null || templateDay === undefined || templateDay === dayOfWeek;
+    });
+
+    if (todaysSessions.length === 0) {
       return NextResponse.json({
         schedule: [],
         stats: {
@@ -123,60 +196,74 @@ export async function GET(request: NextRequest) {
       console.error('Error fetching attendance:', attendanceError);
     }
 
-    // QUERY 3: Get student counts ONLY for teacher's class-sections (ONE query, not N queries)
-    // Use a pipe separator since UUIDs contain hyphens.
+    // QUERY 3: Get student counts using database aggregation (OPTIMIZED)
+    // Use RPC function for server-side aggregation instead of fetching all rows
     const teacherClassSectionPairs: Array<{ classId: string; sectionId: string }> = Array.from(
-      new Map(sessions.map((s: any) => [`${s.class_id}|${s.section_id}`, { classId: s.class_id as string, sectionId: s.section_id as string }])).values()
+      new Map(todaysSessions.map((s: any) => [`${s.class_id}|${s.section_id}`, { classId: s.class_id as string, sectionId: s.section_id as string }])).values()
     );
 
     console.log('📚 Teacher class-sections:', teacherClassSectionPairs);
 
-    let studentsQuery = supabase
-      .from('students')
-      .select('class_id, section_id')
-      .eq('school_id', schoolId)
-      .eq('is_active', true);
-
+    // Build student count map using aggregation
+    const studentCountMap = new Map<string, number>();
+    
     if (teacherClassSectionPairs.length > 0) {
-      const orConditions = teacherClassSectionPairs
-        .map(({ classId, sectionId }) => `and(class_id.eq.${classId},section_id.eq.${sectionId})`)
-        .join(',');
-      studentsQuery = studentsQuery.or(orConditions);
-      console.log('🔍 OR conditions:', orConditions);
+      // Use PostgreSQL aggregation for better performance
+      const classIds = [...new Set(teacherClassSectionPairs.map(p => p.classId))];
+      const sectionIds = [...new Set(teacherClassSectionPairs.map(p => p.sectionId))];
+      
+      // Fetch aggregated counts in a single query
+      const { data: counts, error: countsError } = await supabase
+        .rpc('get_student_counts_by_class_section', {
+          p_school_id: schoolId,
+          p_class_ids: classIds,
+          p_section_ids: sectionIds
+        });
+
+      if (countsError) {
+        console.warn('⚠️ RPC function not available, falling back to client-side aggregation:', countsError.message);
+        
+        // Fallback: Use optimized query with IN clauses instead of OR
+        const { data: students, error: studentsError } = await supabase
+          .from('students')
+          .select('class_id, section_id')
+          .eq('school_id', schoolId)
+          .eq('is_active', true)
+          .in('class_id', classIds)
+          .in('section_id', sectionIds);
+
+        if (studentsError) {
+          console.error('Error fetching students:', studentsError);
+        } else {
+          console.log('✅ Students fetched:', students?.length, 'students (fallback mode)');
+          
+          // Build count map client-side
+          (students || []).forEach((s: any) => {
+            const key = `${s.class_id}-${s.section_id}`;
+            studentCountMap.set(key, (studentCountMap.get(key) || 0) + 1);
+          });
+        }
+      } else {
+        // Use aggregated results from RPC
+        console.log('✅ Student counts from RPC:', counts?.length, 'class-sections');
+        (counts || []).forEach((c: any) => {
+          const key = `${c.class_id}-${c.section_id}`;
+          studentCountMap.set(key, c.student_count);
+        });
+      }
     }
 
-    const { data: students, error: studentsError } = await studentsQuery;
-
-    if (studentsError) {
-      console.error('Error fetching students:', studentsError);
-    } else {
-      console.log('✅ Students fetched:', students?.length, 'students');
-    }
-
-    // Build lookup maps (in-memory, no additional DB calls)
+    // Build attendance lookup map (in-memory, no additional DB calls)
     const attendanceMap = new Map<string, any>();
     (attendance || []).forEach((a: any) => {
       const key = `${a.class_id}-${a.section_id}-${a.period_id}`;
       attendanceMap.set(key, a);
     });
 
-    // Build student count map - count ONCE per class-section
-    const studentCountMap = new Map<string, number>();
-    (students || []).forEach((s: any) => {
-      const key = `${s.class_id}-${s.section_id}`;
-      if (!studentCountMap.has(key)) {
-        studentCountMap.set(key, 0);
-      }
-      studentCountMap.set(key, studentCountMap.get(key)! + 1);
-    });
-
     // Build schedule with attendance data (no additional queries)
-    const now = new Date();
-    // Get local time in Oman timezone (UTC+4)
-    const omanTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Muscat' }));
-    const currentTime = omanTime.toTimeString().slice(0, 5); // HH:MM
+    const currentTime = omanNow.toTimeString().slice(0, 5); // HH:MM
 
-    const schedule = sessions.map((session: any) => {
+    const schedule = todaysSessions.map((session: any) => {
       const period = session.periods;
       const className = session.classes.name;
       const gradeName = session.classes.grades.name;
@@ -227,7 +314,7 @@ export async function GET(request: NextRequest) {
 
     schedule.forEach((cls: any) => {
       // Use the original session data to get class_id and section_id
-      const session = sessions.find((s: any) => s.id === cls.id);
+      const session = todaysSessions.find((s: any) => s.id === cls.id);
       if (session) {
         const classKey = `${session.class_id}-${session.section_id}`;
         

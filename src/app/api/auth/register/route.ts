@@ -192,7 +192,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (authError || !authData.user) {
-      console.error('Auth creation error:', authError);
+      console.error('[auth/register] auth.admin.createUser failed:', authError?.message);
       return NextResponse.json(
         { error: authError?.message || 'Failed to create auth user' },
         { status: 500 }
@@ -217,7 +217,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (dbError) {
-      console.error('Database insert error:', dbError);
+      console.error('[auth/register] profile insert failed:', dbError?.message);
       await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
       return NextResponse.json({ error: 'Failed to create user record' }, { status: 500 });
     }
@@ -232,7 +232,7 @@ export async function POST(request: NextRequest) {
       } as any);
 
     if (roleError) {
-      console.error('Profile role insert error:', roleError);
+      console.error('[auth/register] profile_roles insert failed:', roleError?.message);
       await supabaseAdmin.from('profiles').delete().eq('id', profile.id);
       await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
       return NextResponse.json({ error: 'Failed to create user role' }, { status: 500 });
@@ -256,8 +256,8 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-
-    console.error('Registration error:', error);
+    console.error('[auth/register] unexpected error:',
+      error instanceof Error ? error.message : 'unknown');
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

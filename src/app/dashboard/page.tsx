@@ -15,29 +15,39 @@ import { useAuth } from '@/lib/contexts/auth-context';
 import { DashboardClient } from '@/app/dashboard/dashboard-client';
 import DashboardLoading from './loading';
 
+// Roles with a dedicated dashboard page. The generic /dashboard view has no UI
+// for these roles and renders blank — send each one to the page that actually
+// has content. Each target page guards its own role, so a misrouted user is
+// bounced back here (no infinite loop).
+const ROLE_DASHBOARDS: Record<string, string> = {
+  principal: '/dashboard/principal',
+  vice_principal: '/dashboard/principal',
+  student_affairs: '/dashboard/student-affairs',
+  attendance_officer: '/dashboard/attendance-officer',
+};
+
 export default function DashboardPage() {
   const { user, session, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
 
-  // Aggressive timeout: If auth takes more than 2 seconds, redirect to login
+  // Redirect if not authenticated - ONLY after loading completes
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (isLoading) {
-        console.error('❌ Dashboard: Auth timeout - redirecting to login');
-        router.push('/login');
-      }
-    }, 2000);
-    
-    return () => clearTimeout(timeout);
-  }, [isLoading, router]);
+    // Wait for auth to finish loading before making any decisions
+    if (isLoading) return;
 
-  // Redirect if not authenticated (in useEffect to avoid render-time navigation)
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!isAuthenticated) {
       console.log('🔐 Dashboard: Not authenticated, redirecting to login');
       router.push('/login');
+      return;
     }
-  }, [isLoading, isAuthenticated, router]);
+
+    if (session) {
+      const target = ROLE_DASHBOARDS[session.role];
+      if (target) {
+        router.replace(target);
+      }
+    }
+  }, [isLoading, isAuthenticated, session, router]);
 
   // Show loading while checking auth
   if (isLoading) {
@@ -47,6 +57,12 @@ export default function DashboardPage() {
   // Ensure we have valid user and session data
   if (!isAuthenticated || !user || !session) {
     // Don't redirect here - let useEffect handle it to avoid React warning
+    return <DashboardLoading />;
+  }
+
+  // While the role-specific redirect is in flight, keep showing the loader so
+  // we don't flash an empty teacher dashboard for a non-teacher role.
+  if (ROLE_DASHBOARDS[session.role]) {
     return <DashboardLoading />;
   }
 

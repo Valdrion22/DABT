@@ -60,9 +60,9 @@ describeIfSupabase('Supabase Connection Tests', () => {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_KEY!);
 
     const expectedTables = [
-      'schools', 'users', 'students', 'teachers', 'class_sessions',
-      'attendance_logs', 'behavior_incidents', 'exit_requests',
-      'health_cards', 'scan_sessions', 'analytics_snapshots'
+      'schools', 'profiles', 'students', 'teacher_schedules',
+      'attendance_records', 'behavior_records', 'exit_requests',
+      'health_cards', 'attendance_sessions', 'audit_logs'
     ];
 
     for (const table of expectedTables) {
@@ -153,7 +153,7 @@ describeIfSupabase('Cache Performance Tests', () => {
     for (let i = 0; i < iterations; i++) {
       await getCached(schoolId, hotQueryKey, async () => {
         const { data } = await supabase
-          .from('analytics_snapshots')
+          .from('audit_logs')
           .select('*')
           .eq('school_id', schoolId)
           .single();
@@ -264,21 +264,16 @@ describeIfSupabase('Schema Validation Tests', () => {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_KEY!);
 
     const tablesInSchema = [
-      'academic_years', 'achievement_certificates', 'administrative_referrals',
-      'alert_log', 'analytics_snapshots', 'attendance_audit_log',
-      'attendance_logs', 'audit_trail', 'behavior_incidents',
-      'card_print_log', 'class_sessions', 'attendance_daily_summary',
-      'data_modifications', 'encrypted_fields', 'encryption_keys',
-      'exit_cards', 'exit_destinations', 'exit_notifications',
-      'exit_requests', 'health_card_templates', 'health_cards',
-      'incident_queue', 'late_policy', 'late_return_alerts',
-      'predictive_insights', 'printer_profiles', 'rate_limit_tracking',
-      'scan_events', 'scan_sessions', 'schedule_audit_log',
-      'schedule_templates', 'school_day_overrides', 'schools',
-      'security_events', 'student_affairs_notifications', 'student_affairs_referrals',
-      'student_events', 'student_id_mapping', 'student_profile_cache',
-      'students', 'teacher_id_mapping', 'teacher_schedule_overrides',
-      'teachers_deprecated_backup_20260503_final', 'user_login_tokens', 'users'
+      'academic_years', 'administrative_referrals', 'alert_log',
+      'attendance_daily_summary', 'attendance_records', 'attendance_sessions',
+      'audit_logs', 'behavior_records', 'card_print_logs', 'certificates',
+      'classes', 'consent_forms', 'day_templates', 'exit_destinations',
+      'exit_requests', 'exit_scan_logs', 'grades', 'guardian_consents',
+      'health_cards', 'periods', 'printer_profiles', 'profile_roles',
+      'profiles', 'schedule_overrides', 'school_day_overrides', 'schools',
+      'sections', 'student_affairs_notifications', 'student_affairs_referrals',
+      'student_cards', 'student_events', 'student_profile_cache', 'students',
+      'teacher_schedules'
     ];
 
     let accessibleCount = 0;

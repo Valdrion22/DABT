@@ -230,17 +230,26 @@ export interface HealthCardTemplateRow {
 }
 
 export async function getHealthCardTemplates(): Promise<HealthCardTemplateRow[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('health_card_templates')
-    .select('*')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true });
-  if (error) {
-    console.error('getHealthCardTemplates error', error);
-    return [];
-  }
-  return (data ?? []) as HealthCardTemplateRow[];
+  return [
+    {
+      id: 'general-health-card',
+      template_key: 'general',
+      name_ar: 'بطاقة صحية',
+      name_en: 'Health card',
+      description_ar: null,
+      description_en: null,
+      card_type: 'general',
+      icon: null,
+      color: null,
+      allow_early_dismissal: false,
+      allow_assembly_entry: false,
+      allow_recess_entry: false,
+      extra_time_minutes: 0,
+      min_exit_duration_minutes: null,
+      requires_scan_return: null,
+      sort_order: 1,
+    },
+  ];
 }
 
 /* -------------------------------------------------------------- */

@@ -156,7 +156,7 @@ export async function createSchoolDayOverride(
   const typedData = data as SchoolDayOverride;
 
   // Log audit
-  await (supabase as any).from('schedule_audit_log').insert({
+  await (supabase as any).from('audit_logs').insert({
     school_id: schoolId,
     changed_by: userId,
     change_date: override.date,
@@ -198,7 +198,7 @@ export async function updateSchoolDayOverride(
 
   // Log audit
   if (oldData) {
-    await (supabase as any).from('schedule_audit_log').insert({
+    await (supabase as any).from('audit_logs').insert({
       school_id: (data as SchoolDayOverride).school_id,
       changed_by: userId,
       change_date: (data as SchoolDayOverride).date,
@@ -237,7 +237,7 @@ export async function deleteSchoolDayOverride(overrideId: string, userId: string
   // Log audit
   if (oldData) {
     const typedOldData = oldData as SchoolDayOverride;
-    await (supabase as any).from('schedule_audit_log').insert({
+    await (supabase as any).from('audit_logs').insert({
       school_id: typedOldData.school_id,
       changed_by: userId,
       change_date: typedOldData.date,
@@ -347,7 +347,7 @@ export async function createTeacherScheduleOverride(
   }
 
   const { data, error } = await (supabase as any)
-    .from('teacher_schedule_overrides')
+    .from('schedule_overrides')
     .insert({
       school_id: schoolId,
       created_by: userId,
@@ -361,7 +361,7 @@ export async function createTeacherScheduleOverride(
   const typedData = data as TeacherScheduleOverride;
 
   // Log audit
-  await (supabase as any).from('schedule_audit_log').insert({
+  await (supabase as any).from('audit_logs').insert({
     school_id: schoolId,
     changed_by: userId,
     change_date: override.date,
@@ -399,7 +399,7 @@ async function detectScheduleConflicts(
   // Check teacher double-booking
   if (assignment.teacher_id && assignment.period_id) {
     const { data: existingAssignment } = await (supabase as any)
-      .from('teacher_schedule_overrides')
+      .from('schedule_overrides')
       .select('*')
       .eq('school_id', schoolId)
       .eq('date', date)
@@ -415,7 +415,7 @@ async function detectScheduleConflicts(
   // Check class double-booking
   if (assignment.grade && assignment.section && assignment.period_id) {
     const { data: existingClass } = await (supabase as any)
-      .from('teacher_schedule_overrides')
+      .from('schedule_overrides')
       .select('*')
       .eq('school_id', schoolId)
       .eq('date', date)
@@ -443,10 +443,10 @@ export const getScheduleAuditLog = cache(async (
   const supabase = await createClient();
 
   const { data, error } = await (supabase as any)
-    .from('schedule_audit_log')
+    .from('audit_logs')
     .select(`
       *,
-      users!schedule_audit_log_changed_by_fkey(
+      profiles!audit_logs_actor_profile_id_fkey(
         full_name_ar,
         full_name_en,
         role

@@ -82,22 +82,15 @@ export async function recordBehaviorFromQr(
       .insert({
         school_id: context.schoolId,
         student_id: student.id,
-        created_by: context.teacherId,
-        incident_type: context.incidentType,
-        type: context.behaviorType,
-        severity_level: severityLevel,
+        recorded_by: context.teacherId,
+        category: context.incidentType,
+        behavior_type: context.behaviorType,
+        severity: severityLevel,
+        title: context.incidentType,
         description: context.description,
-        description_ar: context.descriptionAr || context.description,
-        location: context.location,
-        period_number: context.periodNumber,
-        incident_time: new Date().toISOString(),
-        requires_admin_decision: requiresAdminDecision,
-        status: requiresAdminDecision ? 'pending' : 'resolved',
-        resolution_status: requiresAdminDecision ? 'pending' : 'resolved',
-        witnesses: context.witnesses || [],
-        attachment_urls: context.attachmentUrls || [],
+        occurred_at: new Date().toISOString(),
       })
-      .select('id, type, severity_level, description, requires_admin_decision')
+      .select('id, behavior_type, severity, description')
       .single();
     
     if (incidentError || !incident) {
@@ -163,10 +156,10 @@ export async function recordBehaviorFromQr(
       },
       incident: {
         id: incident.id,
-        type: incident.type as 'positive' | 'negative',
-        severityLevel: incident.severity_level,
+        type: incident.behavior_type as 'positive' | 'negative',
+        severityLevel: incident.severity,
         description: incident.description,
-        requiresAdminDecision: incident.requires_admin_decision || false,
+        requiresAdminDecision: requiresAdminDecision,
       },
     };
   } catch (error) {
@@ -217,22 +210,15 @@ export async function recordBehaviorManual(
       .insert({
         school_id: context.schoolId,
         student_id: student.id,
-        created_by: context.teacherId,
-        incident_type: context.incidentType,
-        type: context.behaviorType,
-        severity_level: severityLevel,
+        recorded_by: context.teacherId,
+        category: context.incidentType,
+        behavior_type: context.behaviorType,
+        severity: severityLevel,
+        title: context.incidentType,
         description: context.description,
-        description_ar: context.descriptionAr || context.description,
-        location: context.location,
-        period_number: context.periodNumber,
-        incident_time: new Date().toISOString(),
-        requires_admin_decision: requiresAdminDecision,
-        status: requiresAdminDecision ? 'pending' : 'resolved',
-        resolution_status: requiresAdminDecision ? 'pending' : 'resolved',
-        witnesses: context.witnesses || [],
-        attachment_urls: context.attachmentUrls || [],
+        occurred_at: new Date().toISOString(),
       })
-      .select('id, type, severity_level, description, requires_admin_decision')
+      .select('id, behavior_type, severity, description')
       .single();
     
     if (incidentError || !incident) {
@@ -298,10 +284,10 @@ export async function recordBehaviorManual(
       },
       incident: {
         id: incident.id,
-        type: incident.type as 'positive' | 'negative',
-        severityLevel: incident.severity_level,
+        type: incident.behavior_type as 'positive' | 'negative',
+        severityLevel: incident.severity,
         description: incident.description,
-        requiresAdminDecision: incident.requires_admin_decision || false,
+        requiresAdminDecision: requiresAdminDecision,
       },
     };
   } catch (error) {

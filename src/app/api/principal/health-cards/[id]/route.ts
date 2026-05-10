@@ -71,13 +71,30 @@ export async function PUT(
       );
     }
 
-    // Update health card
+    // Whitelist updatable fields. Do NOT spread `body` — that lets a caller change
+    // school_id, issued_by, issued_at, student_id, etc.
+    const ALLOWED_SEVERITY = new Set(['low', 'medium', 'high', 'critical']);
+    const ALLOWED_STATUS = new Set(['active', 'inactive', 'revoked', 'expired']);
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (typeof body?.condition_type === 'string') updates.condition_type = body.condition_type.slice(0, 100);
+    if (typeof body?.condition_title === 'string') updates.condition_title = body.condition_title.slice(0, 200);
+    if (typeof body?.condition_description === 'string') updates.condition_description = body.condition_description.slice(0, 2000);
+    if (ALLOWED_SEVERITY.has(body?.severity)) updates.severity = body.severity;
+    if (ALLOWED_STATUS.has(body?.status)) updates.status = body.status;
+    if (body?.start_date !== undefined) updates.start_date = body.start_date;
+    if (body?.end_date !== undefined) updates.end_date = body.end_date;
+    if (body?.expires_at !== undefined) updates.expires_at = body.expires_at;
+    if (typeof body?.allow_early_dismissal === 'boolean') updates.allow_early_dismissal = body.allow_early_dismissal;
+    if (typeof body?.allow_assembly_entry === 'boolean') updates.allow_assembly_entry = body.allow_assembly_entry;
+    if (typeof body?.allow_recess_entry === 'boolean') updates.allow_recess_entry = body.allow_recess_entry;
+    if (typeof body?.allow_elevator === 'boolean') updates.allow_elevator = body.allow_elevator;
+    if (Number.isFinite(+body?.extra_time_minutes)) updates.extra_time_minutes = Math.max(0, +body.extra_time_minutes);
+    if (typeof body?.teacher_visible_note === 'string') updates.teacher_visible_note = body.teacher_visible_note.slice(0, 1000);
+    if (typeof body?.internal_notes === 'string') updates.internal_notes = body.internal_notes.slice(0, 4000);
+
     const { data: healthCard, error } = await supabase
       .from('health_cards')
-      .update({
-        ...body,
-        updated_at: new Date().toISOString()
-      })
+      .update(updates)
       .eq('id', healthCardId)
       .eq('school_id', userData.school_id)
       .select()
@@ -168,12 +185,13 @@ export async function DELETE(
       );
     }
 
-    // Soft delete by deactivating
+    // Soft delete via status='revoked' — schema has no `is_active` on health_cards.
     const { error } = await supabase
       .from('health_cards')
       .update({
-        is_active: false,
-        updated_at: new Date().toISOString()
+        status: 'revoked',
+        revoked_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
       })
       .eq('id', healthCardId)
       .eq('school_id', userData.school_id);

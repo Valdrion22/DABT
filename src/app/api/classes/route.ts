@@ -29,22 +29,18 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Get unique grade/section combinations from class_sessions
     const { data: classes, error } = await supabase
-      .from('class_sessions')
-      .select('grade, section')
+      .from('sections')
+      .select('name, classes!inner(name, grades!inner(name))')
       .eq('school_id', schoolId)
       .eq('is_active', true);
 
     if (error) throw error;
 
-    // Deduplicate
-    const uniqueClasses = Array.from(
-      new Set(classes?.map(c => `${c.grade}|${c.section}`))
-    ).map(key => {
-      const [grade, section] = key.split('|');
-      return { grade, section };
-    });
+    const uniqueClasses = (classes || []).map((row: any) => ({
+      grade: row.classes?.grades?.name || row.classes?.name,
+      section: row.name,
+    }));
 
     return NextResponse.json({
       success: true,

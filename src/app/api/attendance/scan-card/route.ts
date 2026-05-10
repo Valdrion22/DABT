@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getAuthContext } from '@/lib/supabase/auth';
 import { resolveScan } from '@/features/scanner/scanner.service';
 
@@ -33,8 +33,8 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const supabase = await createClient();
-      const result = await resolveScan(supabase, {
+      const admin = createAdminClient();
+      const result = await resolveScan(admin, {
         qrCode: String(qrCode),
         mode: 'attendance',
         schoolId: authContext.schoolId,

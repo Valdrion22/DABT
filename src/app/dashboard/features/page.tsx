@@ -15,9 +15,12 @@ export default function FeaturesPage() {
   const { user, session, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
 
-  // Redirect if not authenticated
+  // Redirect if not authenticated - ONLY after loading completes
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    // Wait for auth to finish loading before making any decisions
+    if (isLoading) return;
+    
+    if (!isAuthenticated) {
       router.push('/login');
     }
   }, [isLoading, isAuthenticated, router]);

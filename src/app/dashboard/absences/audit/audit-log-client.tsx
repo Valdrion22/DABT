@@ -60,36 +60,25 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
 
     try {
       let query = supabase
-        .from('attendance_audit_log')
+        .from('audit_logs')
         .select(
           `
-          *,
-          students!inner (
-            full_name_ar,
-            full_name_en,
-            grade,
-            section
-          )
+          *
         `,
           { count: 'exact' }
         )
         .eq('school_id', schoolId)
-        .gte('date', filters.startDate)
-        .lte('date', filters.endDate)
+        .eq('entity_table', 'attendance_records')
+        .gte('created_at', `${filters.startDate}T00:00:00`)
+        .lte('created_at', `${filters.endDate}T23:59:59`)
         .order('created_at', { ascending: false });
 
-      if (filters.studentSearch) {
-        query = query.or(
-          `students.full_name_ar.ilike.%${filters.studentSearch}%,students.full_name_en.ilike.%${filters.studentSearch}%`
-        );
-      }
-
       if (filters.oldStatus) {
-        query = query.eq('old_status', filters.oldStatus);
+        query = query.contains('old_values', { status: filters.oldStatus });
       }
 
       if (filters.newStatus) {
-        query = query.eq('new_status', filters.newStatus);
+        query = query.contains('new_values', { status: filters.newStatus });
       }
 
       const start = (page - 1) * pageSize;
@@ -101,8 +90,10 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
       if (error) throw error;
 
       // Fetch user info separately for entries with changed_by_user_id
-      const userIds = [...new Set((data || []).map((e: any) => e.changed_by_user_id).filter(Boolean))];
+      const userIds = [...new Set((data || []).map((e: any) => e.actor_profile_id).filter(Boolean))];
+      const studentIds = [...new Set((data || []).map((e: any) => e.new_values?.student_id).filter(Boolean))];
       let usersMap: Record<string, any> = {};
+      let studentsMap: Record<string, any> = {};
       
       if (userIds.length > 0) {
         const { data: usersData } = await supabase
@@ -114,13 +105,36 @@ export function AuditLogClient({ schoolId }: AuditLogClientProps) {
           usersMap = Object.fromEntries(usersData.map(u => [u.id, u]));
         }
       }
+      if (studentIds.length > 0) {
+        const { data: studentsData } = await supabase
+          .from('students')
+          .select('id, full_name_ar, full_name_en, grade, section')
+          .in('id', studentIds);
+        if (studentsData) {
+          studentsMap = Object.fromEntries(studentsData.map((s: any) => [s.id, s]));
+        }
+      }
 
       setEntries(
-        (data || []).map((entry: any) => ({
-          ...entry,
-          student: entry.students,
-          changer: entry.changed_by_user_id ? usersMap[entry.changed_by_user_id] : null,
-        }))
+        (data || [])
+          .map((entry: any) => ({
+            ...entry,
+            date: entry.new_values?.date || entry.created_at?.slice(0, 10),
+            period_number: entry.new_values?.period_number ?? null,
+            old_status: entry.old_values?.status || '',
+            new_status: entry.new_values?.status || '',
+            reason: entry.new_values?.change_reason || null,
+            changed_at: entry.created_at,
+            source: entry.action,
+            student: entry.new_values?.student_id ? studentsMap[entry.new_values.student_id] : null,
+            changer: entry.actor_profile_id ? usersMap[entry.actor_profile_id] : null,
+          }))
+          .filter((entry: any) => {
+            if (!filters.studentSearch) return true;
+            const search = filters.studentSearch.toLowerCase();
+            return entry.student?.full_name_ar?.toLowerCase().includes(search)
+              || entry.student?.full_name_en?.toLowerCase().includes(search);
+          })
       );
     } catch (error) {
 

@@ -10,76 +10,79 @@ function generatePublicToken(): string {
 export async function generateQrCredential({
   schoolId,
   studentId,
-  staffId,
   credentialType,
   expiresAt,
   issuedBy,
-  metadata = {}
 }: {
   schoolId: string;
-  studentId?: number;
+  studentId?: string | number;
   staffId?: string;
   credentialType: CredentialType;
   expiresAt?: Date;
   issuedBy?: string;
   metadata?: Record<string, any>;
 }) {
-  const supabase = await createClient();
+  if (credentialType !== 'student_identity' || !studentId) {
+    throw new Error('This schema stores QR credentials on student_cards; only student identity cards are supported.');
+  }
 
+  const supabase = await createClient();
   const publicToken = generatePublicToken();
   const signature = signQrPayload(credentialType, publicToken);
   const qrPayload = `DABT:QR:v1:${credentialType}:${publicToken}:${signature}`;
 
-  const insertData = {
-    school_id: schoolId,
-    student_id: studentId ?? null,
-    staff_id: staffId ?? null,
-    credential_type: credentialType,
-    public_token: publicToken,
-    signature: signature,
-    qr_payload: qrPayload,
-    status: 'active',
-    issued_by: issuedBy ?? null,
-    expires_at: expiresAt ? expiresAt.toISOString() : null,
-    metadata: metadata ?? {}
-  };
-
   const { data, error } = await (supabase as any)
-    .from('qr_credentials')
-    .insert(insertData)
-    .select()
+    .from('student_cards')
+    .insert({
+      school_id: schoolId,
+      student_id: studentId,
+      qr_token: publicToken,
+      status: 'active',
+      expires_at: expiresAt ? expiresAt.toISOString() : null,
+      printed_by: issuedBy ?? null,
+    })
+    .select('*, students(id, full_name_ar, full_name_en, section, grade, photo_url)')
     .single();
 
   if (error) {
     throw new Error('Failed to generate QR credential: ' + error.message);
   }
 
-  return data;
+  return {
+    ...data,
+    credential_type: credentialType,
+    public_token: publicToken,
+    qr_payload: qrPayload,
+  };
 }
 
 export async function getQrCredentialByToken(publicToken: string) {
   const supabase = await createClient();
   const { data, error } = await (supabase as any)
-    .from('qr_credentials')
+    .from('student_cards')
     .select('*, students(id, full_name_ar, full_name_en, section, grade, photo_url)')
-    .eq('public_token', publicToken)
+    .eq('qr_token', publicToken)
     .single();
 
-  if (error) return null;
-  return data;
+  if (error || !data) return null;
+  return {
+    ...data,
+    credential_type: 'student_identity',
+    public_token: data.qr_token,
+  };
 }
 
 export async function revokeQrCredential(credentialId: string, revokedBy: string, reason?: string) {
   const supabase = await createClient();
   const { error } = await (supabase as any)
-    .from('qr_credentials')
+    .from('student_cards')
     .update({
-      status: 'revoked',
-      revoked_at: new Date().toISOString(),
-      revoked_by: revokedBy,
-      revoke_reason: reason ?? null
+      status: 'inactive',
+      updated_at: new Date().toISOString(),
     })
     .eq('id', credentialId);
 
   if (error) throw new Error('Failed to revoke credential: ' + error.message);
+  void revokedBy;
+  void reason;
 }
